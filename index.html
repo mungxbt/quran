@@ -11,8 +11,8 @@
 <style>
 @font-face {
   font-family: 'UthmanicHafs';
-  src: url('https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2'),
-       url('https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf') format('truetype');
+  src: url('https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/font/hafssmart.8.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/font/hafssmart.8.ttf') format('truetype');
   font-display: swap;
 }
 </style>
@@ -691,6 +691,7 @@ async function loadSurah(num) {
     } else if (tjRes.ok) {
       const tjData = await tjRes.json();
       (tjData.data?.ayahs || []).forEach(a => { tjByAyah[a.numberInSurah] = a.text; });
+      // text field contains raw tajweed markup from alquran.cloud
       tajweedCache[num] = tjByAyah;
     }
     document.getElementById('loading').style.display = 'none';
@@ -720,23 +721,32 @@ const TAJWEED_MAP = {
   'ghn':         { color: '#FF7E1E', label: 'Ghunnah',                            desc: 'Nun atau mim bertasydid — wajib didengungkan 2 harakat melalui rongga hidung.' },
 };
 
-// Parse tajweed raw format from alquran.cloud: [code:id[text] or [code[text]
-// Examples: [h:9421[ٱ]  [n[ا]  [q[قَ]
+// Map alquran.cloud tajweed class names to TAJWEED_MAP keys
+const TJ_CLASS_MAP = {
+  'ham_wasl': 'ham_wasl', 'hamza_wasl': 'ham_wasl',
+  'slnt': 'slnt', 'silent': 'slnt',
+  'laam_shamsiyah': 'slnt', 'lam-shamsiyah': 'slnt',
+  'madda_normal': 'madda_normal',
+  'madda_permissible': 'madda_permissible',
+  'madda_necessary': 'madda_necessary',
+  'madda_obligatory': 'madda_obligatory',
+  'qlq': 'qlq', 'qalaqah': 'qlq',
+  'ikhf_shfw': 'ikhf_shfw',
+  'ikhf': 'ikhf',
+  'idghm_shfw': 'idghm_shfw',
+  'iqlb': 'iqlb',
+  'idgh_ghn': 'idgh_ghn',
+  'idgh_w_ghn': 'idgh_w_ghn',
+  'idgh_mus': 'idgh_mus',
+  'ghn': 'ghn',
+};
+
+// Parse tajweed HTML: handles both
+//   <tajweed class="ham_wasl">text</tajweed>  (quoted)
+//   <tajweed class=ham_wasl>text</tajweed>    (unquoted, alquran.cloud format)
 function parseTajweedHtml(raw) {
-  // Map from single-char codes to TAJWEED_MAP keys
-  const CODE_MAP = {
-    'h': 'ham_wasl', 's': 'slnt', 'l': 'slnt',
-    'n': 'madda_normal', 'p': 'madda_permissible',
-    'm': 'madda_necessary', 'o': 'madda_obligatory',
-    'q': 'qlq', 'c': 'ikhf_shfw', 'f': 'ikhf',
-    'w': 'idghm_shfw', 'i': 'iqlb',
-    'a': 'idgh_ghn', 'u': 'idgh_w_ghn',
-    'd': 'idgh_mus', 'b': 'idgh_mus',
-    'g': 'ghn',
-  };
-  // Replace [code:digits[text] and [code[text]
-  return raw.replace(/\[([a-z])(?::[0-9]+)?\[([^\]]+)\]/g, (match, code, text) => {
-    const key = CODE_MAP[code];
+  return raw.replace(/<tajweed\s+class=["']?([^"'\s>]+)["']?[^>]*>([^<]*)<\/tajweed>/g, (match, cls, text) => {
+    const key = TJ_CLASS_MAP[cls.trim()];
     const tj = key ? TAJWEED_MAP[key] : null;
     if (!tj) return text;
     const safeLabel = tj.label.replace(/"/g, '&quot;');
@@ -747,6 +757,61 @@ function parseTajweedHtml(raw) {
 
 // Fallback: plain text when tajweed data not available
 function applyTajwid(text) { return text; }
+
+
+// Convert academic transliteration to NU/Indonesian style
+// e.g. Żālikal → Dzâlikal, Ṣ → Sh, etc.
+function toLatinNU(text) {
+  if (!text) return '';
+  return text
+    // Macron vowels: ā → â, ī → î, ū → û
+    .replace(/ā/g, 'â').replace(/Ā/g, 'Â')
+    .replace(/ī/g, 'î').replace(/Ī/g, 'Î')
+    .replace(/ū/g, 'û').replace(/Ū/g, 'Û')
+    // Special consonants to Indonesian style
+    .replace(/[Żż]/g, (c) => c === 'Ż' ? 'Dz' : 'dz')
+    .replace(/[Ṡṡ]/g, (c) => c === 'Ṡ' ? 'Ts' : 'ts')
+    .replace(/[Ṡṡ]/g, (c) => c === 'Ṡ' ? 'Ts' : 'ts')
+    .replace(/[Ḍḍ]/g, (c) => c === 'Ḍ' ? 'Dh' : 'dh')
+    .replace(/[Ṭṭ]/g, (c) => c === 'Ṭ' ? 'Th' : 'th')
+    .replace(/[Ẓẓ]/g, (c) => c === 'Ẓ' ? 'Zh' : 'zh')
+    .replace(/[Ṣṣ]/g, (c) => c === 'Ṣ' ? 'Sh' : 'sh')
+    .replace(/[Ḥḥ]/g, (c) => c === 'Ḥ' ? 'H' : 'h')  // keep as h (NU style)
+    .replace(/[Ṡṡ]/g, (c) => c === 'Ṡ' ? 'Ts' : 'ts')
+    .replace(/ʻ/g, "'")   // ayn
+    .replace(/ʼ/g, "'")   // hamzah
+    // Remove underdots/rings from other chars (q, k etc stay as is in NU)
+    .replace(/[̣̤̥]/g, ''); // combining dots below
+}
+
+
+// Convert academic transliteration (equran.id) to Indonesian style (NU)
+function convertLatin(text) {
+  if (!text) return '';
+  return text
+    // Consonants
+    .replace(/Dh|dh/g, m => m[0]==='D'?'Dh':'dh')   // keep — already ok
+    .replace(/Żā/g, 'Dzā').replace(/żā/g, 'dzā')
+    .replace(/Ż/g, 'Dz').replace(/ż/g, 'dz')         // ذ
+    .replace(/Ś/g, 'Sy').replace(/ś/g, 'sy')          // ش variant
+    .replace(/Š/g, 'Sy').replace(/š/g, 'sy')          // ش
+    .replace(/Ṡ/g, 'Ts').replace(/ṡ/g, 'ts')          // ث
+    .replace(/Ṣ/g, 'Sh').replace(/ṣ/g, 'sh')          // ص
+    .replace(/Ḍ/g, 'Dh').replace(/ḍ/g, 'dh')          // ض
+    .replace(/Ṭ/g, 'Th').replace(/ṭ/g, 'th')          // ط
+    .replace(/Ẓ/g, 'Zh').replace(/ẓ/g, 'zh')          // ظ
+    .replace(/Ḥ/g, 'H').replace(/ḥ/g, 'h')            // ح — simplified
+    .replace(/Kh/g, 'Kh').replace(/kh/g, 'kh')        // keep
+    .replace(/Gh/g, 'Gh').replace(/gh/g, 'gh')        // keep
+    // Long vowels — academic macron → circumflex (NU style)
+    .replace(/Ā/g, 'Â').replace(/ā/g, 'â')
+    .replace(/Ī/g, 'Î').replace(/ī/g, 'î')  // Î î
+    .replace(/Ū/g, 'Û').replace(/ū/g, 'û')
+    // Ayn and hamzah marks
+    .replace(/ʿ/g, '‘').replace(/ʾ/g, '’')  // clean apostrophes
+    // Lowercase start if needed is handled by source
+    ;
+}
 
 function renderAyat(data, tjByAyah={}) {
   const s = currentSurah;
@@ -782,7 +847,7 @@ function renderAyat(data, tjByAyah={}) {
             ? parseTajweedHtml(tjByAyah[ayat.nomorAyat])
             : ayat.teksArab
         }</div>
-        <div class="ayat-latin${features.latin?'':' hidden'}">${ayat.teksLatin||''}</div>
+        <div class="ayat-latin${features.latin?'':' hidden'}">${toLatinNU(ayat.teksLatin||'')}</div>
         <div class="per-kata-wrap${features.perkata?'':' hidden'}">
           ${words.map((w,i)=>`<div class="kata-item"><span class="kata-arab">${w}</span><span class="kata-trans">${tw[i]||'—'}</span></div>`).join('')}
         </div>
