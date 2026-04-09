@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Al-Quran · mungxbt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #484f58;
+    --gold: #d4a843;
+    --gold2: #f0c060;
+    --green: #1a6b4a;
+    --green2: #2ea065;
+    --accent: #238636;
+
+    --tj-ghunnah: #e8a838;
+    --tj-ikhfa: #4dabf7;
+    --tj-idgham: #69db7c;
+    --tj-iqlab: #f783ac;
+    --tj-qalqalah: #cc5de8;
+    --tj-madd: #74c0fc;
+    --tj-laam: #a9e34b;
+    --tj-diam: #868e96;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lora', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 280px;
+    min-height: 100vh;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    z-index: 100;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-arab {
+    font-family: 'Amiri Quran', serif;
+    font-size: 28px;
+    color: var(--gold);
+    display: block;
+    text-align: right;
+    line-height: 1.4;
+    margin-bottom: 4px;
+  }
+
+  .logo-latin {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+
+  .by-mungxbt {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 10px;
+  }
+  .by-mungxbt a { color: var(--gold); text-decoration: none; }
+  .by-mungxbt a:hover { color: var(--gold2); }
+
+  .tab-row {
+    display: flex;
+    padding: 12px 16px 0;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    background: none;
+    border: 1px solid transparent;
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--bg3);
+    border-color: var(--border2);
+    color: var(--gold);
+  }
+  .tab-btn:hover:not(.active) { background: var(--bg3); color: var(--text); }
+
+  .search-wrap {
+    padding: 12px 16px;
+  }
+
+  .search-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px 8px 34px;
+    color: var(--text);
+    font-family: 'Lora', serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b949e' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 10px center;
+  }
+  .search-input:focus { border-color: var(--border2); }
+  .search-input::placeholder { color: var(--text3); }
+
+  #surah-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bg3) transparent;
+  }
+
+  .surah-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.1s;
+    gap: 12px;
+    border-left: 2px solid transparent;
+  }
+  .surah-item:hover { background: var(--bg3); }
+  .surah-item.active {
+    background: rgba(212,168,67,0.08);
+    border-left-color: var(--gold);
+  }
+
+  .surah-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    min-width: 24px;
+    text-align: center;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 4px;
+    transition: all 0.1s;
+  }
+  .surah-item.active .surah-num {
+    background: rgba(212,168,67,0.15);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .surah-info { flex: 1; min-width: 0; }
+  .surah-name { font-size: 14px; color: var(--text); font-weight: 500; }
+  .surah-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 1px;
+  }
+  .surah-arab {
+    font-family: 'Amiri Quran', serif;
+    font-size: 16px;
+    color: var(--text2);
+  }
+
+  /* MAIN CONTENT */
+  #main {
+    margin-left: 280px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* TOP BAR */
+  #topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(13,17,23,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+  }
+
+  /* PROGRESS BAR */
+  #progress-bar {
+    height: 2px;
+    background: var(--border);
+  }
+  #progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+    width: 0%;
+    transition: width 0.1s;
+  }
+
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+  }
+
+  .surah-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .breadcrumb-sep { color: var(--text3); }
+  .breadcrumb-sub { color: var(--text2); font-size: 13px; font-weight: 400; }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .toggle-btn:hover { border-color: var(--border2); color: var(--text); }
+  .toggle-btn.active {
+    background: rgba(212,168,67,0.1);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .lang-btn {
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .lang-btn.active { background: var(--green); border-color: var(--green2); color: #fff; }
+  .lang-btn:hover:not(.active) { border-color: var(--border2); color: var(--text); }
+
+  /* TAJWID LEGEND */
+  #tajwid-legend {
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.3s ease;
+  }
+  #tajwid-legend.open { max-height: 200px; }
+
+  .legend-toggle {
+    width: 100%;
+    background: none;
+    border: none;
+    border-top: 1px solid var(--border);
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: color 0.15s;
+    letter-spacing: 0.08em;
+  }
+  .legend-toggle:hover { color: var(--text2); }
+
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 16px 32px;
+  }
+
+  .legend-item {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    transition: all 0.2s;
+  }
+  .legend-item.highlight {
+    border-color: currentColor;
+    background: rgba(255,255,255,0.05);
+    transform: scale(1.03);
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+  }
+  .legend-name {
+    font-weight: 500;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+  }
+  .legend-desc { font-size: 11px; color: var(--text3); margin-top: 3px; line-height: 1.4; }
+
+  /* CONTENT */
+  #content {
+    padding: 40px 80px 120px;
+    max-width: 860px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* SURAH HEADER */
+  .surah-header {
+    text-align: center;
+    margin-bottom: 48px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .surah-header-arab {
+    font-family: 'Amiri Quran', serif;
+    font-size: 42px;
+    color: var(--gold);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+
+  .surah-header-latin {
+    font-size: 20px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .surah-header-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .surah-header-meta span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .bismillah {
+    font-family: 'Amiri Quran', serif;
+    font-size: 32px;
+    color: var(--text2);
+    text-align: center;
+    margin-bottom: 48px;
+    direction: rtl;
+  }
+
+  /* AYAT */
+  .ayat-wrap {
+    margin-bottom: 40px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ayat-wrap:last-child { border-bottom: none; }
+
+  .ayat-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .ayat-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    background: rgba(212,168,67,0.1);
+    border: 1px solid rgba(212,168,67,0.25);
+    color: var(--gold);
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .ayat-loc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    display: flex;
+    gap: 8px;
+  }
+
+  .ayat-bookmark {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 4px;
+    transition: color 0.15s;
+  }
+  .ayat-bookmark:hover, .ayat-bookmark.saved { color: var(--gold); }
+
+  .ayat-arab {
+    font-family: 'Amiri Quran', serif;
+    font-size: 32px;
+    direction: rtl;
+    text-align: right;
+    line-height: 2.2;
+    color: var(--text);
+    margin-bottom: 16px;
+    word-spacing: 4px;
+  }
+
+  /* TAJWID COLORS */
+  .tj { cursor: default; transition: opacity 0.15s; border-radius: 2px; padding: 0 1px; }
+  .tj-ghunnah { color: var(--tj-ghunnah); }
+  .tj-ikhfa { color: var(--tj-ikhfa); }
+  .tj-idgham { color: var(--tj-idgham); }
+  .tj-iqlab { color: var(--tj-iqlab); }
+  .tj-qalqalah { color: var(--tj-qalqalah); }
+  .tj-madd { color: var(--tj-madd); }
+  .tj-laam { color: var(--tj-laam); }
+  .tj-diam { color: var(--tj-diam); }
+
+  .tajwid-off .tj { color: inherit !important; }
+
+  /* TERJEMAH */
+  .terjemah {
+    font-size: 15px;
+    color: var(--text2);
+    line-height: 1.8;
+    padding: 16px 20px;
+    border-left: 2px solid var(--border2);
+    background: rgba(255,255,255,0.02);
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 12px;
+  }
+  .terjemah-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    margin-right: 8px;
+  }
+  .terjemah-off .terjemah { display: none; }
+
+  /* TERJEMAH PER KATA */
+  .per-kata-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    direction: rtl;
+    margin-bottom: 16px;
+  }
+  .per-kata-wrap.hidden { display: none; }
+  .kata-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    direction: ltr;
+    text-align: center;
+    transition: border-color 0.15s;
+    min-width: 60px;
+  }
+  .kata-item:hover { border-color: var(--border2); }
+  .kata-arab {
+    font-family: 'Amiri Quran', serif;
+    font-size: 22px;
+    direction: rtl;
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .kata-trans {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    text-align: center;
+  }
+
+  /* TAFSIR */
+  .tafsir-wrap { margin-top: 8px; }
+  .tafsir-toggle {
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 0;
+    transition: color 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .tafsir-toggle:hover { color: var(--text2); }
+  .tafsir-content {
+    display: none;
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.8;
+    margin-top: 8px;
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .tafsir-content.open { display: block; }
+
+  /* PROGRESS FLOAT */
+  #progress-float {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    z-index: 200;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  #progress-float.visible { opacity: 1; }
+
+  /* LOADING */
+  #loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 32px;
+    gap: 16px;
+    color: var(--text3);
+  }
+  .loader {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* EMPTY STATE */
+  #empty-state {
+    display: none;
+    text-align: center;
+    padding: 80px 32px;
+    color: var(--text3);
+  }
+  .empty-arab {
+    font-family: 'Amiri Quran', serif;
+    font-size: 36px;
+    color: var(--gold);
+    margin-bottom: 12px;
+    opacity: 0.4;
+  }
+
+  /* MOBILE RESPONSIVE */
+  #menu-toggle {
+    display: none;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 300;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 16px;
+  }
+
+  @media (max-width: 768px) {
+    #sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.3s;
+    }
+    #sidebar.open { transform: translateX(0); }
+    #main { margin-left: 0; }
+    #content { padding: 24px 20px 80px; }
+    .legend-grid { grid-template-columns: repeat(2, 1fr); padding: 12px 20px; }
+    .ayat-arab { font-size: 26px; }
+    .toolbar { gap: 4px; }
+    .toggle-btn { padding: 5px 10px; }
+    #menu-toggle { display: block; }
+    .topbar-inner { padding-left: 44px; }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<button id="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sidebar-header">
+    <span class="logo-arab">القرآن الكريم</span>
+    <div class="logo-latin">AL-QURAN AL-KARIM</div>
+    <div class="by-mungxbt">oleh <a href="https://mungxbt.site" target="_blank">mungxbt.site</a></div>
+  </div>
+
+  <div class="tab-row">
+    <button class="tab-btn active" onclick="switchTab('surah', this)">📖 Surah</button>
+    <button class="tab-btn" onclick="switchTab('juz', this)">◈ Juz</button>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" class="search-input" id="search-input" placeholder="Cari surah atau ayat..." oninput="filterSurah(this.value)">
+  </div>
+
+  <div id="surah-list"></div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div id="progress-bar"><div id="progress-fill"></div></div>
+    <div class="topbar-inner">
+      <div class="surah-breadcrumb">
+        <span id="bc-name">Pilih Surah</span>
+        <span class="breadcrumb-sep">·</span>
+        <span class="breadcrumb-sub" id="bc-sub">—</span>
+      </div>
+      <div class="toolbar">
+        <button class="toggle-btn active" id="btn-tajwid" onclick="toggleFeature('tajwid')">
+          <span>◉</span> Tajwid
+        </button>
+        <button class="toggle-btn active" id="btn-terjemah" onclick="toggleFeature('terjemah')">
+          <span>≡</span> Terjemah
+        </button>
+        <button class="toggle-btn" id="btn-perkata" onclick="toggleFeature('perkata')">
+          <span>A≡</span> Per Kata
+        </button>
+        <button class="lang-btn active" id="btn-id" onclick="switchLang('id')">ID</button>
+        <button class="lang-btn" id="btn-en" onclick="switchLang('en')">EN</button>
+      </div>
+    </div>
+
+    <!-- TAJWID LEGEND -->
+    <div id="tajwid-legend">
+      <div class="legend-grid">
+        <div class="legend-item" data-tajwid="ghunnah">
+          <div class="legend-name" style="color:var(--tj-ghunnah)"><span class="legend-dot" style="background:var(--tj-ghunnah)"></span>Ghunnah</div>
+          <div class="legend-desc">Suara dengung 2 ketukan melalui hidung</div>
+        </div>
+        <div class="legend-item" data-tajwid="ikhfa">
+          <div class="legend-name" style="color:var(--tj-ikhfa)"><span class="legend-dot" style="background:var(--tj-ikhfa)"></span>Ikhfa</div>
+          <div class="legend-desc">Menyamarkan nun mati/tanwin sebelum huruf tertentu</div>
+        </div>
+        <div class="legend-item" data-tajwid="idgham">
+          <div class="legend-name" style="color:var(--tj-idgham)"><span class="legend-dot" style="background:var(--tj-idgham)"></span>Idgham</div>
+          <div class="legend-desc">Meleburkan nun mati/tanwin ke huruf berikutnya</div>
+        </div>
+        <div class="legend-item" data-tajwid="iqlab">
+          <div class="legend-name" style="color:var(--tj-iqlab)"><span class="legend-dot" style="background:var(--tj-iqlab)"></span>Iqlab</div>
+          <div class="legend-desc">Mengubah nun mati menjadi mim sebelum Ba</div>
+        </div>
+        <div class="legend-item" data-tajwid="qalqalah">
+          <div class="legend-name" style="color:var(--tj-qalqalah)"><span class="legend-dot" style="background:var(--tj-qalqalah)"></span>Qalqalah</div>
+          <div class="legend-desc">Pantulan pada huruf ق ط ب ج د ketika bersukun</div>
+        </div>
+        <div class="legend-item" data-tajwid="madd">
+          <div class="legend-name" style="color:var(--tj-madd)"><span class="legend-dot" style="background:var(--tj-madd)"></span>Madd</div>
+          <div class="legend-desc">Memanjangkan suara vokal 2–6 hitungan</div>
+        </div>
+        <div class="legend-item" data-tajwid="laam">
+          <div class="legend-name" style="color:var(--tj-laam)"><span class="legend-dot" style="background:var(--tj-laam)"></span>Lam Syamsiyyah</div>
+          <div class="legend-desc">Meleburkan Lam pada 'Al' ke huruf syamsiyyah</div>
+        </div>
+        <div class="legend-item" data-tajwid="diam">
+          <div class="legend-name" style="color:var(--tj-diam)"><span class="legend-dot" style="background:var(--tj-diam)"></span>Huruf Diam</div>
+          <div class="legend-desc">Huruf yang tidak diucapkan saat membaca</div>
+        </div>
+      </div>
+    </div>
+    <button class="legend-toggle" id="legend-toggle" onclick="toggleLegend()">
+      <span id="legend-chevron">▾</span> <span id="legend-label">Legenda Tajwid</span>
+    </button>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+    <div id="empty-state" style="display:flex">
+      <div>
+        <div class="empty-arab">بِسْمِ اللّٰهِ</div>
+        <p style="font-size:15px;color:var(--text2);margin-bottom:8px;">Bismillah, mulai membaca</p>
+        <p style="font-size:13px;color:var(--text3);">Pilih surah dari sidebar untuk memulai</p>
+      </div>
+    </div>
+    <div id="ayat-container"></div>
+    <div id="loading" style="display:none">
+      <div class="loader"></div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;">Memuat ayat...</span>
+    </div>
+  </div>
+</div>
+
+<!-- PROGRESS FLOAT -->
+<div id="progress-float">0%</div>
+
+<script>
+const API = 'https://equran.id/api/v2';
+const QURAN_API = 'https://api.alquran.cloud/v1';
+
+let surahList = [];
+let currentSurah = null;
+let currentLang = 'id';
+let features = { tajwid: true, terjemah: true, perkata: false };
+let bookmarks = JSON.parse(localStorage.getItem('quran_bookmarks') || '[]');
+let lastProgress = JSON.parse(localStorage.getItem('quran_progress') || '{}');
+
+// TAJWID DATA — simplified rule-based coloring
+// Map Arabic chars/patterns to tajwid categories
+const tajwidRules = {
+  // Qalqalah letters: ق ط ب ج د with sukun
+  qalqalah: /[قطبجد]/g,
+  // Ghunnah: nun & mim tasydid
+  ghunnah: /[نم]ّ|ن̃|م̃/g,
+  // Madd letters
+  madd: /[اوي](?=[^\u064B-\u065F]|$)/g,
+};
+
+const SURAH_DATA = [
+  {n:1,a:"الفاتحة",l:"Al-Fatihah",t:"Pembukaan",v:7},
+  {n:2,a:"البقرة",l:"Al-Baqarah",t:"Sapi Betina",v:286},
+  {n:3,a:"آل عمران",l:"Ali 'Imran",t:"Keluarga Imran",v:200},
+  {n:4,a:"النساء",l:"An-Nisa",t:"Wanita",v:176},
+  {n:5,a:"المائدة",l:"Al-Ma'idah",t:"Hidangan",v:120},
+  {n:6,a:"الأنعام",l:"Al-An'am",t:"Binatang Ternak",v:165},
+  {n:7,a:"الأعراف",l:"Al-A'raf",t:"Tempat Tertinggi",v:206},
+  {n:8,a:"الأنفال",l:"Al-Anfal",t:"Rampasan Perang",v:75},
+  {n:9,a:"التوبة",l:"At-Taubah",t:"Pengampunan",v:129},
+  {n:10,a:"يونس",l:"Yunus",t:"Nabi Yunus",v:109},
+  {n:11,a:"هود",l:"Hud",t:"Nabi Hud",v:123},
+  {n:12,a:"يوسف",l:"Yusuf",t:"Nabi Yusuf",v:111},
+  {n:13,a:"الرعد",l:"Ar-Ra'd",t:"Guruh",v:43},
+  {n:14,a:"ابراهيم",l:"Ibrahim",t:"Nabi Ibrahim",v:52},
+  {n:15,a:"الحجر",l:"Al-Hijr",t:"Negeri Al-Hijr",v:99},
+  {n:16,a:"النحل",l:"An-Nahl",t:"Lebah",v:128},
+  {n:17,a:"الإسراء",l:"Al-Isra",t:"Perjalanan Malam",v:111},
+  {n:18,a:"الكهف",l:"Al-Kahf",t:"Gua",v:110},
+  {n:19,a:"مريم",l:"Maryam",t:"Maryam",v:98},
+  {n:20,a:"طه",l:"Taha",t:"Taha",v:135},
+  {n:21,a:"الأنبياء",l:"Al-Anbiya",t:"Para Nabi",v:112},
+  {n:22,a:"الحج",l:"Al-Hajj",t:"Haji",v:78},
+  {n:23,a:"المؤمنون",l:"Al-Mu'minun",t:"Orang Mukmin",v:118},
+  {n:24,a:"النور",l:"An-Nur",t:"Cahaya",v:64},
+  {n:25,a:"الفرقان",l:"Al-Furqan",t:"Pembeda",v:77},
+  {n:26,a:"الشعراء",l:"Asy-Syu'ara",t:"Para Penyair",v:227},
+  {n:27,a:"النمل",l:"An-Naml",t:"Semut",v:93},
+  {n:28,a:"القصص",l:"Al-Qasas",t:"Kisah-kisah",v:88},
+  {n:29,a:"العنكبوت",l:"Al-'Ankabut",t:"Laba-laba",v:69},
+  {n:30,a:"الروم",l:"Ar-Rum",t:"Bangsa Romawi",v:60},
+  {n:31,a:"لقمان",l:"Luqman",t:"Luqman",v:34},
+  {n:32,a:"السجدة",l:"As-Sajdah",t:"Sujud",v:30},
+  {n:33,a:"الأحزاب",l:"Al-Ahzab",t:"Golongan Bersekutu",v:73},
+  {n:34,a:"سبأ",l:"Saba",t:"Kaum Saba",v:54},
+  {n:35,a:"فاطر",l:"Fatir",t:"Pencipta",v:45},
+  {n:36,a:"يس",l:"Ya Sin",t:"Ya Sin",v:83},
+  {n:37,a:"الصافات",l:"As-Saffat",t:"Yang Berbaris",v:182},
+  {n:38,a:"ص",l:"Sad",t:"Sad",v:88},
+  {n:39,a:"الزمر",l:"Az-Zumar",t:"Rombongan",v:75},
+  {n:40,a:"غافر",l:"Gafir",t:"Yang Maha Pengampun",v:85},
+  {n:41,a:"فصلت",l:"Fussilat",t:"Yang Dijelaskan",v:54},
+  {n:42,a:"الشورى",l:"Asy-Syura",t:"Musyawarah",v:53},
+  {n:43,a:"الزخرف",l:"Az-Zukhruf",t:"Perhiasan",v:89},
+  {n:44,a:"الدخان",l:"Ad-Dukhan",t:"Kabut",v:59},
+  {n:45,a:"الجاثية",l:"Al-Jasiyah",t:"Yang Berlutut",v:37},
+  {n:46,a:"الأحقاف",l:"Al-Ahqaf",t:"Bukit Pasir",v:35},
+  {n:47,a:"محمد",l:"Muhammad",t:"Nabi Muhammad",v:38},
+  {n:48,a:"الفتح",l:"Al-Fath",t:"Kemenangan",v:29},
+  {n:49,a:"الحجرات",l:"Al-Hujurat",t:"Kamar-kamar",v:18},
+  {n:50,a:"ق",l:"Qaf",t:"Qaf",v:45},
+  {n:51,a:"الذاريات",l:"Az-Zariyat",t:"Angin yang Menerbangkan",v:60},
+  {n:52,a:"الطور",l:"At-Tur",t:"Bukit",v:49},
+  {n:53,a:"النجم",l:"An-Najm",t:"Bintang",v:62},
+  {n:54,a:"القمر",l:"Al-Qamar",t:"Bulan",v:55},
+  {n:55,a:"الرحمن",l:"Ar-Rahman",t:"Yang Maha Pemurah",v:78},
+  {n:56,a:"الواقعة",l:"Al-Waqi'ah",t:"Hari Kiamat",v:96},
+  {n:57,a:"الحديد",l:"Al-Hadid",t:"Besi",v:29},
+  {n:58,a:"المجادلة",l:"Al-Mujadilah",t:"Wanita yang Mengajukan Gugatan",v:22},
+  {n:59,a:"الحشر",l:"Al-Hasyr",t:"Pengusiran",v:24},
+  {n:60,a:"الممتحنة",l:"Al-Mumtahanah",t:"Wanita yang Diuji",v:13},
+  {n:61,a:"الصف",l:"As-Saf",t:"Satu Barisan",v:14},
+  {n:62,a:"الجمعة",l:"Al-Jumu'ah",t:"Jumat",v:11},
+  {n:63,a:"المنافقون",l:"Al-Munafiqun",t:"Orang Munafik",v:11},
+  {n:64,a:"التغابن",l:"At-Tagabun",t:"Hari Ditampakkan Kesalahan",v:18},
+  {n:65,a:"الطلاق",l:"At-Talaq",t:"Talak",v:12},
+  {n:66,a:"التحريم",l:"At-Tahrim",t:"Pengharaman",v:12},
+  {n:67,a:"الملك",l:"Al-Mulk",t:"Kerajaan",v:30},
+  {n:68,a:"القلم",l:"Al-Qalam",t:"Pena",v:52},
+  {n:69,a:"الحاقة",l:"Al-Haqqah",t:"Hari Kiamat",v:52},
+  {n:70,a:"المعارج",l:"Al-Ma'arij",t:"Tempat Naik",v:44},
+  {n:71,a:"نوح",l:"Nuh",t:"Nabi Nuh",v:28},
+  {n:72,a:"الجن",l:"Al-Jinn",t:"Jin",v:28},
+  {n:73,a:"المزمل",l:"Al-Muzzammil",t:"Orang yang Berselimut",v:20},
+  {n:74,a:"المدثر",l:"Al-Muddassir",t:"Orang yang Berkemul",v:56},
+  {n:75,a:"القيامة",l:"Al-Qiyamah",t:"Hari Kiamat",v:40},
+  {n:76,a:"الانسان",l:"Al-Insan",t:"Manusia",v:31},
+  {n:77,a:"المرسلات",l:"Al-Mursalat",t:"Malaikat yang Diutus",v:50},
+  {n:78,a:"النبأ",l:"An-Naba",t:"Berita Besar",v:40},
+  {n:79,a:"النازعات",l:"An-Nazi'at",t:"Malaikat yang Mencabut",v:46},
+  {n:80,a:"عبس",l:"'Abasa",t:"Ia Bermuka Masam",v:42},
+  {n:81,a:"التكوير",l:"At-Takwir",t:"Penggulung",v:29},
+  {n:82,a:"الإنفطار",l:"Al-Infitar",t:"Terbelah",v:19},
+  {n:83,a:"المطففين",l:"Al-Mutaffifin",t:"Orang yang Curang",v:36},
+  {n:84,a:"الإنشقاق",l:"Al-Insyiqaq",t:"Terbelah",v:25},
+  {n:85,a:"البروج",l:"Al-Buruj",t:"Gugusan Bintang",v:22},
+  {n:86,a:"الطارق",l:"At-Tariq",t:"Yang Datang di Malam Hari",v:17},
+  {n:87,a:"الأعلى",l:"Al-A'la",t:"Yang Paling Tinggi",v:19},
+  {n:88,a:"الغاشية",l:"Al-Gasyiyah",t:"Hari Pembalasan",v:26},
+  {n:89,a:"الفجر",l:"Al-Fajr",t:"Fajar",v:30},
+  {n:90,a:"البلد",l:"Al-Balad",t:"Negeri",v:20},
+  {n:91,a:"الشمس",l:"Asy-Syams",t:"Matahari",v:15},
+  {n:92,a:"الليل",l:"Al-Lail",t:"Malam",v:21},
+  {n:93,a:"الضحى",l:"Ad-Duha",t:"Waktu Dhuha",v:11},
+  {n:94,a:"الشرح",l:"Asy-Syarh",t:"Melapangkan",v:8},
+  {n:95,a:"التين",l:"At-Tin",t:"Buah Tin",v:8},
+  {n:96,a:"العلق",l:"Al-'Alaq",t:"Segumpal Darah",v:19},
+  {n:97,a:"القدر",l:"Al-Qadr",t:"Kemuliaan",v:5},
+  {n:98,a:"البينة",l:"Al-Bayyinah",t:"Bukti Nyata",v:8},
+  {n:99,a:"الزلزلة",l:"Az-Zalzalah",t:"Goncangan",v:8},
+  {n:100,a:"العاديات",l:"Al-'Adiyat",t:"Kuda Perang",v:11},
+  {n:101,a:"القارعة",l:"Al-Qari'ah",t:"Hari Kiamat",v:11},
+  {n:102,a:"التكاثر",l:"At-Takasur",t:"Bermegah-megahan",v:8},
+  {n:103,a:"العصر",l:"Al-'Asr",t:"Masa",v:3},
+  {n:104,a:"الهمزة",l:"Al-Humazah",t:"Pengumpat",v:9},
+  {n:105,a:"الفيل",l:"Al-Fil",t:"Gajah",v:5},
+  {n:106,a:"قريش",l:"Quraisy",t:"Suku Quraisy",v:4},
+  {n:107,a:"الماعون",l:"Al-Ma'un",t:"Barang yang Berguna",v:7},
+  {n:108,a:"الكوثر",l:"Al-Kausar",t:"Nikmat yang Banyak",v:3},
+  {n:109,a:"الكافرون",l:"Al-Kafirun",t:"Orang Kafir",v:6},
+  {n:110,a:"النصر",l:"An-Nasr",t:"Pertolongan",v:3},
+  {n:111,a:"المسد",l:"Al-Masad",t:"Gumpalan Api",v:5},
+  {n:112,a:"الإخلاص",l:"Al-Ikhlas",t:"Ikhlas",v:4},
+  {n:113,a:"الفلق",l:"Al-Falaq",t:"Subuh",v:5},
+  {n:114,a:"الناس",l:"An-Nas",t:"Manusia",v:6},
+];
+
+surahList = SURAH_DATA;
+
+function renderSurahList(list) {
+  const el = document.getElementById('surah-list');
+  el.innerHTML = list.map(s => `
+    <div class="surah-item ${currentSurah && currentSurah.n === s.n ? 'active' : ''}" onclick="loadSurah(${s.n})">
+      <span class="surah-num">${s.n}</span>
+      <div class="surah-info">
+        <div class="surah-name">${s.l}</div>
+        <div class="surah-sub">${s.t} · ${s.v} ayat</div>
+      </div>
+      <span class="surah-arab">${s.a}</span>
+    </div>
+  `).join('');
+}
+
+function filterSurah(q) {
+  const filtered = q
+    ? surahList.filter(s =>
+        s.l.toLowerCase().includes(q.toLowerCase()) ||
+        s.t.toLowerCase().includes(q.toLowerCase()) ||
+        s.n.toString().includes(q) ||
+        s.a.includes(q)
+      )
+    : surahList;
+  renderSurahList(filtered);
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  // For juz, we'd load juz data — for now show surah
+  renderSurahList(surahList);
+}
+
+async function loadSurah(num) {
+  currentSurah = surahList.find(s => s.n === num);
+  if (!currentSurah) return;
+
+  // Update UI
+  document.getElementById('bc-name').textContent = currentSurah.l;
+  document.getElementById('bc-sub').textContent = currentSurah.t;
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('ayat-container').innerHTML = '';
+  document.getElementById('loading').style.display = 'flex';
+  renderSurahList(surahList);
+
+  // Save last opened
+  lastProgress.lastSurah = num;
+  localStorage.setItem('quran_progress', JSON.stringify(lastProgress));
+
+  try {
+    const res = await fetch(`${API}/surat/${num}`);
+    const data = await res.json();
+    document.getElementById('loading').style.display = 'none';
+    renderAyat(data.data);
+  } catch(e) {
+    document.getElementById('loading').innerHTML = '<p style="color:var(--text3);font-size:13px;">Gagal memuat. Cek koneksi internet.</p>';
+  }
+
+  if (window.innerWidth <= 768) {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+}
+
+function applyTajwid(text) {
+  // Simple tajwid coloring based on Arabic grammar rules
+  // This is a simplified visual approximation
+  const rules = [
+    // Qalqalah: ق ط ب ج د with sukun (ْ)
+    { re: /([قطبجد])ْ/g, cls: 'qalqalah' },
+    // Ghunnah: nun/mim with tasydid
+    { re: /([نم])ّ/g, cls: 'ghunnah' },
+    // Madd alif/waw/ya preceded by fathah/dammah/kasrah
+    { re: /([اوي])(?=[^ًٌٍَُِّْ])/g, cls: 'madd' },
+    // Ikhfa: nun sukun/tanwin before ikhfa letters
+    { re: /(نْ|[ًٌٍ])(?=\s?[ثجدذزسشصضطظفقك])/g, cls: 'ikhfa' },
+    // Idgham: nun sukun before idgham letters
+    { re: /(نْ)(?=\s?[يرملون])/g, cls: 'idgham' },
+    // Iqlab: nun sukun/tanwin before ب
+    { re: /(نْ|[ًٌٍ])(?=\s?ب)/g, cls: 'iqlab' },
+    // Lam syamsiyyah: ال before syamsiyyah letters
+    { re: /ٱلْ(?=[تثدذرزسشصضطظلن])/g, cls: 'laam' },
+  ];
+
+  // Split text into chars with unicode support
+  let html = '';
+  let i = 0;
+  const chars = [...text];
+  const totalLen = chars.length;
+
+  // For simplicity, apply color to whole words that contain rules
+  // Split by spaces for word-by-word processing
+  const words = text.split(' ');
+
+  return words.map(word => {
+    let colored = false;
+    for (const rule of rules) {
+      if (rule.re.test(word)) {
+        rule.re.lastIndex = 0;
+        colored = true;
+        return `<span class="tj tj-${rule.cls}" data-tj="${rule.cls}">${word}</span>`;
+      }
+      rule.re.lastIndex = 0;
+    }
+    return word;
+  }).join(' ');
+}
+
+function renderAyat(data) {
+  const container = document.getElementById('ayat-container');
+  const s = currentSurah;
+  const noBismillah = [1, 9];
+
+  let html = `
+    <div class="surah-header">
+      <div class="surah-header-arab">${s.a}</div>
+      <div class="surah-header-latin">${s.l}</div>
+      <div class="surah-header-meta">
+        <span>📖 ${s.t}</span>
+        <span>·</span>
+        <span>${data.ayat ? data.ayat.length : s.v} Ayat</span>
+        <span>·</span>
+        <span>${data.tempatTurun || (s.n <= 9 || s.n === 13 || s.n === 16 ? 'Makkiyah' : 'Madaniyah')}</span>
+      </div>
+    </div>
+  `;
+
+  if (!noBismillah.includes(s.n)) {
+    html += `<div class="bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>`;
+  }
+
+  const ayats = data.ayat || [];
+  ayats.forEach((ayat, idx) => {
+    const arabText = applyTajwid(ayat.teksArab);
+    const terjemah = currentLang === 'id' ? ayat.teksIndonesia : (ayat.teksInggris || ayat.teksIndonesia);
+    const isBookmarked = bookmarks.includes(`${s.n}:${ayat.nomorAyat}`);
+
+    // Per kata - using word split
+    const words = ayat.teksArab.split(' ');
+    const transWords = (terjemah || '').split(' ');
+
+    html += `
+      <div class="ayat-wrap" id="ayat-${ayat.nomorAyat}">
+        <div class="ayat-meta">
+          <div class="ayat-num">${ayat.nomorAyat}</div>
+          <div class="ayat-loc">
+            <span>Juz ${ayat.noJuz || '—'}</span>
+            <span>·</span>
+            <span>Hal ${ayat.noHalaman || '—'}</span>
+          </div>
+          <button class="ayat-bookmark ${isBookmarked ? 'saved' : ''}" onclick="toggleBookmark('${s.n}:${ayat.nomorAyat}', this)" title="Bookmark">
+            ${isBookmarked ? '🔖' : '🏷'}
+          </button>
+        </div>
+        <div class="ayat-arab">${arabText}</div>
+        <div class="per-kata-wrap ${features.perkata ? '' : 'hidden'}">
+          ${words.map((w, i) => `
+            <div class="kata-item">
+              <span class="kata-arab">${w}</span>
+              <span class="kata-trans">${transWords[i] || '—'}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="terjemah"><span class="terjemah-num">[${ayat.nomorAyat}]</span>${terjemah || ''}</div>
+        <div class="tafsir-wrap">
+          <button class="tafsir-toggle" onclick="toggleTafsir(this, '${s.n}', '${ayat.nomorAyat}')">
+            ▾ Tafsir
+          </button>
+          <div class="tafsir-content" id="tafsir-${s.n}-${ayat.nomorAyat}"></div>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+  applyFeatureClasses();
+  setupTajwidHover();
+  updateProgress();
+}
+
+async function toggleTafsir(btn, surahNum, ayatNum) {
+  const box = document.getElementById(`tafsir-${surahNum}-${ayatNum}`);
+  if (box.classList.contains('open')) {
+    box.classList.remove('open');
+    btn.innerHTML = '▾ Tafsir';
+    return;
+  }
+  if (box.dataset.loaded) {
+    box.classList.add('open');
+    btn.innerHTML = '▴ Tafsir';
+    return;
+  }
+  btn.innerHTML = '... Memuat';
+  try {
+    const res = await fetch(`${API}/surat/${surahNum}/${ayatNum}`);
+    const d = await res.json();
+    const tafsir = d.data?.tafsir?.id?.short || d.data?.tafsir?.id?.long || 'Tafsir tidak tersedia.';
+    box.textContent = tafsir;
+    box.dataset.loaded = '1';
+    box.classList.add('open');
+    btn.innerHTML = '▴ Tafsir';
+  } catch {
+    box.textContent = 'Gagal memuat tafsir.';
+    box.dataset.loaded = '1';
+    box.classList.add('open');
+    btn.innerHTML = '▴ Tafsir';
+  }
+}
+
+function setupTajwidHover() {
+  const legendItems = document.querySelectorAll('.legend-item[data-tajwid]');
+  const spans = document.querySelectorAll('.tj[data-tj]');
+
+  spans.forEach(span => {
+    span.addEventListener('mouseenter', () => {
+      const type = span.dataset.tj;
+      legendItems.forEach(li => {
+        li.classList.toggle('highlight', li.dataset.tajwid === type);
+      });
+    });
+    span.addEventListener('mouseleave', () => {
+      legendItems.forEach(li => li.classList.remove('highlight'));
+    });
+  });
+}
+
+function applyFeatureClasses() {
+  const container = document.getElementById('ayat-container');
+  container.classList.toggle('tajwid-off', !features.tajwid);
+  container.classList.toggle('terjemah-off', !features.terjemah);
+  document.querySelectorAll('.per-kata-wrap').forEach(el => {
+    el.classList.toggle('hidden', !features.perkata);
+  });
+}
+
+function toggleFeature(name) {
+  features[name] = !features[name];
+  const btn = document.getElementById(`btn-${name}`);
+  btn.classList.toggle('active', features[name]);
+  applyFeatureClasses();
+}
+
+function switchLang(lang) {
+  currentLang = lang;
+  document.getElementById('btn-id').classList.toggle('active', lang === 'id');
+  document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+  if (currentSurah) loadSurah(currentSurah.n);
+}
+
+function toggleLegend() {
+  const legend = document.getElementById('tajwid-legend');
+  const chevron = document.getElementById('legend-chevron');
+  const label = document.getElementById('legend-label');
+  const isOpen = legend.classList.toggle('open');
+  chevron.textContent = isOpen ? '▴' : '▾';
+  label.textContent = isOpen ? 'Sembunyikan Tajwid' : 'Legenda Tajwid';
+}
+
+function toggleBookmark(key, btn) {
+  const idx = bookmarks.indexOf(key);
+  if (idx >= 0) {
+    bookmarks.splice(idx, 1);
+    btn.classList.remove('saved');
+    btn.textContent = '🏷';
+  } else {
+    bookmarks.push(key);
+    btn.classList.add('saved');
+    btn.textContent = '🔖';
+  }
+  localStorage.setItem('quran_bookmarks', JSON.stringify(bookmarks));
+}
+
+function updateProgress() {
+  window.addEventListener('scroll', () => {
+    const total = document.body.scrollHeight - window.innerHeight;
+    const pct = total > 0 ? Math.round((window.scrollY / total) * 100) : 0;
+    document.getElementById('progress-fill').style.width = pct + '%';
+
+    const floater = document.getElementById('progress-float');
+    floater.textContent = pct + '%';
+    floater.classList.toggle('visible', window.scrollY > 200);
+  }, { passive: true });
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// INIT
+renderSurahList(surahList);
+
+// Resume last position
+if (lastProgress.lastSurah) {
+  setTimeout(() => loadSurah(lastProgress.lastSurah), 300);
+}
+</script>
+</body>
+</html>
