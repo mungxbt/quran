@@ -289,6 +289,40 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
+
+/* Settings */
+#settings-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3);
+  z-index: 600; backdrop-filter: blur(2px);
+}
+#settings-overlay.open { display: block; }
+#settings-panel {
+  display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  z-index: 700; background: var(--card); border: 1px solid var(--border2);
+  border-radius: 12px; width: min(480px, 92vw); max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+#settings-panel.open { display: block; }
+.sp-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 14px; border-bottom: 1px solid var(--border); }
+.sp-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.95rem; font-weight: 700; color: var(--text); }
+.sp-close { background: none; border: none; color: var(--text3); font-size: 1rem; cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: color 0.15s; }
+.sp-close:hover { color: var(--text); }
+.sp-section { padding: 18px 20px; border-bottom: 1px solid var(--border); }
+.sp-section:last-child { border-bottom: none; }
+.sp-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.78rem; font-weight: 600; color: var(--text); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.sp-font-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.sp-font-row input[type=range] { flex: 1; accent-color: var(--amber); height: 4px; cursor: pointer; }
+.sp-inc { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+.sp-inc:hover { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
+.sp-preview { font-family: 'Amiri Quran', serif; font-size: 1.875rem; direction: rtl; text-align: center; background: var(--bg2); border-radius: 8px; padding: 14px 16px; color: var(--text); line-height: 2; margin-bottom: 6px; transition: font-size 0.1s; }
+.sp-val { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--text3); text-align: right; letter-spacing: 0.06em; }
+.sp-font-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.sp-font-opt { flex: 1; padding: 8px 12px; border: 1px solid var(--border2); border-radius: 8px; background: var(--bg2); color: var(--text2); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.78rem; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+.sp-font-opt:hover { border-color: var(--amber-border); color: var(--text); }
+.sp-font-opt.active { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); font-weight: 600; }
+.sp-font-desc { font-family: 'DM Sans', sans-serif; font-size: 0.72rem; color: var(--text3); margin-top: 4px; }
+.sp-select { width: 100%; background: var(--bg2); border: 1px solid var(--border2); border-radius: 8px; padding: 9px 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.82rem; outline: none; cursor: pointer; transition: border-color 0.15s; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a4a0' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.sp-select:focus { border-color: var(--amber-border); }
 </style>
 </head>
 <body>
@@ -296,12 +330,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 <button id="menu-toggle" onclick="toggleSidebar()">☰</button>
 
 <nav>
-  <a href="https://mungxbt.site" class="nav-logo">
-    mung<span class="accent">xbt</span>
-    <span class="sep">/</span>
-    <span class="qtag">Quran</span>
-  </a>
-  <div class="nav-right">
+  <div class="nav-right" style="margin-left:auto">
     <a href="https://mungxbt.site" class="nav-back">← kembali</a>
     <button class="theme-btn" id="themeBtn"></button>
   </div>
@@ -339,6 +368,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
           <button class="toggle-btn" id="btn-perkata" onclick="toggleFeature('perkata')">A≡ Per Kata</button>
           <button class="lang-btn active" id="btn-id" onclick="switchLang('id')">ID</button>
           <button class="lang-btn" id="btn-en" onclick="switchLang('en')">EN</button>
+          <button class="toggle-btn" id="btn-settings" onclick="toggleSettings()">⚙ Pengaturan</button>
         </div>
       </div>
       <div id="tajwid-legend">
@@ -372,6 +402,45 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 </div>
 
 <div id="progress-float">0%</div>
+
+<!-- Settings Modal -->
+<div id="settings-overlay" onclick="closeSettings()"></div>
+<div id="settings-panel">
+  <div class="sp-header">
+    <span class="sp-title">⚙ Pengaturan</span>
+    <button class="sp-close" onclick="closeSettings()">✕</button>
+  </div>
+
+  <div class="sp-section">
+    <div class="sp-label">🔤 Ukuran Font Arab</div>
+    <div class="sp-font-row">
+      <button class="sp-inc" onclick="changeFontSize(-0.1)">−</button>
+      <input type="range" id="font-slider" min="1.2" max="3.5" step="0.1" value="1.875" oninput="setFontSize(+this.value)">
+      <button class="sp-inc" onclick="changeFontSize(+0.1)">+</button>
+    </div>
+    <div class="sp-preview" id="font-preview">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>
+    <div class="sp-val" id="font-val">1.9rem</div>
+  </div>
+
+  <div class="sp-section">
+    <div class="sp-label">𝐓 Gaya Font Arab</div>
+    <div class="sp-font-btns">
+      <button class="sp-font-opt active" data-font="Amiri Quran" onclick="setArabFont(this,'Amiri Quran')">Uthmani</button>
+      <button class="sp-font-opt" data-font="Noto Naskh Arabic" onclick="setArabFont(this,'Noto Naskh Arabic')">Naskh</button>
+      <button class="sp-font-opt" data-font="Scheherazade New" onclick="setArabFont(this,'Scheherazade New')">Scheherazade</button>
+    </div>
+    <div class="sp-font-desc" id="font-desc">Gaya Mushaf Madinah standar</div>
+  </div>
+
+  <div class="sp-section">
+    <div class="sp-label">📖 Sumber Tafsir</div>
+    <select id="tafsir-source" class="sp-select" onchange="saveTafsirSource(this.value)">
+      <option value="short">Tafsir Kemenag RI (Ringkas)</option>
+      <option value="long">Tafsir Kemenag RI (Panjang)</option>
+    </select>
+    <div class="sp-font-desc" id="tafsir-desc">Al-Mahalli &amp; As-Suyuthi</div>
+  </div>
+</div>
 
 <script>
 const API = 'https://equran.id/api/v2';
@@ -633,7 +702,7 @@ async function toggleTafsir(btn, sn, an) {
   try {
     const r = await fetch(`${API}/surat/${sn}/${an}`);
     const d = await r.json();
-    box.textContent = d.data?.tafsir?.id?.short || d.data?.tafsir?.id?.long || 'Tidak tersedia.';
+    box.textContent = (tafsirSource==='long' ? d.data?.tafsir?.id?.long : d.data?.tafsir?.id?.short) || d.data?.tafsir?.id?.short || d.data?.tafsir?.id?.long || 'Tidak tersedia.';
     box.dataset.loaded='1'; box.classList.add('open'); btn.innerHTML='▴ Tafsir';
   } catch { box.textContent='Gagal memuat.'; box.dataset.loaded='1'; box.classList.add('open'); btn.innerHTML='▴ Tafsir'; }
 }
@@ -695,6 +764,100 @@ document.getElementById('themeBtn').addEventListener('click', ()=>{
   document.body.classList.toggle('dark');
   localStorage.setItem('q_theme', document.body.classList.contains('dark')?'dark':'light');
 });
+
+
+// SETTINGS
+let arabFontSize = parseFloat(localStorage.getItem('q_fontsize') || '1.875');
+let arabFont = localStorage.getItem('q_font') || 'Amiri Quran';
+let tafsirSource = localStorage.getItem('q_tafsir') || 'short';
+
+const FONT_DESCS = {
+  'Amiri Quran': 'Gaya Mushaf Madinah standar',
+  'Noto Naskh Arabic': 'Font Naskh modern, bersih dan jelas',
+  'Scheherazade New': 'Gaya klasik kaligrafi Arab'
+};
+
+function applyArabSettings() {
+  document.querySelectorAll('.ayat-arab, .sp-preview, .bismillah, .sh-arab, .logo-arab, .surah-arab, .kata-arab').forEach(el => {
+    el.style.fontFamily = arabFont + ', serif';
+    if (el.classList.contains('ayat-arab')) el.style.fontSize = arabFontSize + 'rem';
+    if (el.classList.contains('sp-preview')) el.style.fontSize = arabFontSize + 'rem';
+  });
+}
+
+function toggleSettings() {
+  const panel = document.getElementById('settings-panel');
+  const overlay = document.getElementById('settings-overlay');
+  const isOpen = panel.classList.contains('open');
+  if (isOpen) { closeSettings(); return; }
+  // Sync UI state
+  document.getElementById('font-slider').value = arabFontSize;
+  document.getElementById('font-val').textContent = arabFontSize.toFixed(1) + 'rem';
+  document.getElementById('font-preview').style.fontFamily = arabFont + ', serif';
+  document.getElementById('font-preview').style.fontSize = arabFontSize + 'rem';
+  document.querySelectorAll('.sp-font-opt').forEach(b => b.classList.toggle('active', b.dataset.font === arabFont));
+  document.getElementById('font-desc').textContent = FONT_DESCS[arabFont] || '';
+  document.getElementById('tafsir-source').value = tafsirSource;
+  document.getElementById('btn-settings').classList.add('active');
+  panel.classList.add('open');
+  overlay.classList.add('open');
+}
+
+function closeSettings() {
+  document.getElementById('settings-panel').classList.remove('open');
+  document.getElementById('settings-overlay').classList.remove('open');
+  document.getElementById('btn-settings').classList.remove('active');
+}
+
+function setFontSize(v) {
+  arabFontSize = Math.round(v * 10) / 10;
+  document.getElementById('font-val').textContent = arabFontSize.toFixed(1) + 'rem';
+  document.getElementById('font-slider').value = arabFontSize;
+  document.getElementById('font-preview').style.fontSize = arabFontSize + 'rem';
+  localStorage.setItem('q_fontsize', arabFontSize);
+  applyArabSettings();
+}
+
+function changeFontSize(delta) {
+  setFontSize(Math.min(3.5, Math.max(1.2, arabFontSize + delta)));
+}
+
+function setArabFont(btn, font) {
+  arabFont = font;
+  document.querySelectorAll('.sp-font-opt').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('font-desc').textContent = FONT_DESCS[font] || '';
+  document.getElementById('font-preview').style.fontFamily = font + ', serif';
+  // Load font dynamically if needed
+  if (font === 'Noto Naskh Arabic') {
+    if (!document.getElementById('font-noto')) {
+      const l = document.createElement('link');
+      l.id = 'font-noto'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500&display=swap';
+      document.head.appendChild(l);
+    }
+  } else if (font === 'Scheherazade New') {
+    if (!document.getElementById('font-sch')) {
+      const l = document.createElement('link');
+      l.id = 'font-sch'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;700&display=swap';
+      document.head.appendChild(l);
+    }
+  }
+  localStorage.setItem('q_font', font);
+  applyArabSettings();
+}
+
+function saveTafsirSource(v) {
+  tafsirSource = v;
+  localStorage.setItem('q_tafsir', v);
+  // Clear cached tafsir so next open re-fetches with new preference
+  document.querySelectorAll('.tafsir-content').forEach(el => { el.dataset.loaded = ''; el.textContent = ''; el.classList.remove('open'); });
+  document.querySelectorAll('.tafsir-toggle').forEach(btn => btn.innerHTML = '▾ Tafsir');
+}
+
+// Apply saved settings on load
+applyArabSettings();
 
 renderSurahList(SURAHS);
 if (lastProgress.lastSurah) setTimeout(()=>loadSurah(lastProgress.lastSurah), 200);
