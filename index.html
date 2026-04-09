@@ -7,12 +7,17 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
 @font-face {
   font-family: 'UthmanicHafs';
-  src: url('https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/font/hafssmart.8.woff2') format('woff2'),
-       url('https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/font/hafssmart.8.ttf') format('truetype');
+  src: url('https://cdn.jsdelivr.net/npm/@kfpqk/hafs-smart-v9@1.0.2/fonts/UthmanicHafs_v22.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/npm/@kfpqk/hafs-smart-v9@1.0.2/fonts/UthmanicHafs_v22.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'KFGQPC';
+  src: url('https://cdn.jsdelivr.net/npm/quran-fonts@1.0.7/fonts/hafs/woff2/QCF_Bsml.woff2') format('woff2');
   font-display: swap;
 }
 </style>
@@ -243,7 +248,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 }
 .ayat-bookmark:hover { border-color: var(--amber-border); color: var(--amber); }
 .ayat-bookmark.saved { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
-.ayat-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 30px; direction: rtl; text-align: right; line-height: 2.4; color: var(--text); margin-bottom: 1rem; word-spacing: 4px; }
+.ayat-arab { font-family: 'UthmanicHafs', 'Amiri Quran', 'Scheherazade New', serif; font-size: 30px; direction: rtl; text-align: right; line-height: 2.4; color: var(--text); margin-bottom: 1rem; word-spacing: 4px; }
 
 .tj { cursor: default; transition: opacity 0.15s; border-radius: 2px; padding: 0 1px; }
 .tj-ghunnah { color: var(--tj-ghunnah); }
@@ -966,7 +971,7 @@ document.addEventListener('click', () => {
 
 // SETTINGS
 let arabFontSize = parseFloat(localStorage.getItem('q_fontsize') || '1.875');
-let arabFont = localStorage.getItem('q_font') || 'UthmanicHafs';
+let arabFont = localStorage.getItem('q_font') || 'Amiri Quran';
 let tafsirSource = localStorage.getItem('q_tafsir') || 'short';
 
 const FONT_DESCS = {
@@ -977,7 +982,7 @@ const FONT_DESCS = {
 
 function applyArabSettings() {
   document.querySelectorAll('.ayat-arab, .sp-preview, .bismillah, .sh-arab, .logo-arab, .surah-arab, .kata-arab').forEach(el => {
-    el.style.fontFamily = arabFont + ', serif';
+    el.style.fontFamily = arabFont + ", 'Amiri Quran', 'Scheherazade New', serif";
     if (el.classList.contains('ayat-arab')) el.style.fontSize = arabFontSize + 'rem';
     if (el.classList.contains('sp-preview')) el.style.fontSize = arabFontSize + 'rem';
   });
