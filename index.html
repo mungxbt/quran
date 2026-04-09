@@ -177,7 +177,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .lang-btn:hover:not(.active) { border-color: var(--amber-border); color: var(--amber); }
 
 #tajwid-legend { border-bottom: 1px solid var(--border); background: var(--bg2); overflow: hidden; max-height: 0; transition: max-height 0.3s ease; }
-#tajwid-legend.open { max-height: 220px; }
+#tajwid-legend.open { max-height: 600px; }
 .legend-toggle {
   width: 100%; background: none; border: none; border-top: 1px solid var(--border);
   color: var(--text3); font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.08em;
@@ -185,15 +185,15 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   justify-content: center; gap: 6px; transition: color 0.15s;
 }
 .legend-toggle:hover { color: var(--amber); }
-.legend-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 12px 2rem; }
+.legend-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 14px 2rem; }
 .legend-item {
-  padding: 8px 10px; border-radius: 5px; border: 1px solid var(--border);
+  padding: 10px 12px; border-radius: 5px; border: 1px solid var(--border);
   background: var(--card); transition: all 0.2s; cursor: default;
 }
 .legend-item.hl { border-color: currentColor; transform: translateY(-1px); }
 .legend-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: middle; }
 .legend-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.7rem; font-weight: 600; display: flex; align-items: center; }
-.legend-desc { font-family: 'DM Sans', sans-serif; font-size: 0.62rem; color: var(--text3); margin-top: 3px; line-height: 1.4; }
+.legend-desc { font-family: 'DM Sans', sans-serif; font-size: 0.62rem; color: var(--text3); margin-top: 4px; line-height: 1.55; }
 
 #content { padding: 2.5rem 2rem 6rem; max-width: 760px; margin: 0 auto; width: 100%; }
 
@@ -280,7 +280,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   #sidebar { position: fixed; top: 56px; left: 0; bottom: 0; transform: translateX(-100%); transition: transform 0.3s; z-index: 300; width: 85vw; max-width: 300px; }
   #sidebar.open { transform: translateX(0); }
   #content { padding: 1.5rem 1.25rem 5rem; }
-  .legend-grid { grid-template-columns: repeat(2, 1fr); padding: 10px 1.25rem; }
+  .legend-grid { grid-template-columns: 1fr; padding: 10px 1.25rem; }
   .ayat-arab { font-size: 24px; }
   .tools { gap: 3px; }
   .toggle-btn { padding: 4px 7px; font-size: 0.56rem; }
@@ -376,18 +376,42 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       </div>
       <div id="tajwid-legend">
         <div class="legend-grid">
-          <div class="legend-item" data-tj="ghunnah"><div class="legend-name" style="color:var(--tj-ghunnah)"><span class="legend-dot" style="background:var(--tj-ghunnah)"></span>Ghunnah</div><div class="legend-desc">Dengung 2 ketukan melalui hidung</div></div>
-          <div class="legend-item" data-tj="ikhfa"><div class="legend-name" style="color:var(--tj-ikhfa)"><span class="legend-dot" style="background:var(--tj-ikhfa)"></span>Ikhfa</div><div class="legend-desc">Samar nun mati/tanwin sebelum huruf tertentu</div></div>
-          <div class="legend-item" data-tj="idgham"><div class="legend-name" style="color:var(--tj-idgham)"><span class="legend-dot" style="background:var(--tj-idgham)"></span>Idgham</div><div class="legend-desc">Lebur nun mati ke huruf berikutnya</div></div>
-          <div class="legend-item" data-tj="iqlab"><div class="legend-name" style="color:var(--tj-iqlab)"><span class="legend-dot" style="background:var(--tj-iqlab)"></span>Iqlab</div><div class="legend-desc">Ubah nun mati jadi mim sebelum Ba</div></div>
-          <div class="legend-item" data-tj="qalqalah"><div class="legend-name" style="color:var(--tj-qalqalah)"><span class="legend-dot" style="background:var(--tj-qalqalah)"></span>Qalqalah</div><div class="legend-desc">Pantulan huruf ق ط ب ج د bersukun</div></div>
-          <div class="legend-item" data-tj="madd"><div class="legend-name" style="color:var(--tj-madd)"><span class="legend-dot" style="background:var(--tj-madd)"></span>Madd</div><div class="legend-desc">Panjang vokal 2–6 hitungan</div></div>
-          <div class="legend-item" data-tj="laam"><div class="legend-name" style="color:var(--tj-laam)"><span class="legend-dot" style="background:var(--tj-laam)"></span>Lam Syamsiyyah</div><div class="legend-desc">Lebur Lam pada 'Al' ke huruf syamsiyyah</div></div>
-          <div class="legend-item" data-tj="diam"><div class="legend-name" style="color:var(--tj-diam)"><span class="legend-dot" style="background:var(--tj-diam)"></span>Huruf Diam</div><div class="legend-desc">Tidak diucapkan saat membaca</div></div>
+          <div class="legend-item" data-tj="ghunnah">
+            <div class="legend-name" style="color:var(--tj-ghunnah)"><span class="legend-dot" style="background:var(--tj-ghunnah)"></span>Ghunnah</div>
+            <div class="legend-desc">Nun (ن) atau mim (م) bertasydid wajib didengungkan selama 2 ketukan (harakat) melalui rongga hidung. Contoh: اِنَّ · مِمَّا</div>
+          </div>
+          <div class="legend-item" data-tj="ikhfa">
+            <div class="legend-name" style="color:var(--tj-ikhfa)"><span class="legend-dot" style="background:var(--tj-ikhfa)"></span>Ikhfa Haqiqi</div>
+            <div class="legend-desc">Nun mati (نْ) atau tanwin bertemu salah satu dari 15 huruf ikhfa (ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك). Dibaca samar — antara jelas dan lebur — dengan dengung 2 ketukan.</div>
+          </div>
+          <div class="legend-item" data-tj="idgham">
+            <div class="legend-name" style="color:var(--tj-idgham)"><span class="legend-dot" style="background:var(--tj-idgham)"></span>Idgham Bighunnah</div>
+            <div class="legend-desc">Nun mati (نْ) atau tanwin bertemu huruf ي ن م و. Nun mati lebur masuk ke huruf berikutnya disertai dengung 2 ketukan. Seolah huruf nun "hilang" dan bergabung.</div>
+          </div>
+          <div class="legend-item" data-tj="iqlab">
+            <div class="legend-name" style="color:var(--tj-iqlab)"><span class="legend-dot" style="background:var(--tj-iqlab)"></span>Iqlab</div>
+            <div class="legend-desc">Nun mati (نْ) atau tanwin bertemu huruf Ba (ب). Nun berubah menjadi mim (م) lalu dibaca dengan dengung 2 ketukan dan bibir tidak rapat sepenuhnya. Contoh: مِن بَعْدِ</div>
+          </div>
+          <div class="legend-item" data-tj="qalqalah">
+            <div class="legend-name" style="color:var(--tj-qalqalah)"><span class="legend-dot" style="background:var(--tj-qalqalah)"></span>Qalqalah</div>
+            <div class="legend-desc">Lima huruf qalqalah (ق ط ب ج د) ketika bersukun di tengah kata atau waqaf di akhir. Dibaca dengan memantul/bergema dari makhraj-nya. Makin kuat saat waqaf (berhenti).</div>
+          </div>
+          <div class="legend-item" data-tj="madd">
+            <div class="legend-name" style="color:var(--tj-madd)"><span class="legend-dot" style="background:var(--tj-madd)"></span>Madd</div>
+            <div class="legend-desc">Huruf mad (ا و ي) yang dipanjangkan bacaannya. Madd thobi'i = 2 ketukan. Madd jaiz/wajib munfashil = 2–5 ketukan. Madd lazim = 6 ketukan. Panjangnya tergantung posisi dan huruf setelahnya.</div>
+          </div>
+          <div class="legend-item" data-tj="laam">
+            <div class="legend-name" style="color:var(--tj-laam)"><span class="legend-dot" style="background:var(--tj-laam)"></span>Lam Syamsiyyah</div>
+            <div class="legend-desc">Lam pada kata sandang "ال" (al) bertemu salah satu dari 14 huruf syamsiyyah (ت ث د ذ ر ز س ش ص ض ط ظ ل ن). Lam tidak dibaca, langsung lebur ke huruf berikutnya yang ditasydidkan.</div>
+          </div>
+          <div class="legend-item" data-tj="diam">
+            <div class="legend-name" style="color:var(--tj-diam)"><span class="legend-dot" style="background:var(--tj-diam)"></span>Huruf Diam / Fawatih</div>
+            <div class="legend-desc">Huruf-huruf pembuka surah (فواتح السور) seperti الم، حم، يس yang dibaca per huruf (Alif-Lam-Mim), bukan dirangkai. Juga mencakup huruf yang tidak dibunyikan dalam kondisi tertentu.</div>
+          </div>
         </div>
       </div>
       <button class="legend-toggle" onclick="toggleLegend()">
-        <span id="lchev">▾</span><span id="llbl">Legenda Tajwid</span>
+        <span id="lchev">▾</span><span id="llbl">Panduan Warna Tajwid</span>
       </button>
     </div>
 
@@ -632,14 +656,22 @@ async function loadSurah(num) {
 }
 
 function applyTajwid(text) {
+  // Rules ordered by priority — first match wins per word
   const rules = [
-    {re:/([قطبجد])ْ/g, cls:'qalqalah'},
-    {re:/([نم])ّ/g, cls:'ghunnah'},
-    {re:/(نْ|[ًٌٍ])(?=\s?ب)/g, cls:'iqlab'},
-    {re:/(نْ|[ًٌٍ])(?=\s?[ثجدذزسشصضطظفقك])/g, cls:'ikhfa'},
-    {re:/(نْ)(?=\s?[يرملون])/g, cls:'idgham'},
+    // Iqlab: nun mati/tanwin diikuti huruf Ba — nun berubah jadi mim dengan dengung
+    {re:/(نْ|[ًٌٍ])(?=\s?[بـ])/g, cls:'iqlab'},
+    // Idgham bighunnah: nun mati/tanwin diikuti ي ن م و — lebur dengan dengung
+    {re:/(نْ|[ًٌٍ])(?=\s?[ينمو])/g, cls:'idgham'},
+    // Ikhfa haqiqi: nun mati/tanwin diikuti 15 huruf ikhfa — samar antara izhar dan idgham
+    {re:/(نْ|[ًٌٍ])(?=\s?[تثجدذزسشصضطظفقك])/g, cls:'ikhfa'},
+    // Qalqalah: huruf ق ط ب ج د bersukun — berbunyi memantul/bergema saat dibaca
+    {re:/[قطبجد]ْ/g, cls:'qalqalah'},
+    // Ghunnah: nun atau mim bertasydid — wajib didengungkan 2 ketukan
+    {re:/[نم]ّ/g, cls:'ghunnah'},
+    // Lam Syamsiyyah: ال diikuti huruf syamsiyyah — lam tidak dibaca, lebur ke huruf berikutnya
     {re:/ٱلْ(?=[تثدذرزسشصضطظلن])/g, cls:'laam'},
-    {re:/[اوي](?=[ًٌٍَُِ])/g, cls:'madd'},
+    // Madd Thobi'i: alif/waw/ya sukun didahului harakat yang sesuai — dipanjangkan 2 ketukan
+    {re:/[اَ](?=\s|$)|وْ|يْ/g, cls:'madd'},
   ];
   return text.split(' ').map(word => {
     for (const r of rules) {
@@ -753,7 +785,7 @@ function switchLang(l) {
 function toggleLegend() {
   const open = document.getElementById('tajwid-legend').classList.toggle('open');
   document.getElementById('lchev').textContent = open?'▴':'▾';
-  document.getElementById('llbl').textContent = open?'Sembunyikan':'Legenda Tajwid';
+  document.getElementById('llbl').textContent = open?'Sembunyikan':'Panduan Warna Tajwid';
 }
 
 function toggleBm(key, btn) {
