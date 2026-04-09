@@ -292,6 +292,20 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
 
+
+/* Tajweed tooltip */
+.tj-word { cursor: pointer; border-radius: 2px; transition: opacity 0.15s; }
+.tj-word:hover { opacity: 0.75; }
+#tj-tooltip {
+  display: none; position: fixed; z-index: 800;
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 10px 14px; max-width: 280px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.15); pointer-events: none;
+}
+#tj-tooltip.visible { display: block; }
+#tj-tooltip-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.78rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+#tj-tooltip-desc { font-family: 'DM Sans', sans-serif; font-size: 0.72rem; color: var(--text2); line-height: 1.55; }
+
 /* Settings */
 #settings-overlay {
   display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3);
@@ -429,6 +443,13 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 </div>
 
 <div id="progress-float">0%</div>
+
+
+<!-- Tajweed Tooltip -->
+<div id="tj-tooltip">
+  <div id="tj-tooltip-label"></div>
+  <div id="tj-tooltip-desc"></div>
+</div>
 
 <!-- Settings Modal -->
 <div id="settings-overlay" onclick="closeSettings()"></div>
@@ -633,6 +654,9 @@ function switchTab(tab, el) {
 
 function loadJuz(n) { const s=SURAHS.filter(x=>x.j===n); if(s.length) loadSurah(s[0].n); }
 
+// Cache tajweed per surah
+const tajweedCache = {};
+
 async function loadSurah(num) {
   currentSurah = SURAHS.find(s=>s.n===num);
   if (!currentSurah) return;
@@ -645,45 +669,62 @@ async function loadSurah(num) {
   lastProgress.lastSurah = num;
   localStorage.setItem('q_prog', JSON.stringify(lastProgress));
   try {
-    const res = await fetch(`${API}/surat/${num}`);
-    const data = await res.json();
+    // Fetch main data + tajweed in parallel
+    const [mainRes, tjRes] = await Promise.all([
+      fetch(`${API}/surat/${num}`),
+      tajweedCache[num]
+        ? Promise.resolve({ok:true, _cached: tajweedCache[num]})
+        : fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-tajweed`)
+    ]);
+    const mainData = await mainRes.json();
+    let tjByAyah = {};
+    if (tjRes._cached) {
+      tjByAyah = tjRes._cached;
+    } else if (tjRes.ok) {
+      const tjData = await tjRes.json();
+      (tjData.data?.ayahs || []).forEach(a => { tjByAyah[a.numberInSurah] = a.text; });
+      tajweedCache[num] = tjByAyah;
+    }
     document.getElementById('loading').style.display = 'none';
-    renderAyat(data.data);
+    renderAyat(mainData.data, tjByAyah);
   } catch(e) {
     document.getElementById('loading').innerHTML = '<p style="font-family:\'DM Mono\',monospace;font-size:0.65rem;color:var(--text3)">Gagal memuat. Cek koneksi.</p>';
   }
   if (window.innerWidth<=768) document.getElementById('sidebar').classList.remove('open');
 }
 
-function applyTajwid(text) {
-  // Rules ordered by priority — first match wins per word
-  const rules = [
-    // Iqlab: nun mati/tanwin diikuti huruf Ba — nun berubah jadi mim dengan dengung
-    {re:/(نْ|[ًٌٍ])(?=\s?[بـ])/g, cls:'iqlab'},
-    // Idgham bighunnah: nun mati/tanwin diikuti ي ن م و — lebur dengan dengung
-    {re:/(نْ|[ًٌٍ])(?=\s?[ينمو])/g, cls:'idgham'},
-    // Ikhfa haqiqi: nun mati/tanwin diikuti 15 huruf ikhfa — samar antara izhar dan idgham
-    {re:/(نْ|[ًٌٍ])(?=\s?[تثجدذزسشصضطظفقك])/g, cls:'ikhfa'},
-    // Qalqalah: huruf ق ط ب ج د bersukun — berbunyi memantul/bergema saat dibaca
-    {re:/[قطبجد]ْ/g, cls:'qalqalah'},
-    // Ghunnah: nun atau mim bertasydid — wajib didengungkan 2 ketukan
-    {re:/[نم]ّ/g, cls:'ghunnah'},
-    // Lam Syamsiyyah: ال diikuti huruf syamsiyyah — lam tidak dibaca, lebur ke huruf berikutnya
-    {re:/ٱلْ(?=[تثدذرزسشصضطظلن])/g, cls:'laam'},
-    // Madd Thobi'i: alif/waw/ya sukun didahului harakat yang sesuai — dipanjangkan 2 ketukan
-    {re:/[اَ](?=\s|$)|وْ|يْ/g, cls:'madd'},
-  ];
-  return text.split(' ').map(word => {
-    for (const r of rules) {
-      r.re.lastIndex = 0;
-      if (r.re.test(word)) { r.re.lastIndex=0; return `<span class="tj tj-${r.cls}" data-tj="${r.cls}">${word}</span>`; }
-      r.re.lastIndex = 0;
-    }
-    return word;
-  }).join(' ');
+// Map alquran.cloud tajweed classes to our color vars + Indonesian labels
+const TAJWEED_MAP = {
+  'ham_wasl':    { color: '#AAAAAA', label: 'Hamzat ul Wasl',                    desc: 'Hamzah sambung — tidak dibaca di awal kalimat jika disambung dari kata sebelumnya.' },
+  'slnt':        { color: '#AAAAAA', label: 'Huruf Diam / Lam Syamsiyyah',        desc: 'Huruf tidak diucapkan. Termasuk lam syamsiyyah pada ال yang lebur ke huruf berikutnya.' },
+  'madda_normal':{ color: '#537FFF', label: 'Madd Thobi'i (2 Harakat)',          desc: 'Madd asli/normal — dipanjangkan 2 harakat (1 alif). Terjadi pada huruf ا و ي yang tidak diikuti hamzah atau sukun.' },
+  'madda_permissible':{ color: '#4050FF', label: 'Madd Jaiz Munfashil (2–6 Harakat)', desc: 'Madd boleh — huruf mad bertemu hamzah di kata berbeda. Boleh dibaca 2, 4, atau 6 harakat.' },
+  'madda_necessary':  { color: '#000EBC', label: 'Madd Lazim (6 Harakat)',        desc: 'Madd wajib — huruf mad diikuti huruf bersukun atau bertasydid. Wajib dibaca 6 harakat (3 alif). Contoh: الم، حم.' },
+  'madda_obligatory': { color: '#2144C1', label: 'Madd Wajib Muttashil (4–5 Harakat)', desc: 'Madd wajib — huruf mad bertemu hamzah dalam satu kata. Wajib dibaca minimal 4 harakat, boleh 5.' },
+  'qlq':         { color: '#DD0008', label: 'Qalqalah',                           desc: 'Lima huruf qalqalah (ق ط ب ج د) bersukun — dibaca dengan pantulan/getaran dari makhraj-nya. Makin kuat saat waqaf.' },
+  'ikhf_shfw':   { color: '#D500B7', label: 'Ikhfa' Syafawi',                    desc: 'Mim mati (مْ) bertemu huruf Ba (ب) — dibaca samar dengan dengung 2 harakat melalui dua bibir.' },
+  'ikhf':        { color: '#9400A8', label: 'Ikhfa' Haqiqi',                     desc: 'Nun mati atau tanwin bertemu 15 huruf ikhfa (ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك) — dibaca samar dengan dengung 2 harakat.' },
+  'idghm_shfw':  { color: '#58B800', label: 'Idgham Syafawi',                     desc: 'Mim mati (مْ) bertemu mim (م) — lebur sempurna dengan dengung 2 harakat. Kedua bibir menutup rapat.' },
+  'iqlb':        { color: '#26BFFD', label: 'Iqlab',                              desc: 'Nun mati atau tanwin bertemu Ba (ب) — nun berubah jadi mim lalu dibaca dengung 2 harakat. Contoh: مِن بَعْد.' },
+  'idgh_ghn':    { color: '#169777', label: 'Idgham Bighunnah',                   desc: 'Nun mati atau tanwin bertemu ي ن م و — lebur masuk ke huruf berikutnya disertai dengung 2 harakat.' },
+  'idgh_w_ghn':  { color: '#169200', label: 'Idgham Bilaghunnah',                 desc: 'Nun mati atau tanwin bertemu ل atau ر — lebur tanpa dengung. Nun "hilang" sepenuhnya.' },
+  'idgh_mus':    { color: '#A1A1A1', label: 'Idgham Mutajanisayn / Mutaqaribayn', desc: 'Dua huruf berdekatan makhraj atau sifatnya bertemu — huruf pertama lebur ke huruf kedua.' },
+  'ghn':         { color: '#FF7E1E', label: 'Ghunnah',                            desc: 'Nun atau mim bertasydid — wajib didengungkan 2 harakat melalui rongga hidung.' },
+};
+
+// Parse tajweed HTML from alquran.cloud API into colored spans with click tooltip
+function parseTajweedHtml(html) {
+  return html.replace(/<tajweed class="([^"]*)"[^>]*data-type="([^"]*)"[^>]*>([\s\S]*?)<\/tajweed>/g, (match, cls, type, text) => {
+    const tj = TAJWEED_MAP[cls];
+    if (!tj) return text;
+    return `<span class="tj-word" style="color:${tj.color}" data-tj-label="${tj.label}" data-tj-desc="${tj.desc}" onclick="showTjTooltip(this,event)">${text}</span>`;
+  });
 }
 
-function renderAyat(data) {
+// Fallback: plain text when tajweed data not available
+function applyTajwid(text) { return text; }
+
+function renderAyat(data, tjByAyah={}) {
   const s = currentSurah;
   const ayats = data.ayat || [];
   let html = `
@@ -712,7 +753,11 @@ function renderAyat(data) {
           <div class="ayat-loc"><span>Juz ${ayat.noJuz||s.j}</span><span class="sep">·</span><span>Hal ${ayat.noHalaman||'—'}</span></div>
           <button class="ayat-bookmark${isBm?' saved':''}" onclick="toggleBm('${s.n}:${ayat.nomorAyat}',this)">${isBm?'🔖 Saved':'🏷 Simpan'}</button>
         </div>
-        <div class="ayat-arab">${applyTajwid(ayat.teksArab)}</div>
+        <div class="ayat-arab">${
+          features.tajwid && tjByAyah[ayat.nomorAyat]
+            ? parseTajweedHtml(tjByAyah[ayat.nomorAyat])
+            : ayat.teksArab
+        }</div>
         <div class="ayat-latin${features.latin?'':' hidden'}">${ayat.teksLatin||''}</div>
         <div class="per-kata-wrap${features.perkata?'':' hidden'}">
           ${words.map((w,i)=>`<div class="kata-item"><span class="kata-arab">${w}</span><span class="kata-trans">${tw[i]||'—'}</span></div>`).join('')}
@@ -812,6 +857,23 @@ document.getElementById('themeBtn').addEventListener('click', ()=>{
   localStorage.setItem('q_theme', document.body.classList.contains('dark')?'dark':'light');
 });
 
+
+
+function showTjTooltip(el, e) {
+  const tt = document.getElementById('tj-tooltip');
+  document.getElementById('tj-tooltip-label').textContent = el.dataset.tjLabel;
+  document.getElementById('tj-tooltip-desc').textContent = el.dataset.tjDesc;
+  tt.classList.add('visible');
+  // Position near click but keep in viewport
+  const x = Math.min(e.clientX + 12, window.innerWidth - 300);
+  const y = Math.min(e.clientY + 12, window.innerHeight - 120);
+  tt.style.left = x + 'px';
+  tt.style.top = y + 'px';
+  e.stopPropagation();
+}
+document.addEventListener('click', () => {
+  document.getElementById('tj-tooltip').classList.remove('visible');
+});
 
 // SETTINGS
 let arabFontSize = parseFloat(localStorage.getItem('q_fontsize') || '1.875');
