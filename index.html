@@ -248,6 +248,8 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .tj-diam { color: var(--tj-diam); }
 .tajwid-off .tj { color: inherit !important; }
 
+.ayat-latin { font-size: 0.88rem; color: var(--text2); font-style: italic; line-height: 2; margin-bottom: 10px; font-family: 'DM Sans', sans-serif; letter-spacing: 0.01em; }
+.ayat-latin.hidden { display: none; }
 .terjemah { font-size: 0.86rem; color: var(--text2); line-height: 1.85; padding: 12px 14px; border-left: 2px solid var(--amber-border); background: var(--amber-glow); border-radius: 0 5px 5px 0; margin-bottom: 10px; }
 .terjemah-off .terjemah { display: none; }
 .terjemah-num { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: var(--text3); margin-right: 6px; }
@@ -366,6 +368,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
           <button class="toggle-btn active" id="btn-tajwid" onclick="toggleFeature('tajwid')">◉ Tajwid</button>
           <button class="toggle-btn active" id="btn-terjemah" onclick="toggleFeature('terjemah')">≡ Terjemah</button>
           <button class="toggle-btn" id="btn-perkata" onclick="toggleFeature('perkata')">A≡ Per Kata</button>
+          <button class="toggle-btn active" id="btn-latin" onclick="toggleFeature('latin')">ᴬ Latin</button>
           <button class="lang-btn active" id="btn-id" onclick="switchLang('id')">ID</button>
           <button class="lang-btn" id="btn-en" onclick="switchLang('en')">EN</button>
           <button class="toggle-btn" id="btn-settings" onclick="toggleSettings()">⚙ Pengaturan</button>
@@ -445,7 +448,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 <script>
 const API = 'https://equran.id/api/v2';
 let currentSurah = null, currentLang = 'id', currentTab = 'surah';
-let features = {tajwid:true, terjemah:true, perkata:false};
+let features = {tajwid:true, terjemah:true, perkata:false, latin:true};
 let bookmarks = JSON.parse(localStorage.getItem('q_bm')||'[]');
 let lastProgress = JSON.parse(localStorage.getItem('q_prog')||'{}');
 
@@ -678,6 +681,7 @@ function renderAyat(data) {
           <button class="ayat-bookmark${isBm?' saved':''}" onclick="toggleBm('${s.n}:${ayat.nomorAyat}',this)">${isBm?'🔖 Saved':'🏷 Simpan'}</button>
         </div>
         <div class="ayat-arab">${applyTajwid(ayat.teksArab)}</div>
+        <div class="ayat-latin${features.latin?'':' hidden'}">${ayat.teksLatin||''}</div>
         <div class="per-kata-wrap${features.perkata?'':' hidden'}">
           ${words.map((w,i)=>`<div class="kata-item"><span class="kata-arab">${w}</span><span class="kata-trans">${tw[i]||'—'}</span></div>`).join('')}
         </div>
@@ -694,17 +698,27 @@ function renderAyat(data) {
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
+// Cache tafsir per surah to avoid re-fetching
+const tafsirCache = {};
+
 async function toggleTafsir(btn, sn, an) {
   const box = document.getElementById(`tf-${sn}-${an}`);
   if (box.classList.contains('open')) { box.classList.remove('open'); btn.innerHTML='▾ Tafsir'; return; }
   if (box.dataset.loaded) { box.classList.add('open'); btn.innerHTML='▴ Tafsir'; return; }
-  btn.innerHTML = '... Memuat';
+  btn.innerHTML = '⏳ Memuat';
   try {
-    const r = await fetch(`${API}/surat/${sn}/${an}`);
-    const d = await r.json();
-    box.textContent = (tafsirSource==='long' ? d.data?.tafsir?.id?.long : d.data?.tafsir?.id?.short) || d.data?.tafsir?.id?.short || d.data?.tafsir?.id?.long || 'Tidak tersedia.';
+    if (!tafsirCache[sn]) {
+      const r = await fetch(`${API}/tafsir/${sn}`);
+      const d = await r.json();
+      // d.data.tafsir = array of {ayat, teks}
+      const arr = d.data?.tafsir || [];
+      tafsirCache[sn] = {};
+      arr.forEach(t => { tafsirCache[sn][t.ayat] = t.teks; });
+    }
+    const teks = tafsirCache[sn][parseInt(an)] || 'Tafsir tidak tersedia untuk ayat ini.';
+    box.textContent = teks;
     box.dataset.loaded='1'; box.classList.add('open'); btn.innerHTML='▴ Tafsir';
-  } catch { box.textContent='Gagal memuat.'; box.dataset.loaded='1'; box.classList.add('open'); btn.innerHTML='▴ Tafsir'; }
+  } catch(e) { box.textContent='Gagal memuat tafsir. Cek koneksi.'; box.dataset.loaded='1'; box.classList.add('open'); btn.innerHTML='▴ Tafsir'; }
 }
 
 function setupHover() {
@@ -720,6 +734,7 @@ function applyClasses() {
   c.classList.toggle('tajwid-off', !features.tajwid);
   c.classList.toggle('terjemah-off', !features.terjemah);
   document.querySelectorAll('.per-kata-wrap').forEach(el=>el.classList.toggle('hidden',!features.perkata));
+  document.querySelectorAll('.ayat-latin').forEach(el=>el.classList.toggle('hidden',!features.latin));
 }
 
 function toggleFeature(n) {
@@ -852,6 +867,7 @@ function saveTafsirSource(v) {
   tafsirSource = v;
   localStorage.setItem('q_tafsir', v);
   // Clear cached tafsir so next open re-fetches with new preference
+  Object.keys(tafsirCache).forEach(k => delete tafsirCache[k]);
   document.querySelectorAll('.tafsir-content').forEach(el => { el.dataset.loaded = ''; el.textContent = ''; el.classList.remove('open'); });
   document.querySelectorAll('.tafsir-toggle').forEach(btn => btn.innerHTML = '▾ Tafsir');
 }
