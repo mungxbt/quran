@@ -712,12 +712,28 @@ const TAJWEED_MAP = {
   'ghn':         { color: '#FF7E1E', label: 'Ghunnah',                            desc: 'Nun atau mim bertasydid — wajib didengungkan 2 harakat melalui rongga hidung.' },
 };
 
-// Parse tajweed HTML from alquran.cloud API into colored spans with click tooltip
-function parseTajweedHtml(html) {
-  return html.replace(/<tajweed class="([^"]*)"[^>]*data-type="([^"]*)"[^>]*>([\s\S]*?)<\/tajweed>/g, (match, cls, type, text) => {
-    const tj = TAJWEED_MAP[cls];
+// Parse tajweed raw format from alquran.cloud: [code:id[text] or [code[text]
+// Examples: [h:9421[ٱ]  [n[ا]  [q[قَ]
+function parseTajweedHtml(raw) {
+  // Map from single-char codes to TAJWEED_MAP keys
+  const CODE_MAP = {
+    'h': 'ham_wasl', 's': 'slnt', 'l': 'slnt',
+    'n': 'madda_normal', 'p': 'madda_permissible',
+    'm': 'madda_necessary', 'o': 'madda_obligatory',
+    'q': 'qlq', 'c': 'ikhf_shfw', 'f': 'ikhf',
+    'w': 'idghm_shfw', 'i': 'iqlb',
+    'a': 'idgh_ghn', 'u': 'idgh_w_ghn',
+    'd': 'idgh_mus', 'b': 'idgh_mus',
+    'g': 'ghn',
+  };
+  // Replace [code:digits[text] and [code[text]
+  return raw.replace(/\[([a-z])(?::[0-9]+)?\[([^\]]+)\]/g, (match, code, text) => {
+    const key = CODE_MAP[code];
+    const tj = key ? TAJWEED_MAP[key] : null;
     if (!tj) return text;
-    return `<span class="tj-word" style="color:${tj.color}" data-tj-label="${tj.label}" data-tj-desc="${tj.desc}" onclick="showTjTooltip(this,event)">${text}</span>`;
+    const safeLabel = tj.label.replace(/"/g, '&quot;');
+    const safeDesc  = tj.desc.replace(/"/g, '&quot;');
+    return `<span class="tj-word" style="color:${tj.color}" data-tj-label="${safeLabel}" data-tj-desc="${safeDesc}" onclick="showTjTooltip(this,event)">${text}</span>`;
   });
 }
 
