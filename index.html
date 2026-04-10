@@ -1283,10 +1283,9 @@ async function authPullSettings() {
       lastProgress.lastSurah = d.last_surah;
       if (d.last_ayat) lastProgress.lastAyat = d.last_ayat;
       localStorage.setItem('q_prog', JSON.stringify(lastProgress));
-      // Langsung load surah dan scroll ke ayat terakhir
+      // Gunakan _origLoadSurah biar tidak trigger infinite loop lewat wrapper
       if (d.last_ayat) scrollToAyat = d.last_ayat;
-      await loadSurah(d.last_surah);
-      return; // sudah handle load, skip duplicate load di bawah
+      await _origLoadSurah(d.last_surah);
     }
 
     document.getElementById('authSyncStatusUser').textContent = '✓ Progress tersinkron';
