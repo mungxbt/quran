@@ -431,6 +431,90 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background 0.15s;
 }
 .share-dl-btn:hover { background: var(--amber-dim); }
+/* ── SETTINGS PILL TOGGLE ─────────────────────── */
+.sp-toggle-pill {
+  width: 40px; height: 22px; background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 11px; cursor: pointer; position: relative; transition: background 0.2s, border-color 0.2s;
+  flex-shrink: 0;
+}
+.sp-toggle-pill span {
+  position: absolute; top: 3px; left: 3px; width: 14px; height: 14px;
+  background: var(--text3); border-radius: 50%; transition: transform 0.2s, background 0.2s;
+}
+.sp-toggle-pill.active { background: var(--amber-glow); border-color: var(--amber-border); }
+.sp-toggle-pill.active span { background: var(--amber); transform: translateX(18px); }
+
+/* ── AUTH / LOGIN ─────────────────────────────── */
+.auth-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: 'DM Mono', monospace; font-size: 0.65rem;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 5px 12px; border-radius: 5px; cursor: pointer;
+  border: 1px solid var(--border2); background: transparent;
+  color: var(--text2); transition: all 0.2s; white-space: nowrap;
+}
+.auth-btn:hover { border-color: var(--amber-border); color: var(--amber); }
+.auth-btn.signed-in { border-color: var(--amber-border); color: var(--amber); background: var(--amber-glow); }
+.auth-btn .auth-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text3); flex-shrink: 0; transition: background 0.2s; }
+.auth-btn.signed-in .auth-dot { background: #1D9E75; }
+
+/* Auth modal */
+.auth-overlay {
+  display: none; position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+.auth-overlay.open { display: flex; }
+.auth-modal {
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: 12px; padding: 1.5rem; width: min(320px, 90vw);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.auth-modal-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.95rem; font-weight: 700; color: var(--text); }
+.auth-modal-sub { font-size: 0.78rem; color: var(--text2); line-height: 1.5; }
+.auth-google-btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 11px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--border2); background: #fff;
+  transition: opacity 0.2s; width: 100%;
+}
+.auth-google-btn:hover { opacity: 0.9; }
+.auth-google-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.auth-google-btn span { font-size: 0.85rem; font-weight: 600; color: #3c4043; font-family: 'DM Sans', sans-serif; }
+.auth-modal-close {
+  background: transparent; border: none; color: var(--text3);
+  font-size: 0.78rem; cursor: pointer; align-self: center;
+  padding: 4px 8px; transition: color 0.2s; font-family: 'DM Mono', monospace;
+}
+.auth-modal-close:hover { color: var(--text2); }
+.auth-user-info { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg2); border-radius: 8px; border: 1px solid var(--border); }
+.auth-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--amber-glow); border: 1px solid var(--amber-border); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: var(--amber); font-weight: 700; flex-shrink: 0; overflow: hidden; }
+.auth-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.auth-user-email { font-size: 0.75rem; color: var(--text2); font-family: 'DM Mono', monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-user-name { font-size: 0.82rem; font-weight: 600; color: var(--text); }
+.auth-sync-status { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); text-align: center; min-height: 14px; }
+.auth-sync-status.synced { color: #1D9E75; }
+.auth-logout-btn {
+  width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border2);
+  background: transparent; color: var(--text2); font-family: 'DM Mono', monospace;
+  font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase;
+  cursor: pointer; transition: all 0.15s;
+}
+.auth-logout-btn:hover { border-color: #E24B4A; color: #E24B4A; }
+/* ── CHAPTER NAV BAR ──────────────────────────── */
+.nav-chapter-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 2rem 0 1rem; margin-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.nav-chapter-btn {
+  font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.05em;
+  color: var(--text2); background: var(--card); border: 1px solid var(--border2);
+  padding: 8px 16px; border-radius: 6px; cursor: pointer; transition: all 0.15s;
+  text-transform: uppercase;
+}
+.nav-chapter-btn:hover { border-color: var(--amber-border); color: var(--amber); background: var(--amber-glow); }
+.nav-chapter-btn:only-child { margin-left: auto; }
 </style>
 </head>
 <body>
@@ -440,6 +524,9 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 <nav>
   <div class="nav-right" style="margin-left:auto">
     <a href="https://mungxbt.site" class="nav-back">← kembali</a>
+    <button class="auth-btn" id="authBtn" onclick="authBtnClick()">
+      <span class="auth-dot"></span><span id="authBtnLabel">Login</span>
+    </button>
     <button class="theme-btn" id="themeBtn"></button>
   </div>
 </nav>
@@ -471,9 +558,6 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
           <span class="bc-sub" id="bc-sub">pilih surah</span>
         </div>
         <div class="tools">
-          <button class="toggle-btn active" id="btn-tajwid" onclick="toggleFeature('tajwid')">◉ Tajwid</button>
-          <button class="toggle-btn active" id="btn-terjemah" onclick="toggleFeature('terjemah')">≡ Terjemah</button>
-          <button class="toggle-btn" id="btn-perkata" onclick="toggleFeature('perkata')">Per Kata</button>
           <button class="toggle-btn" id="btn-latin" onclick="toggleFeature('latin')">Latin</button>
           <button class="toggle-btn" id="btn-audio" onclick="toggleFeature('audio')">♪ Audio</button>
           <button class="toggle-btn" id="btn-settings" onclick="toggleSettings()">⚙ <span class="settings-label">Pengaturan</span></button>
@@ -518,6 +602,23 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   </div>
 
   <div class="sp-section">
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:4px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:'DM Sans',sans-serif;font-size:0.82rem;color:var(--text)">◉ Tajwid</span>
+        <button class="sp-toggle-pill active" id="sp-btn-tajwid" onclick="spToggle('tajwid',this)"><span></span></button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:'DM Sans',sans-serif;font-size:0.82rem;color:var(--text)">≡ Terjemah</span>
+        <button class="sp-toggle-pill active" id="sp-btn-terjemah" onclick="spToggle('terjemah',this)"><span></span></button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:'DM Sans',sans-serif;font-size:0.82rem;color:var(--text)">Per Kata</span>
+        <button class="sp-toggle-pill" id="sp-btn-perkata" onclick="spToggle('perkata',this)"><span></span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sp-section">
     <div class="sp-label">🔤 Ukuran Font Arab</div>
     <div class="sp-font-row">
       <button class="sp-inc" onclick="changeFontSize(-0.1)">−</button>
@@ -552,6 +653,8 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 const API = 'https://equran.id/api/v2';
 let currentSurah = null, currentLang = 'id', currentTab = 'surah';
 let features = {tajwid:true, terjemah:true, perkata:false, latin:false, audio:false};
+let scrollToAyat = null; // ayat to scroll to after render
+let currentJuz = null;   // active juz when in juz mode
 let bookmarks = JSON.parse(localStorage.getItem('q_bm')||'[]');
 let lastProgress = JSON.parse(localStorage.getItem('q_prog')||'{}');
 
@@ -684,27 +787,29 @@ function renderSurahList(list) {
     </div>`).join('');
 }
 
-// Mapping juz ke surah yang benar (mushaf standar Madinah)
+// Mapping juz ke surah + ayat awal (mushaf standar Madinah)
 const JUZ_START = {
-  1:1, 2:2, 3:2, 4:3, 5:4, 6:4, 7:5, 8:6, 9:7, 10:8,
-  11:9, 12:11, 13:12, 14:15, 15:17, 16:18, 17:21, 18:23,
-  19:25, 20:27, 21:29, 22:33, 23:36, 24:39, 25:41, 26:46,
-  27:51, 28:58, 29:67, 30:78
+  1:{s:1,a:1},  2:{s:2,a:142}, 3:{s:2,a:253}, 4:{s:3,a:92},  5:{s:4,a:24},
+  6:{s:4,a:148},7:{s:5,a:82},  8:{s:6,a:111}, 9:{s:7,a:87},  10:{s:8,a:41},
+  11:{s:9,a:93},12:{s:11,a:6}, 13:{s:12,a:53},14:{s:15,a:1}, 15:{s:17,a:1},
+  16:{s:18,a:75},17:{s:21,a:1},18:{s:23,a:1}, 19:{s:25,a:21},20:{s:27,a:56},
+  21:{s:29,a:46},22:{s:33,a:31},23:{s:36,a:28},24:{s:39,a:32},25:{s:41,a:47},
+  26:{s:46,a:1},27:{s:51,a:31},28:{s:58,a:1}, 29:{s:67,a:1}, 30:{s:78,a:1}
 };
 const JUZ_LABEL = {
-  1:'Al-Fatihah', 2:'Al-Baqarah 142', 3:'Al-Baqarah 253', 4:"Ali 'Imran 92",
-  5:'An-Nisa 24', 6:'An-Nisa 148', 7:"Al-Ma'idah 82", 8:"Al-An'am 111",
-  9:"Al-A'raf 87", 10:'Al-Anfal 41', 11:'At-Taubah 93', 12:'Hud 6',
-  13:'Yusuf 53', 14:'Al-Hijr 1', 15:'Al-Isra 1', 16:'Al-Kahf 75',
-  17:'Al-Anbiya 1', 18:"Al-Mu'minun 1", 19:'Al-Furqan 21', 20:'An-Naml 56',
-  21:"Al-'Ankabut 46", 22:'Al-Ahzab 31', 23:'Ya-Sin 28', 24:'Az-Zumar 32',
-  25:'Fussilat 47', 26:'Al-Ahqaf 1', 27:'Adz-Dzariyat 31', 28:'Al-Mujadilah 1',
-  29:'Al-Mulk 1', 30:'An-Naba 1'
+  1:"Al-Fatihah", 2:"Al-Baqarah 142", 3:"Al-Baqarah 253", 4:"Ali 'Imran 92",
+  5:"An-Nisa 24", 6:"An-Nisa 148", 7:"Al-Ma'idah 82", 8:"Al-An'am 111",
+  9:"Al-A'raf 87", 10:"Al-Anfal 41", 11:"At-Taubah 93", 12:"Hud 6",
+  13:"Yusuf 53", 14:"Al-Hijr 1", 15:"Al-Isra 1", 16:"Al-Kahf 75",
+  17:"Al-Anbiya 1", 18:"Al-Mu'minun 1", 19:"Al-Furqan 21", 20:"An-Naml 56",
+  21:"Al-'Ankabut 46", 22:"Al-Ahzab 31", 23:"Ya-Sin 28", 24:"Az-Zumar 32",
+  25:"Fussilat 47", 26:"Al-Ahqaf 1", 27:"Adz-Dzariyat 31", 28:"Al-Mujadilah 1",
+  29:"Al-Mulk 1", 30:"An-Naba 1"
 };
 
 function renderJuzList() {
   document.getElementById('surah-list').innerHTML = Array.from({length:30},(_,i)=>i+1).map(j => `
-    <div class="surah-item" onclick="loadJuz(${j})">
+    <div class="surah-item ${currentJuz===j?'active':''}" onclick="loadJuz(${j})">
       <span class="surah-num">${j}</span>
       <div class="surah-info">
         <div class="surah-name">Juz ${j}</div>
@@ -726,7 +831,14 @@ function switchTab(tab, el) {
   tab==='surah' ? renderSurahList(SURAHS) : renderJuzList();
 }
 
-function loadJuz(n) { loadSurah(JUZ_START[n]||1); }
+function loadJuz(n) {
+  currentJuz = n;
+  const info = JUZ_START[n];
+  if (!info) return;
+  scrollToAyat = info.a;
+  loadSurah(info.s);
+  if (currentTab==='juz') renderJuzList();
+}
 
 // Cache tajweed per surah
 const tajweedCache = {};
@@ -827,8 +939,7 @@ function renderAyat(data, tjByAyah={}) {
       <div class="sh-meta">
         <span>${s.t}</span><span class="dot">·</span>
         <span>${ayats.length} Ayat</span><span class="dot">·</span>
-        <span>${data.tempatTurun||'—'}</span><span class="dot">·</span>
-        <span>Juz ${s.j}</span>
+        <span>${data.tempatTurun||'—'}</span>
       </div>
     </div>`;
   if (![1,9].includes(s.n)) html += `<div class="bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>`;
@@ -872,10 +983,49 @@ function renderAyat(data, tjByAyah={}) {
         </div>
       </div>`;
   });
+  // Append prev/next nav
+  html += renderNavBar();
   document.getElementById('ayat-container').innerHTML = html;
   applyClasses();
   setupHover();
-  window.scrollTo({top:0,behavior:'smooth'});
+  // Scroll to specific ayat (juz mode) or top
+  if (scrollToAyat) {
+    const target = document.getElementById('ayat-' + scrollToAyat);
+    if (target) {
+      setTimeout(() => {
+        const offset = target.getBoundingClientRect().top + window.scrollY - 100;
+        window.scrollTo({top: offset, behavior: 'smooth'});
+      }, 80);
+    }
+    scrollToAyat = null;
+  } else {
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+}
+
+function renderNavBar() {
+  if (!currentSurah) return '';
+  let prevBtn = '', nextBtn = '';
+  if (currentTab === 'juz') {
+    const j = currentJuz;
+    if (j > 1) {
+      prevBtn = `<button class="nav-chapter-btn" onclick="loadJuz(${j-1})">← Juz ${j-1}</button>`;
+    }
+    if (j < 30) {
+      nextBtn = `<button class="nav-chapter-btn" onclick="loadJuz(${j+1})">Juz ${j+1} →</button>`;
+    }
+  } else {
+    const n = currentSurah.n;
+    if (n > 1) {
+      const prev = SURAHS.find(s=>s.n===n-1);
+      prevBtn = `<button class="nav-chapter-btn" onclick="loadSurah(${n-1})">← ${prev?prev.l:'Sebelumnya'}</button>`;
+    }
+    if (n < 114) {
+      const next = SURAHS.find(s=>s.n===n+1);
+      nextBtn = `<button class="nav-chapter-btn" onclick="loadSurah(${n+1})">${next?next.l:'Berikutnya'} →</button>`;
+    }
+  }
+  return `<div class="nav-chapter-bar">${prevBtn}${nextBtn}</div>`;
 }
 
 // Cache tafsir per surah to avoid re-fetching
@@ -978,6 +1128,255 @@ window.addEventListener('scroll', () => {
 // THEME — light by default
 const saved = localStorage.getItem('q_theme');
 if (saved==='dark') document.body.classList.add('dark');
+
+// ═══════════════════════════════════════════════════════════
+// AUTH — Supabase Google Login + Cloud Sync
+// ═══════════════════════════════════════════════════════════
+const SUPA_URL = 'https://ceuklfkhzdhsotfikhyo.supabase.co';
+const SUPA_KEY = 'sb_publishable_bp1H9QF0a5S-UtBVm7-AZg_-j2NhQGz';
+let authUser = null;   // { id, email, name, avatar, accessToken }
+
+// ── Supabase helpers ────────────────────────────────────────
+async function supaFetch(path, opts = {}) {
+  const token = authUser?.accessToken;
+  return fetch(SUPA_URL + path, {
+    ...opts,
+    headers: {
+      'apikey': SUPA_KEY,
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': 'Bearer ' + token } : {}),
+      ...(opts.headers || {})
+    }
+  });
+}
+
+// ── Load user from Supabase token ───────────────────────────
+async function authLoadUser(accessToken) {
+  try {
+    const r = await fetch(SUPA_URL + '/auth/v1/user', {
+      headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + accessToken }
+    });
+    if (!r.ok) return null;
+    const u = await r.json();
+    return {
+      id: u.id,
+      email: u.email,
+      name: u.user_metadata?.full_name || u.email?.split('@')[0] || 'User',
+      avatar: u.user_metadata?.avatar_url || null,
+      accessToken
+    };
+  } catch { return null; }
+}
+
+// ── Sync: push settings ke Supabase ────────────────────────
+async function authPushSettings() {
+  if (!authUser) return;
+  const payload = {
+    user_id: authUser.id,
+    last_surah: lastProgress.lastSurah || null,
+    last_juz: currentJuz || null,
+    features: JSON.stringify(features),
+    font_size: arabFontSize,
+    font_style: arabFont,
+    tafsir_source: tafsirSource,
+    bookmarks: JSON.stringify(bookmarks),
+    updated_at: new Date().toISOString()
+  };
+  await supaFetch('/rest/v1/quran_progress', {
+    method: 'POST',
+    headers: { 'Prefer': 'resolution=merge-duplicates' },
+    body: JSON.stringify(payload)
+  });
+}
+
+// ── Sync: pull settings dari Supabase ──────────────────────
+async function authPullSettings() {
+  if (!authUser) return;
+  try {
+    const r = await supaFetch(`/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=*`);
+    if (!r.ok) return;
+    const rows = await r.json();
+    if (!rows.length) return;
+    const d = rows[0];
+
+    // Apply features
+    if (d.features) {
+      try {
+        const f = JSON.parse(d.features);
+        Object.assign(features, f);
+        // Update pill toggles if panel open
+        ['tajwid','terjemah','perkata'].forEach(k => {
+          const el = document.getElementById('sp-btn-' + k);
+          if (el) el.classList.toggle('active', !!features[k]);
+        });
+        // Update toolbar toggles
+        ['latin','audio'].forEach(k => {
+          const el = document.getElementById('btn-' + k);
+          if (el) el.classList.toggle('active', !!features[k]);
+        });
+        applyClasses();
+      } catch {}
+    }
+
+    // Apply font size
+    if (d.font_size) {
+      setFontSize(parseFloat(d.font_size));
+      const slider = document.getElementById('font-slider');
+      if (slider) slider.value = arabFontSize;
+    }
+
+    // Apply font style
+    if (d.font_style) {
+      const btn = document.querySelector(`[data-font="${d.font_style}"]`);
+      if (btn) setArabFont(btn, d.font_style);
+    }
+
+    // Apply tafsir source
+    if (d.tafsir_source) {
+      saveTafsirSource(d.tafsir_source);
+      const sel = document.getElementById('tafsir-source');
+      if (sel) sel.value = d.tafsir_source;
+    }
+
+    // Apply bookmarks
+    if (d.bookmarks) {
+      try { bookmarks = JSON.parse(d.bookmarks); localStorage.setItem('q_bm', JSON.stringify(bookmarks)); } catch {}
+    }
+
+    // Apply last surah / juz
+    if (d.last_surah) {
+      lastProgress.lastSurah = d.last_surah;
+      localStorage.setItem('q_prog', JSON.stringify(lastProgress));
+    }
+
+    document.getElementById('authSyncStatusUser').textContent = '✓ Progress tersinkron';
+  } catch (e) {
+    console.warn('[auth] Pull settings error:', e);
+  }
+}
+
+// ── UI helpers ──────────────────────────────────────────────
+function authUpdateUI() {
+  const btn = document.getElementById('authBtn');
+  const label = document.getElementById('authBtnLabel');
+  if (!btn || !label) return;
+  if (authUser) {
+    label.textContent = authUser.name.split(' ')[0];
+    btn.classList.add('signed-in');
+    // Fill user modal
+    const nameEl = document.getElementById('authUserName');
+    const emailEl = document.getElementById('authUserEmail');
+    const avatarEl = document.getElementById('authAvatar');
+    if (nameEl) nameEl.textContent = authUser.name;
+    if (emailEl) emailEl.textContent = authUser.email;
+    if (avatarEl) {
+      if (authUser.avatar) {
+        avatarEl.innerHTML = `<img src="${authUser.avatar}" alt="">`;
+      } else {
+        avatarEl.textContent = authUser.name[0].toUpperCase();
+      }
+    }
+  } else {
+    label.textContent = 'Login';
+    btn.classList.remove('signed-in');
+  }
+}
+
+function authBtnClick() {
+  if (authUser) {
+    document.getElementById('authUserOverlay').classList.add('open');
+  } else {
+    document.getElementById('authOverlay').classList.add('open');
+  }
+}
+function authCloseModal() { document.getElementById('authOverlay').classList.remove('open'); }
+function authUserCloseModal() { document.getElementById('authUserOverlay').classList.remove('open'); }
+function authOverlayClick(e) { if (e.target === document.getElementById('authOverlay')) authCloseModal(); }
+function authUserOverlayClick(e) { if (e.target === document.getElementById('authUserOverlay')) authUserCloseModal(); }
+
+// ── Google Sign In ──────────────────────────────────────────
+function authSignInGoogle() {
+  localStorage.setItem('mungxbt_auth_redirect', window.location.href);
+  const callbackUrl = window.location.origin + '/auth-callback.html';
+  window.location.href = SUPA_URL + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(callbackUrl);
+}
+
+// ── Sign Out ────────────────────────────────────────────────
+async function authSignOut() {
+  if (authUser?.accessToken) {
+    await fetch(SUPA_URL + '/auth/v1/logout', {
+      method: 'POST',
+      headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + authUser.accessToken }
+    }).catch(() => {});
+  }
+  authUser = null;
+  localStorage.removeItem('q_auth_token');
+  authUpdateUI();
+  authUserCloseModal();
+}
+
+// ── Check callback hash (dari Supabase OAuth redirect) ──────
+async function authCheckCallback() {
+  const hash = window.location.hash;
+  if (!hash.includes('access_token')) return false;
+  const params = new URLSearchParams(hash.slice(1));
+  const token = params.get('access_token');
+  if (!token) return false;
+
+  window.history.replaceState({}, '', window.location.pathname);
+  const user = await authLoadUser(token);
+  if (!user) return false;
+
+  authUser = user;
+  localStorage.setItem('q_auth_token', token);
+  authUpdateUI();
+  await authPullSettings();
+  document.getElementById('authSyncStatus').textContent = '✓ Login berhasil!';
+  return true;
+}
+
+// ── Init auth ───────────────────────────────────────────────
+async function authInit() {
+  const isCallback = await authCheckCallback();
+  if (!isCallback) {
+    const token = localStorage.getItem('q_auth_token');
+    if (token) {
+      const user = await authLoadUser(token);
+      if (user) {
+        authUser = user;
+        authUpdateUI();
+        await authPullSettings();
+      } else {
+        localStorage.removeItem('q_auth_token');
+      }
+    }
+  }
+}
+
+// ── Auto-push on changes ────────────────────────────────────
+// Wrap toggleFeature, setFontSize, setArabFont, saveTafsirSource, toggleBm
+// to also trigger push
+const _origToggleFeature = toggleFeature;
+toggleFeature = function(feat) { _origToggleFeature(feat); authPushSettings(); };
+
+const _origSetFontSize = setFontSize;
+setFontSize = function(v) { _origSetFontSize(v); authPushSettings(); };
+
+const _origSetArabFont = setArabFont;
+setArabFont = function(btn, font) { _origSetArabFont(btn, font); authPushSettings(); };
+
+const _origSaveTafsirSource = saveTafsirSource;
+saveTafsirSource = function(v) { _origSaveTafsirSource(v); authPushSettings(); };
+
+const _origToggleBm = toggleBm;
+toggleBm = function(key, btn) { _origToggleBm(key, btn); authPushSettings(); };
+
+const _origLoadSurah = loadSurah;
+loadSurah = async function(num) { await _origLoadSurah(num); authPushSettings(); };
+
+// ── Start ───────────────────────────────────────────────────
+authInit();
+
 document.getElementById('themeBtn').addEventListener('click', ()=>{
   document.body.classList.toggle('dark');
   localStorage.setItem('q_theme', document.body.classList.contains('dark')?'dark':'light');
@@ -1363,6 +1762,42 @@ function downloadShare() {
   a.click();
 }
 </script>
+
+<!-- Auth Modal -->
+<div class="auth-overlay" id="authOverlay" onclick="authOverlayClick(event)">
+  <div class="auth-modal">
+    <div class="auth-modal-title">Login</div>
+    <div class="auth-modal-sub">Login untuk sync progress baca dan pengaturan lo di semua device.</div>
+    <button class="auth-google-btn" id="authGoogleBtn" onclick="authSignInGoogle()">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+      </svg>
+      <span>Lanjutkan dengan Google</span>
+    </button>
+    <div class="auth-sync-status" id="authSyncStatus"></div>
+    <button class="auth-modal-close" onclick="authCloseModal()">Tutup</button>
+  </div>
+</div>
+
+<!-- Auth Modal (signed in state) -->
+<div class="auth-overlay" id="authUserOverlay" onclick="authUserOverlayClick(event)">
+  <div class="auth-modal">
+    <div class="auth-modal-title">Akun</div>
+    <div class="auth-user-info">
+      <div class="auth-avatar" id="authAvatar">?</div>
+      <div style="min-width:0;flex:1">
+        <div class="auth-user-name" id="authUserName">—</div>
+        <div class="auth-user-email" id="authUserEmail">—</div>
+      </div>
+    </div>
+    <div class="auth-sync-status synced" id="authSyncStatusUser">✓ Progress tersinkron</div>
+    <button class="auth-logout-btn" onclick="authSignOut()">Logout</button>
+    <button class="auth-modal-close" onclick="authUserCloseModal()">Tutup</button>
+  </div>
+</div>
 
 <!-- Share Modal -->
 <div id="share-overlay" onclick="closeShare(event)">
