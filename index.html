@@ -1177,6 +1177,7 @@ function toggleBm(key, btn) {
   }
   localStorage.setItem('q_bm', JSON.stringify(bookmarks));
   updateResumeBtn();
+  authPushSettings();
 }
 
 function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
@@ -1482,8 +1483,7 @@ setArabFont = function(btn, font) { _origSetArabFont(btn, font); authPushSetting
 const _origSaveTafsirSource = saveTafsirSource;
 saveTafsirSource = function(v) { _origSaveTafsirSource(v); authPushSettings(); };
 
-const _origToggleBm = toggleBm;
-toggleBm = function(key, btn) { _origToggleBm(key, btn); authPushSettings(); };
+// toggleBm sudah include authPushSettings() dan updateResumeBtn() langsung di dalamnya
 
 const _origLoadSurah = loadSurah;
 loadSurah = async function(num) { await _origLoadSurah(num); authPushSettings(); };
