@@ -853,6 +853,7 @@ async function loadSurah(num) {
   document.getElementById('loading').style.display = 'flex';
   if (currentTab==='surah') renderSurahList(SURAHS);
   lastProgress.lastSurah = num;
+  lastProgress.lastAyat = null; // reset, akan ditrack ulang oleh observer
   localStorage.setItem('q_prog', JSON.stringify(lastProgress));
   try {
     // Fetch main data + tajweed in parallel
@@ -988,7 +989,11 @@ function renderAyat(data, tjByAyah={}) {
   document.getElementById('ayat-container').innerHTML = html;
   applyClasses();
   setupHover();
-  // Scroll to specific ayat (juz mode) or top
+
+  // Track ayat terakhir yang sedang dibaca (untuk save progress)
+  setupAyatTracker();
+
+  // Scroll to specific ayat (juz mode / progress restore) or top
   if (scrollToAyat) {
     const target = document.getElementById('ayat-' + scrollToAyat);
     if (target) {
@@ -1003,7 +1008,36 @@ function renderAyat(data, tjByAyah={}) {
   }
 }
 
-function renderNavBar() {
+function setupAyatTracker() {
+  // Cabut observer lama kalau ada
+  if (window._ayatObserver) window._ayatObserver.disconnect();
+
+  const ayatEls = document.querySelectorAll('.ayat-wrap[id^="ayat-"]');
+  if (!ayatEls.length) return;
+
+  window._ayatObserver = new IntersectionObserver((entries) => {
+    // Ambil ayat yang paling visible di viewport
+    let bestEntry = null;
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        if (!bestEntry || entry.intersectionRatio > bestEntry.intersectionRatio) {
+          bestEntry = entry;
+        }
+      }
+    });
+    if (bestEntry) {
+      const ayatNum = parseInt(bestEntry.target.id.replace('ayat-', ''));
+      if (!isNaN(ayatNum) && currentSurah) {
+        lastProgress.lastAyat = ayatNum;
+        localStorage.setItem('q_prog', JSON.stringify(lastProgress));
+      }
+    }
+  }, { threshold: 0.3, rootMargin: '-80px 0px -40% 0px' });
+
+  ayatEls.forEach(el => window._ayatObserver.observe(el));
+}
+
+
   if (!currentSurah) return '';
   let prevBtn = '', nextBtn = '';
   if (currentTab === 'juz') {
@@ -1174,6 +1208,7 @@ async function authPushSettings() {
   const payload = {
     user_id: authUser.id,
     last_surah: lastProgress.lastSurah || null,
+    last_ayat: lastProgress.lastAyat || null,
     last_juz: currentJuz || null,
     features: JSON.stringify(features),
     font_size: arabFontSize,
@@ -1243,10 +1278,15 @@ async function authPullSettings() {
       try { bookmarks = JSON.parse(d.bookmarks); localStorage.setItem('q_bm', JSON.stringify(bookmarks)); } catch {}
     }
 
-    // Apply last surah / juz
+    // Apply last surah / juz + ayat
     if (d.last_surah) {
       lastProgress.lastSurah = d.last_surah;
+      if (d.last_ayat) lastProgress.lastAyat = d.last_ayat;
       localStorage.setItem('q_prog', JSON.stringify(lastProgress));
+      // Langsung load surah dan scroll ke ayat terakhir
+      if (d.last_ayat) scrollToAyat = d.last_ayat;
+      await loadSurah(d.last_surah);
+      return; // sudah handle load, skip duplicate load di bawah
     }
 
     document.getElementById('authSyncStatusUser').textContent = '✓ Progress tersinkron';
@@ -1495,7 +1535,10 @@ function saveTafsirSource(v) {
 applyArabSettings();
 
 renderSurahList(SURAHS);
-if (lastProgress.lastSurah) setTimeout(()=>loadSurah(lastProgress.lastSurah), 200);
+if (lastProgress.lastSurah) setTimeout(()=>{
+  if (lastProgress.lastAyat) scrollToAyat = lastProgress.lastAyat;
+  loadSurah(lastProgress.lastSurah);
+}, 200);
 
 /* ══════════════════════════════════════════════
    AUDIO PLAYER
