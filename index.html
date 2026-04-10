@@ -672,30 +672,6 @@ const SURAHS = [
   {n:114,a:"الناس",l:"An-Nas",t:"Manusia",v:6,j:30},
 ];
 
-// Normalize transliterasi latin ke standar ejaan Indonesia (Kemenag)
-function latinToID(t) {
-  if (!t) return '';
-  return t
-    // Huruf khusus Arab → ejaan Indonesia
-    .replace(/[Żż]/g, m => m === 'Ż' ? 'Dz' : 'dz')       // ذ
-    .replace(/[Ṡṡ]/g, m => m === 'Ṡ' ? 'Ts' : 'ts')       // ث
-    .replace(/[Ġġ]/g, m => m === 'Ġ' ? 'Gh' : 'gh')       // غ
-    .replace(/[Ḍḍ]/g, m => m === 'Ḍ' ? 'Dh' : 'dh')      // ض
-    .replace(/[Ṭṭ]/g, m => m === 'Ṭ' ? 'Th' : 'th')      // ط
-    .replace(/[Ẓẓ]/g, m => m === 'Ẓ' ? 'Zh' : 'zh')      // ظ
-    .replace(/[Ṣṣ]/g, m => m === 'Ṣ' ? 'Sh' : 'sh')      // ص
-    .replace(/[Ḥḥ]/g, m => m === 'Ḥ' ? 'H' : 'h')        // ح (biarkan H biasa)
-    .replace(/[Ḫḫ]/g, m => m === 'Ḫ' ? 'Kh' : 'kh')     // خ (pastikan kh)
-    // Vokal panjang (mad) → pakai â î û
-    .replace(/[āÂ]/g, 'â').replace(/Ā/g, 'Â')
-    .replace(/[īÎ]/g, 'î').replace(/Ī/g, 'Î')
-    .replace(/[ūÛ]/g, 'û').replace(/Ū/g, 'Û')
-    // Apostrophe/ain → '
-    .replace(/ʿ/g, "'").replace(/ʾ/g, "'")
-    // Tanda diakritik sisa yang tidak terpakai
-    .replace(/\u02BE/g, "'").replace(/\u02BF/g, "'");
-}
-
 function renderSurahList(list) {
   document.getElementById('surah-list').innerHTML = list.map(s => `
     <div class="surah-item ${currentSurah&&currentSurah.n===s.n?'active':''}" onclick="loadSurah(${s.n})">
@@ -708,15 +684,31 @@ function renderSurahList(list) {
     </div>`).join('');
 }
 
+// Mapping juz ke surah yang benar (mushaf standar Madinah)
+const JUZ_START = {
+  1:1, 2:2, 3:2, 4:3, 5:4, 6:4, 7:5, 8:6, 9:7, 10:8,
+  11:9, 12:11, 13:12, 14:15, 15:17, 16:18, 17:21, 18:23,
+  19:25, 20:27, 21:29, 22:33, 23:36, 24:39, 25:41, 26:46,
+  27:51, 28:58, 29:67, 30:78
+};
+const JUZ_LABEL = {
+  1:'Al-Fatihah', 2:'Al-Baqarah 142', 3:'Al-Baqarah 253', 4:"Ali 'Imran 92",
+  5:'An-Nisa 24', 6:'An-Nisa 148', 7:"Al-Ma'idah 82", 8:"Al-An'am 111",
+  9:"Al-A'raf 87", 10:'Al-Anfal 41', 11:'At-Taubah 93', 12:'Hud 6',
+  13:'Yusuf 53', 14:'Al-Hijr 1', 15:'Al-Isra 1', 16:'Al-Kahf 75',
+  17:'Al-Anbiya 1', 18:"Al-Mu'minun 1", 19:'Al-Furqan 21', 20:'An-Naml 56',
+  21:"Al-'Ankabut 46", 22:'Al-Ahzab 31', 23:'Ya-Sin 28', 24:'Az-Zumar 32',
+  25:'Fussilat 47', 26:'Al-Ahqaf 1', 27:'Adz-Dzariyat 31', 28:'Al-Mujadilah 1',
+  29:'Al-Mulk 1', 30:'An-Naba 1'
+};
+
 function renderJuzList() {
-  const juzMap = {};
-  SURAHS.forEach(s => { if (!juzMap[s.j]) juzMap[s.j] = s; });
   document.getElementById('surah-list').innerHTML = Array.from({length:30},(_,i)=>i+1).map(j => `
     <div class="surah-item" onclick="loadJuz(${j})">
       <span class="surah-num">${j}</span>
       <div class="surah-info">
         <div class="surah-name">Juz ${j}</div>
-        <div class="surah-sub">Mulai ${juzMap[j]?juzMap[j].l:'—'}</div>
+        <div class="surah-sub">Mulai ${JUZ_LABEL[j]||'—'}</div>
       </div>
     </div>`).join('');
 }
@@ -734,7 +726,7 @@ function switchTab(tab, el) {
   tab==='surah' ? renderSurahList(SURAHS) : renderJuzList();
 }
 
-function loadJuz(n) { const s=SURAHS.filter(x=>x.j===n); if(s.length) loadSurah(s[0].n); }
+function loadJuz(n) { loadSurah(JUZ_START[n]||1); }
 
 // Cache tajweed per surah
 const tajweedCache = {};
@@ -851,7 +843,7 @@ function renderAyat(data, tjByAyah={}) {
       <div class="ayat-wrap" id="ayat-${ayat.nomorAyat}">
         <div class="ayat-meta">
           <div class="ayat-num">${ayat.nomorAyat}</div>
-          <div class="ayat-loc"><span>Juz ${ayat.noJuz||s.j}</span><span class="sep">·</span><span>Hal ${ayat.noHalaman||'—'}</span></div>
+          <div class="ayat-loc"><span>Juz ${ayat.noJuz||s.j}</span></div>
           <button class="ayat-bookmark${isBm?' saved':''}" onclick="toggleBm('${s.n}:${ayat.nomorAyat}',this)">${isBm?'🔖 Saved':'🏷 Simpan'}</button>
           <button class="ayat-bookmark" onclick="openShareByKey(${s.n},${ayat.nomorAyat})" style="margin-left:2px">📤</button>
         </div>
@@ -869,7 +861,7 @@ function renderAyat(data, tjByAyah={}) {
             ? parseTajweedHtml(tjByAyah[ayat.nomorAyat])
             : ayat.teksArab
         }</div>
-        <div class="ayat-latin${features.latin?'':' hidden'}">${latinToID(ayat.teksLatin)}</div>
+        <div class="ayat-latin${features.latin?'':' hidden'}">${ayat.teksLatin||''}</div>
         <div class="per-kata-wrap${features.perkata?'':' hidden'}">
           ${words.map((w,i)=>`<div class="kata-item"><span class="kata-arab">${w}</span><span class="kata-trans">${tw[i]||'—'}</span></div>`).join('')}
         </div>
