@@ -154,27 +154,32 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
 #toolbar {
   position: sticky; top: 58px; z-index: 100;
-  background: var(--bg); border-bottom: 1px solid var(--border); padding: 0 2rem;
+  background: var(--bg); border-bottom: 1px solid var(--border); padding: 0 1.5rem;
 }
-.toolbar-inner { display: flex; align-items: center; justify-content: space-between; height: 48px; gap: 12px; }
-.breadcrumb { display: flex; align-items: center; gap: 6px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.85rem; font-weight: 600; min-width: 0; overflow: hidden; }
-.bc-sep { color: var(--text3); font-weight: 400; }
-.bc-sub { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.06em; color: var(--text3); text-transform: uppercase; white-space: nowrap; }
-.tools { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.toolbar-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 44px; gap: 8px;
+}
+.breadcrumb {
+  display: flex; align-items: center; gap: 5px;
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.82rem; font-weight: 600;
+  min-width: 0; flex: 1; overflow: hidden;
+}
+.breadcrumb #bc-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bc-sep { color: var(--text3); font-weight: 400; flex-shrink: 0; }
+.bc-sub {
+  font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.06em;
+  color: var(--text3); text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
+}
+.tools { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .toggle-btn {
-  display: flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 20px;
+  display: flex; align-items: center; gap: 3px; padding: 4px 10px; border-radius: 20px;
   border: 1px solid var(--border2); background: var(--card); color: var(--text2);
-  font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.05em;
+  font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.04em;
   text-transform: uppercase; cursor: pointer; transition: all 0.15s; white-space: nowrap;
 }
 .toggle-btn:hover { border-color: var(--amber-border); color: var(--text); }
 .toggle-btn.active { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
-.lang-btn {
-  padding: 5px 9px; border-radius: 4px; border: 1px solid var(--border2); background: none;
-  color: var(--text2); font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.06em; cursor: pointer; transition: all 0.15s;
-}
-.lang-btn.active { background: var(--green-glow); border-color: var(--green-border); color: var(--green); }
-.lang-btn:hover:not(.active) { border-color: var(--amber-border); color: var(--amber); }
 
 #tajwid-legend { border-bottom: 1px solid var(--border); background: var(--bg2); overflow: hidden; max-height: 0; transition: max-height 0.3s ease; }
 #tajwid-legend.open { max-height: 600px; }
@@ -187,10 +192,10 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .legend-toggle:hover { color: var(--amber); }
 .legend-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 14px 2rem; }
 .legend-item {
-  padding: 10px 12px; border-radius: 5px; border: 1px solid var(--border);
+  padding: 10px 12px; border-radius: 5px; border: 1px solid transparent;
   background: var(--card); transition: all 0.2s; cursor: default;
 }
-.legend-item.hl { border-color: currentColor; transform: translateY(-1px); }
+.legend-item.hl { transform: translateY(-1px); }
 .legend-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: middle; }
 .legend-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.7rem; font-weight: 600; display: flex; align-items: center; }
 .legend-desc { font-family: 'DM Sans', sans-serif; font-size: 0.62rem; color: var(--text3); margin-top: 4px; line-height: 1.55; }
@@ -283,14 +288,19 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   .legend-grid { grid-template-columns: 1fr; padding: 10px 1.25rem; }
   .ayat-arab { font-size: 24px; }
   .tools { gap: 3px; }
-  .toggle-btn { padding: 4px 7px; font-size: 0.56rem; }
-  #toolbar { padding: 0 1rem; }
+  .toggle-btn { padding: 4px 8px; font-size: 0.54rem; }
+  #toolbar { padding: 0 0.75rem; }
   #menu-toggle { display: flex; }
-  .toolbar-inner { padding-left: 36px; }
+  .toolbar-inner { padding-left: 36px; height: 40px; }
+  .bc-sub { display: none; }
+  .bc-sep { display: none; }
 }
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
+@media (max-width: 480px) {
+  .settings-label { display: none; }
+}
 
 
 /* Tajweed tooltip */
@@ -381,48 +391,13 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
         <div class="tools">
           <button class="toggle-btn active" id="btn-tajwid" onclick="toggleFeature('tajwid')">◉ Tajwid</button>
           <button class="toggle-btn active" id="btn-terjemah" onclick="toggleFeature('terjemah')">≡ Terjemah</button>
-          <button class="toggle-btn" id="btn-perkata" onclick="toggleFeature('perkata')">A≡ Per Kata</button>
-          <button class="toggle-btn active" id="btn-latin" onclick="toggleFeature('latin')">ᴬ Latin</button>
-          <button class="lang-btn active" id="btn-id" onclick="switchLang('id')">ID</button>
-          <button class="lang-btn" id="btn-en" onclick="switchLang('en')">EN</button>
-          <button class="toggle-btn" id="btn-settings" onclick="toggleSettings()">⚙ Pengaturan</button>
+          <button class="toggle-btn" id="btn-perkata" onclick="toggleFeature('perkata')">Per Kata</button>
+          <button class="toggle-btn" id="btn-latin" onclick="toggleFeature('latin')">Latin</button>
+          <button class="toggle-btn" id="btn-settings" onclick="toggleSettings()">⚙ <span class="settings-label">Pengaturan</span></button>
         </div>
       </div>
       <div id="tajwid-legend">
-        <div class="legend-grid">
-          <div class="legend-item" data-tj="ghunnah">
-            <div class="legend-name" style="color:var(--tj-ghunnah)"><span class="legend-dot" style="background:var(--tj-ghunnah)"></span>Ghunnah</div>
-            <div class="legend-desc">Nun (ن) atau mim (م) bertasydid wajib didengungkan selama 2 ketukan (harakat) melalui rongga hidung. Contoh: اِنَّ · مِمَّا</div>
-          </div>
-          <div class="legend-item" data-tj="ikhfa">
-            <div class="legend-name" style="color:var(--tj-ikhfa)"><span class="legend-dot" style="background:var(--tj-ikhfa)"></span>Ikhfa Haqiqi</div>
-            <div class="legend-desc">Nun mati (نْ) atau tanwin bertemu salah satu dari 15 huruf ikhfa (ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك). Dibaca samar — antara jelas dan lebur — dengan dengung 2 ketukan.</div>
-          </div>
-          <div class="legend-item" data-tj="idgham">
-            <div class="legend-name" style="color:var(--tj-idgham)"><span class="legend-dot" style="background:var(--tj-idgham)"></span>Idgham Bighunnah</div>
-            <div class="legend-desc">Nun mati (نْ) atau tanwin bertemu huruf ي ن م و. Nun mati lebur masuk ke huruf berikutnya disertai dengung 2 ketukan. Seolah huruf nun "hilang" dan bergabung.</div>
-          </div>
-          <div class="legend-item" data-tj="iqlab">
-            <div class="legend-name" style="color:var(--tj-iqlab)"><span class="legend-dot" style="background:var(--tj-iqlab)"></span>Iqlab</div>
-            <div class="legend-desc">Nun mati (نْ) atau tanwin bertemu huruf Ba (ب). Nun berubah menjadi mim (م) lalu dibaca dengan dengung 2 ketukan dan bibir tidak rapat sepenuhnya. Contoh: مِن بَعْدِ</div>
-          </div>
-          <div class="legend-item" data-tj="qalqalah">
-            <div class="legend-name" style="color:var(--tj-qalqalah)"><span class="legend-dot" style="background:var(--tj-qalqalah)"></span>Qalqalah</div>
-            <div class="legend-desc">Lima huruf qalqalah (ق ط ب ج د) ketika bersukun di tengah kata atau waqaf di akhir. Dibaca dengan memantul/bergema dari makhraj-nya. Makin kuat saat waqaf (berhenti).</div>
-          </div>
-          <div class="legend-item" data-tj="madd">
-            <div class="legend-name" style="color:var(--tj-madd)"><span class="legend-dot" style="background:var(--tj-madd)"></span>Madd</div>
-            <div class="legend-desc">Huruf mad (ا و ي) yang dipanjangkan bacaannya. Madd thobi'i = 2 ketukan. Madd jaiz/wajib munfashil = 2–5 ketukan. Madd lazim = 6 ketukan. Panjangnya tergantung posisi dan huruf setelahnya.</div>
-          </div>
-          <div class="legend-item" data-tj="laam">
-            <div class="legend-name" style="color:var(--tj-laam)"><span class="legend-dot" style="background:var(--tj-laam)"></span>Lam Syamsiyyah</div>
-            <div class="legend-desc">Lam pada kata sandang "ال" (al) bertemu salah satu dari 14 huruf syamsiyyah (ت ث د ذ ر ز س ش ص ض ط ظ ل ن). Lam tidak dibaca, langsung lebur ke huruf berikutnya yang ditasydidkan.</div>
-          </div>
-          <div class="legend-item" data-tj="diam">
-            <div class="legend-name" style="color:var(--tj-diam)"><span class="legend-dot" style="background:var(--tj-diam)"></span>Huruf Diam / Fawatih</div>
-            <div class="legend-desc">Huruf-huruf pembuka surah (فواتح السور) seperti الم، حم، يس yang dibaca per huruf (Alif-Lam-Mim), bukan dirangkai. Juga mencakup huruf yang tidak dibunyikan dalam kondisi tertentu.</div>
-          </div>
-        </div>
+        <div class="legend-grid" id="legend-grid"></div>
       </div>
       <button class="legend-toggle" onclick="toggleLegend()">
         <span id="lchev">▾</span><span id="llbl">Panduan Warna Tajwid</span>
@@ -493,7 +468,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 <script>
 const API = 'https://equran.id/api/v2';
 let currentSurah = null, currentLang = 'id', currentTab = 'surah';
-let features = {tajwid:true, terjemah:true, perkata:false, latin:true};
+let features = {tajwid:true, terjemah:true, perkata:false, latin:false};
 let bookmarks = JSON.parse(localStorage.getItem('q_bm')||'[]');
 let lastProgress = JSON.parse(localStorage.getItem('q_prog')||'{}');
 
@@ -712,6 +687,8 @@ const TAJWEED_MAP = {
   'ghn':         { color: '#FF7E1E', label: 'Ghunnah',                            desc: 'Nun atau mim bertasydid — wajib didengungkan 2 harakat melalui rongga hidung.' },
 };
 
+renderLegend();
+
 // Parse tajweed raw format from alquran.cloud: [code:id[text] or [code[text]
 // Examples: [h:9421[ٱ]  [n[ا]  [q[قَ]
 function parseTajweedHtml(raw) {
@@ -814,11 +791,34 @@ async function toggleTafsir(btn, sn, an) {
   } catch(e) { box.textContent='Gagal memuat tafsir. Cek koneksi.'; box.dataset.loaded='1'; box.classList.add('open'); btn.innerHTML='▴ Tafsir'; }
 }
 
+function renderLegend() {
+  const grid = document.getElementById('legend-grid');
+  if (!grid) return;
+  grid.innerHTML = Object.entries(TAJWEED_MAP).map(([key, tj]) => `
+    <div class="legend-item" data-tj-key="${key}" style="border-color:transparent">
+      <div class="legend-name" style="color:${tj.color}">
+        <span class="legend-dot" style="background:${tj.color}"></span>${tj.label}
+      </div>
+      <div class="legend-desc">${tj.desc}</div>
+    </div>`).join('');
+}
+
 function setupHover() {
-  const items = document.querySelectorAll('.legend-item[data-tj]');
-  document.querySelectorAll('.tj[data-tj]').forEach(span => {
-    span.addEventListener('mouseenter', ()=>items.forEach(li=>li.classList.toggle('hl',li.dataset.tj===span.dataset.tj)));
-    span.addEventListener('mouseleave', ()=>items.forEach(li=>li.classList.remove('hl')));
+  const items = document.querySelectorAll('.legend-item[data-tj-key]');
+  document.querySelectorAll('.tj-word[data-tj-label]').forEach(span => {
+    span.addEventListener('mouseenter', () => {
+      const label = span.dataset.tjLabel;
+      items.forEach(li => {
+        const key = li.dataset.tjKey;
+        const tj = TAJWEED_MAP[key];
+        li.classList.toggle('hl', tj && tj.label === label);
+        if (tj && tj.label === label) li.style.borderColor = tj.color;
+        else li.style.borderColor = 'transparent';
+      });
+    });
+    span.addEventListener('mouseleave', () => {
+      items.forEach(li => { li.classList.remove('hl'); li.style.borderColor = 'transparent'; });
+    });
   });
 }
 
@@ -838,8 +838,6 @@ function toggleFeature(n) {
 
 function switchLang(l) {
   currentLang = l;
-  document.getElementById('btn-id').classList.toggle('active', l==='id');
-  document.getElementById('btn-en').classList.toggle('active', l==='en');
   if (currentSurah) loadSurah(currentSurah.n);
 }
 
