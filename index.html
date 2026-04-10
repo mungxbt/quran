@@ -479,7 +479,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .auth-modal {
   background: var(--card); border: 1px solid var(--border2);
   border-radius: 12px; padding: 1.5rem; width: min(320px, 90vw);
-  display: flex; flex-direction: column; gap: 12px;
+  display: flex; flex-direction: column; gap: 10px;
 }
 .auth-modal-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.95rem; font-weight: 700; color: var(--text); }
 .auth-modal-sub { font-size: 0.78rem; color: var(--text2); line-height: 1.5; }
@@ -495,7 +495,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .auth-modal-close {
   background: transparent; border: none; color: var(--text3);
   font-size: 0.78rem; cursor: pointer; align-self: center;
-  padding: 4px 8px; transition: color 0.2s; font-family: 'DM Mono', monospace;
+  padding: 4px 8px; margin-top: -4px; transition: color 0.2s; font-family: 'DM Mono', monospace;
 }
 .auth-modal-close:hover { color: var(--text2); }
 .auth-user-info { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg2); border-radius: 8px; border: 1px solid var(--border); }
@@ -1866,7 +1866,7 @@ function downloadShare() {
 <div class="auth-overlay" id="authOverlay" onclick="authOverlayClick(event)">
   <div class="auth-modal">
     <div class="auth-modal-title">Login</div>
-    <div class="auth-modal-sub">Login untuk sync progress baca dan pengaturan lo di semua device.</div>
+    <div class="auth-modal-sub">Login untuk sync progress baca dan pengaturan kamu di semua device.</div>
     <button class="auth-google-btn" id="authGoogleBtn" onclick="authSignInGoogle()">
       <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
