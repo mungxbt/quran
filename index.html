@@ -864,8 +864,9 @@ async function loadSurah(num) {
   document.getElementById('ayat-container').innerHTML = '';
   document.getElementById('loading').style.display = 'flex';
   if (currentTab==='surah') renderSurahList(SURAHS);
+  // Reset lastAyat hanya kalau pindah ke surah berbeda
+  if (lastProgress.lastSurah !== num) lastProgress.lastAyat = null;
   lastProgress.lastSurah = num;
-  lastProgress.lastAyat = null; // reset, akan ditrack ulang oleh observer
   localStorage.setItem('q_prog', JSON.stringify(lastProgress));
   try {
     // Fetch main data + tajweed in parallel
@@ -1156,9 +1157,17 @@ function toggleLegend() {
 }
 
 function toggleBm(key, btn) {
-  const i = bookmarks.indexOf(key);
-  if (i>=0) { bookmarks.splice(i,1); btn.classList.remove('saved'); btn.innerHTML='🏷 Simpan'; }
-  else { bookmarks.push(key); btn.classList.add('saved'); btn.innerHTML='🔖 Saved'; }
+  const alreadySaved = bookmarks.includes(key);
+  // Hapus semua bookmark lama dulu, reset semua tombol
+  bookmarks = [];
+  document.querySelectorAll('.ayat-bookmark.saved').forEach(b => {
+    b.classList.remove('saved'); b.innerHTML = '🏷 Simpan';
+  });
+  if (!alreadySaved) {
+    // Simpan yang baru
+    bookmarks = [key];
+    btn.classList.add('saved'); btn.innerHTML = '🔖 Saved';
+  }
   localStorage.setItem('q_bm', JSON.stringify(bookmarks));
 }
 
@@ -1328,7 +1337,20 @@ function resumeReading() {
   const s = lastProgress.lastSurah;
   const a = lastProgress.lastAyat;
   if (!s) return;
-  if (a) scrollToAyat = a;
+  // Set scrollToAyat SETELAH _origLoadSurah reset lastAyat, jadi kita override via callback
+  if (a) {
+    // Kalau surah sama sudah terbuka, scroll langsung tanpa reload
+    if (currentSurah && currentSurah.n === s) {
+      const target = document.getElementById('ayat-' + a);
+      if (target) {
+        const offset = target.getBoundingClientRect().top + window.scrollY - 100;
+        window.scrollTo({ top: offset, behavior: 'smooth' });
+        if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+        return;
+      }
+    }
+    scrollToAyat = a;
+  }
   _origLoadSurah(s);
   if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
 }
