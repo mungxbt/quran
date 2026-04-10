@@ -672,11 +672,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
   <div class="sp-section">
     <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:4px">
-      <div style="display:flex;align-items:center;justify-content:space-between">
-        <span style="font-family:'DM Sans',sans-serif;font-size:0.82rem;color:var(--text)">◉ Tajwid</span>
-        <button class="sp-toggle-pill active" id="sp-btn-tajwid" onclick="spToggle('tajwid',this)"><span></span></button>
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between">
+<div style="display:flex;align-items:center;justify-content:space-between">
         <span style="font-family:'DM Sans',sans-serif;font-size:0.82rem;color:var(--text)">≡ Terjemah</span>
         <button class="sp-toggle-pill active" id="sp-btn-terjemah" onclick="spToggle('terjemah',this)"><span></span></button>
       </div>
@@ -1041,7 +1037,7 @@ function renderAyat(data, tjByAyah={}) {
           <button class="audio-repeat-btn" onclick="toggleRepeat(${s.n},${ayat.nomorAyat},this)" id="arep-${s.n}-${ayat.nomorAyat}" title="Ulangi ayat ini">↺</button>
         </div>
         <div class="ayat-arab">${
-          features.tajwid && tjByAyah[ayat.nomorAyat]
+          tjByAyah[ayat.nomorAyat]
             ? parseTajweedHtml(tjByAyah[ayat.nomorAyat])
             : ayat.teksArab
         }</div>
@@ -1183,7 +1179,18 @@ function applyClasses() {
 
 function toggleFeature(n) {
   features[n] = !features[n];
-  document.getElementById(`btn-${n}`).classList.toggle('active', features[n]);
+  const tb = document.getElementById('btn-' + n);
+  if (tb) tb.classList.toggle('active', features[n]);
+  const pill = document.getElementById('sp-btn-' + n);
+  if (pill) pill.classList.toggle('active', features[n]);
+  applyClasses();
+}
+
+function spToggle(n, btn) {
+  features[n] = !features[n];
+  if (btn) btn.classList.toggle('active', features[n]);
+  const tb = document.getElementById('btn-' + n);
+  if (tb) tb.classList.toggle('active', features[n]);
   applyClasses();
 }
 
@@ -1314,7 +1321,7 @@ async function authPullSettings() {
         const f = JSON.parse(d.features);
         Object.assign(features, f);
         // Update pill toggles if panel open
-        ['tajwid','terjemah','perkata'].forEach(k => {
+        ['terjemah','perkata'].forEach(k => {
           const el = document.getElementById('sp-btn-' + k);
           if (el) el.classList.toggle('active', !!features[k]);
         });
@@ -1594,6 +1601,11 @@ function toggleSettings() {
   document.querySelectorAll('.sp-font-opt').forEach(b => b.classList.toggle('active', b.dataset.font === arabFont));
   document.getElementById('font-desc').textContent = FONT_DESCS[arabFont] || '';
   document.getElementById('tafsir-source').value = tafsirSource;
+  // Sync pill state dengan features aktual
+  ['terjemah','perkata'].forEach(n => {
+    const pill = document.getElementById('sp-btn-' + n);
+    if (pill) pill.classList.toggle('active', !!features[n]);
+  });
   document.getElementById('btn-settings').classList.add('active');
   panel.classList.add('open');
   overlay.classList.add('open');
