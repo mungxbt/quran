@@ -1037,7 +1037,7 @@ function setupAyatTracker() {
   ayatEls.forEach(el => window._ayatObserver.observe(el));
 }
 
-
+function renderNavBar() {
   if (!currentSurah) return '';
   let prevBtn = '', nextBtn = '';
   if (currentTab === 'juz') {
