@@ -457,6 +457,17 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .auth-btn.signed-in { border-color: var(--amber-border); color: var(--amber); background: var(--amber-glow); }
 .auth-btn .auth-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text3); flex-shrink: 0; transition: background 0.2s; }
 .auth-btn.signed-in .auth-dot { background: #1D9E75; }
+.resume-btn {
+  display: none; align-items: center; gap: 5px;
+  font-family: 'DM Mono', monospace; font-size: 0.65rem;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 5px 11px; border-radius: 5px; cursor: pointer;
+  border: 1px solid var(--amber-border); background: var(--amber-glow);
+  color: var(--amber); transition: all 0.2s; white-space: nowrap;
+}
+.resume-btn:hover { background: rgba(186,117,23,0.15); }
+.resume-btn.visible { display: inline-flex; }
+.resume-btn svg { flex-shrink: 0; }
 
 /* Auth modal */
 .auth-overlay {
@@ -524,6 +535,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 <nav>
   <div class="nav-right" style="margin-left:auto">
     <a href="https://mungxbt.site" class="nav-back">← kembali</a>
+    <button class="resume-btn" id="resumeBtn" onclick="resumeReading()"></button>
     <button class="auth-btn" id="authBtn" onclick="authBtnClick()">
       <span class="auth-dot"></span><span id="authBtnLabel">Login</span>
     </button>
@@ -1288,10 +1300,37 @@ async function authPullSettings() {
       await _origLoadSurah(d.last_surah);
     }
 
+    updateResumeBtn();
     document.getElementById('authSyncStatusUser').textContent = '✓ Progress tersinkron';
   } catch (e) {
     console.warn('[auth] Pull settings error:', e);
   }
+}
+
+// ── Resume reading button ───────────────────────────────────
+function updateResumeBtn() {
+  const btn = document.getElementById('resumeBtn');
+  if (!btn) return;
+  const s = lastProgress.lastSurah;
+  const a = lastProgress.lastAyat;
+  if (authUser && s) {
+    const surah = SURAHS.find(x => x.n === s);
+    const label = surah ? surah.l : 'Surah ' + s;
+    const ayatPart = a ? ' · ' + a : '';
+    btn.innerHTML = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5h6M6 3l2 2-2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>${label}${ayatPart}`;
+    btn.classList.add('visible');
+  } else {
+    btn.classList.remove('visible');
+  }
+}
+
+function resumeReading() {
+  const s = lastProgress.lastSurah;
+  const a = lastProgress.lastAyat;
+  if (!s) return;
+  if (a) scrollToAyat = a;
+  _origLoadSurah(s);
+  if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
 }
 
 // ── UI helpers ──────────────────────────────────────────────
@@ -1319,6 +1358,7 @@ function authUpdateUI() {
     label.textContent = 'Login';
     btn.classList.remove('signed-in');
   }
+  updateResumeBtn();
 }
 
 function authBtnClick() {
@@ -1351,6 +1391,7 @@ async function authSignOut() {
   authUser = null;
   localStorage.removeItem('q_auth_token');
   authUpdateUI();
+  updateResumeBtn();
   authUserCloseModal();
 }
 
