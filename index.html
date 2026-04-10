@@ -7,15 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
-<style>
-@font-face {
-  font-family: 'UthmanicHafs';
-  src: url('https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2'),
-       url('https://static-cdn.tarteel.ai/qul/fonts/UthmanicHafs_V22.ttf') format('truetype');
-  font-display: swap;
-}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -116,7 +108,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   height: calc(100vh - 56px); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
 }
 .sidebar-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); }
-.logo-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 24px; color: var(--amber); display: block; text-align: right; line-height: 1.5; margin-bottom: 2px; }
+.logo-arab { font-family: 'Amiri Quran', serif; font-size: 24px; color: var(--amber); display: block; text-align: right; line-height: 1.5; margin-bottom: 2px; }
 .logo-latin { font-family: 'DM Mono', monospace; font-size: 0.57rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); }
 
 .tab-row { display: flex; gap: 4px; padding: 10px 14px 0; }
@@ -156,7 +148,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .surah-info { flex: 1; min-width: 0; }
 .surah-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.8rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .surah-sub { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: var(--text3); margin-top: 1px; }
-.surah-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 15px; color: var(--text2); flex-shrink: 0; }
+.surah-arab { font-family: 'Amiri Quran', serif; font-size: 15px; color: var(--text2); flex-shrink: 0; }
 
 #main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
@@ -214,17 +206,17 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 }
 .empty-eyebrow::before { content: ''; width: 6px; height: 6px; background: var(--amber); border-radius: 50%; animation: pulse 2s infinite; }
 @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
-.empty-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 40px; color: var(--amber); margin-bottom: 1rem; opacity: 0.7; }
+.empty-arab { font-family: 'Amiri Quran', serif; font-size: 40px; color: var(--amber); margin-bottom: 1rem; opacity: 0.7; }
 .empty-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); margin-bottom: 0.5rem; }
 .empty-sub { font-size: 0.85rem; color: var(--text2); }
 
 .surah-header { text-align: center; margin-bottom: 2.5rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
 .sh-tag { display: inline-block; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); background: var(--amber-glow); border: 1px solid var(--amber-border); padding: 3px 8px; border-radius: 3px; margin-bottom: 1rem; }
-.sh-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 36px; color: var(--amber); margin-bottom: 6px; line-height: 1.5; }
+.sh-arab { font-family: 'Amiri Quran', serif; font-size: 36px; color: var(--amber); margin-bottom: 6px; line-height: 1.5; }
 .sh-latin { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); margin-bottom: 4px; }
 .sh-meta { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-top: 10px; flex-wrap: wrap; }
 .sh-meta .dot { color: var(--border2); }
-.bismillah { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 28px; color: var(--text2); text-align: center; margin-bottom: 2.5rem; direction: rtl; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.bismillah { font-family: 'Amiri Quran', serif; font-size: 28px; color: var(--text2); text-align: center; margin-bottom: 2.5rem; direction: rtl; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 
 .ayat-wrap { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
 .ayat-wrap:last-child { border-bottom: none; }
@@ -243,7 +235,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 }
 .ayat-bookmark:hover { border-color: var(--amber-border); color: var(--amber); }
 .ayat-bookmark.saved { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
-.ayat-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 30px; direction: rtl; text-align: right; line-height: 2.4; color: var(--text); margin-bottom: 1rem; word-spacing: 4px; }
+.ayat-arab { font-family: 'Amiri Quran', serif; font-size: 30px; direction: rtl; text-align: right; line-height: 2.4; color: var(--text); margin-bottom: 1rem; word-spacing: 4px; }
 
 .tj { cursor: default; transition: opacity 0.15s; border-radius: 2px; padding: 0 1px; }
 .tj-ghunnah { color: var(--tj-ghunnah); }
@@ -256,7 +248,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .tj-diam { color: var(--tj-diam); }
 .tajwid-off .tj { color: inherit !important; }
 
-.ayat-latin { font-size: 0.82rem; color: var(--amber); font-style: italic; line-height: 1.9; margin-bottom: 12px; font-family: 'DM Sans', sans-serif; letter-spacing: 0.01em; }
+.ayat-latin { font-size: 0.88rem; color: var(--text2); font-style: italic; line-height: 2; margin-bottom: 10px; font-family: 'DM Sans', sans-serif; letter-spacing: 0.01em; }
 .ayat-latin.hidden { display: none; }
 .terjemah { font-size: 0.86rem; color: var(--text2); line-height: 1.85; padding: 12px 14px; border-left: 2px solid var(--amber-border); background: var(--amber-glow); border-radius: 0 5px 5px 0; margin-bottom: 10px; }
 .terjemah-off .terjemah { display: none; }
@@ -266,7 +258,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .per-kata-wrap.hidden { display: none; }
 .kata-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 5px; direction: ltr; text-align: center; transition: border-color 0.15s; min-width: 48px; }
 .kata-item:hover { border-color: var(--amber-border); background: var(--amber-glow); }
-.kata-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 19px; direction: rtl; color: var(--text); line-height: 1.6; }
+.kata-arab { font-family: 'Amiri Quran', serif; font-size: 19px; direction: rtl; color: var(--text); line-height: 1.6; }
 .kata-trans { font-family: 'DM Mono', monospace; font-size: 0.56rem; letter-spacing: 0.04em; color: var(--text3); }
 
 .tafsir-wrap { margin-top: 6px; }
@@ -338,7 +330,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .sp-font-row input[type=range] { flex: 1; accent-color: var(--amber); height: 4px; cursor: pointer; }
 .sp-inc { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
 .sp-inc:hover { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
-.sp-preview { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 1.875rem; direction: rtl; text-align: center; background: var(--bg2); border-radius: 8px; padding: 14px 16px; color: var(--text); line-height: 2; margin-bottom: 6px; transition: font-size 0.1s; }
+.sp-preview { font-family: 'Amiri Quran', serif; font-size: 1.875rem; direction: rtl; text-align: center; background: var(--bg2); border-radius: 8px; padding: 14px 16px; color: var(--text); line-height: 2; margin-bottom: 6px; transition: font-size 0.1s; }
 .sp-val { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--text3); text-align: right; letter-spacing: 0.06em; }
 .sp-font-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .sp-font-opt { flex: 1; padding: 8px 12px; border: 1px solid var(--border2); border-radius: 8px; background: var(--bg2); color: var(--text2); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.78rem; font-weight: 500; cursor: pointer; transition: all 0.15s; }
@@ -481,8 +473,8 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   <div class="sp-section">
     <div class="sp-label">𝐓 Gaya Font Arab</div>
     <div class="sp-font-btns">
-      <button class="sp-font-opt active" data-font="UthmanicHafs" onclick="setArabFont(this,'UthmanicHafs')">Uthmani (Madinah)</button>
-      <button class="sp-font-opt" data-font="Amiri Quran" onclick="setArabFont(this,'Amiri Quran')">Amiri</button>
+      <button class="sp-font-opt active" data-font="Amiri Quran" onclick="setArabFont(this,'Amiri Quran')">Uthmani</button>
+      <button class="sp-font-opt" data-font="Noto Naskh Arabic" onclick="setArabFont(this,'Noto Naskh Arabic')">Naskh</button>
       <button class="sp-font-opt" data-font="Scheherazade New" onclick="setArabFont(this,'Scheherazade New')">Scheherazade</button>
     </div>
     <div class="sp-font-desc" id="font-desc">Gaya Mushaf Madinah standar</div>
@@ -677,31 +669,24 @@ async function loadSurah(num) {
   lastProgress.lastSurah = num;
   localStorage.setItem('q_prog', JSON.stringify(lastProgress));
   try {
-    // Fetch main data + tajweed from quran.com (standard Unicode, works with Amiri Quran font)
-    const fetchTajweed = async () => {
-      if (tajweedCache[num]) return tajweedCache[num];
-      const pages = [1,2,3,4,5,6,7,8,9,10];
-      const perPage = 50;
-      let allVerses = [];
-      // Fetch all pages needed (max 286 ayat = 6 pages of 50)
-      for (let page = 1; page <= 10; page++) {
-        const r = await fetch(`https://api.quran.com/api/v4/verses/by_chapter/${num}?fields=text_uthmani_tajweed&per_page=${perPage}&page=${page}`);
-        const d = await r.json();
-        allVerses = allVerses.concat(d.verses || []);
-        if (!d.pagination || d.pagination.next_page === null) break;
-      }
-      const map = {};
-      allVerses.forEach(v => { map[v.verse_number] = v.text_uthmani_tajweed; });
-      tajweedCache[num] = map;
-      return map;
-    };
-
-    const [mainRes, tjByAyah] = await Promise.all([
-      fetch(`${API}/surat/${num}`).then(r=>r.json()),
-      fetchTajweed()
+    // Fetch main data + tajweed in parallel
+    const [mainRes, tjRes] = await Promise.all([
+      fetch(`${API}/surat/${num}`),
+      tajweedCache[num]
+        ? Promise.resolve({ok:true, _cached: tajweedCache[num]})
+        : fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-tajweed`)
     ]);
+    const mainData = await mainRes.json();
+    let tjByAyah = {};
+    if (tjRes._cached) {
+      tjByAyah = tjRes._cached;
+    } else if (tjRes.ok) {
+      const tjData = await tjRes.json();
+      (tjData.data?.ayahs || []).forEach(a => { tjByAyah[a.numberInSurah] = a.text; });
+      tajweedCache[num] = tjByAyah;
+    }
     document.getElementById('loading').style.display = 'none';
-    renderAyat(mainRes.data, tjByAyah);
+    renderAyat(mainData.data, tjByAyah);
   } catch(e) {
     document.getElementById('loading').innerHTML = '<p style="font-family:\'DM Mono\',monospace;font-size:0.65rem;color:var(--text3)">Gagal memuat. Cek koneksi.</p>';
   }
@@ -727,32 +712,23 @@ const TAJWEED_MAP = {
   'ghn':         { color: '#FF7E1E', label: 'Ghunnah',                            desc: 'Nun atau mim bertasydid — wajib didengungkan 2 harakat melalui rongga hidung.' },
 };
 
-// Map quran.com tajweed class names to TAJWEED_MAP keys
-const TJ_CLASS_MAP = {
-  'ham_wasl': 'ham_wasl', 'hamza_wasl': 'ham_wasl',
-  'slnt': 'slnt', 'silent': 'slnt',
-  'laam_shamsiyah': 'slnt', 'lam-shamsiyah': 'slnt', 'lam_shamsiyah': 'slnt',
-  'madda_normal': 'madda_normal',
-  'madda_permissible': 'madda_permissible',
-  'madda_necessary': 'madda_necessary',
-  'madda_obligatory': 'madda_obligatory',
-  'qlq': 'qlq', 'qalaqah': 'qlq',
-  'ikhf_shfw': 'ikhf_shfw',
-  'ikhf': 'ikhf',
-  'idghm_shfw': 'idghm_shfw',
-  'iqlb': 'iqlb',
-  'idgh_ghn': 'idgh_ghn',
-  'idgh_w_ghn': 'idgh_w_ghn',
-  'idgh_mus': 'idgh_mus',
-  'ghn': 'ghn',
-};
-
-// Parse tajweed HTML: handles both
-//   <tajweed class="ham_wasl">text</tajweed>  (quoted)
-//   <tajweed class=ham_wasl>text</tajweed>    (unquoted, alquran.cloud format)
+// Parse tajweed raw format from alquran.cloud: [code:id[text] or [code[text]
+// Examples: [h:9421[ٱ]  [n[ا]  [q[قَ]
 function parseTajweedHtml(raw) {
-  return raw.replace(/<tajweed\s+class=["']?([^"'\s>]+)["']?[^>]*>([^<]*)<\/tajweed>/g, (match, cls, text) => {
-    const key = TJ_CLASS_MAP[cls.trim()];
+  // Map from single-char codes to TAJWEED_MAP keys
+  const CODE_MAP = {
+    'h': 'ham_wasl', 's': 'slnt', 'l': 'slnt',
+    'n': 'madda_normal', 'p': 'madda_permissible',
+    'm': 'madda_necessary', 'o': 'madda_obligatory',
+    'q': 'qlq', 'c': 'ikhf_shfw', 'f': 'ikhf',
+    'w': 'idghm_shfw', 'i': 'iqlb',
+    'a': 'idgh_ghn', 'u': 'idgh_w_ghn',
+    'd': 'idgh_mus', 'b': 'idgh_mus',
+    'g': 'ghn',
+  };
+  // Replace [code:digits[text] and [code[text]
+  return raw.replace(/\[([a-z])(?::[0-9]+)?\[([^\]]+)\]/g, (match, code, text) => {
+    const key = CODE_MAP[code];
     const tj = key ? TAJWEED_MAP[key] : null;
     if (!tj) return text;
     const safeLabel = tj.label.replace(/"/g, '&quot;');
@@ -763,61 +739,6 @@ function parseTajweedHtml(raw) {
 
 // Fallback: plain text when tajweed data not available
 function applyTajwid(text) { return text; }
-
-
-// Convert academic transliteration to NU/Indonesian style
-// e.g. Żālikal → Dzâlikal, Ṣ → Sh, etc.
-function toLatinNU(text) {
-  if (!text) return '';
-  return text
-    // Macron vowels: ā → â, ī → î, ū → û
-    .replace(/ā/g, 'â').replace(/Ā/g, 'Â')
-    .replace(/ī/g, 'î').replace(/Ī/g, 'Î')
-    .replace(/ū/g, 'û').replace(/Ū/g, 'Û')
-    // Special consonants to Indonesian style
-    .replace(/[Żż]/g, (c) => c === 'Ż' ? 'Dz' : 'dz')
-    .replace(/[Ṡṡ]/g, (c) => c === 'Ṡ' ? 'Ts' : 'ts')
-    .replace(/[Ṡṡ]/g, (c) => c === 'Ṡ' ? 'Ts' : 'ts')
-    .replace(/[Ḍḍ]/g, (c) => c === 'Ḍ' ? 'Dh' : 'dh')
-    .replace(/[Ṭṭ]/g, (c) => c === 'Ṭ' ? 'Th' : 'th')
-    .replace(/[Ẓẓ]/g, (c) => c === 'Ẓ' ? 'Zh' : 'zh')
-    .replace(/[Ṣṣ]/g, (c) => c === 'Ṣ' ? 'Sh' : 'sh')
-    .replace(/[Ḥḥ]/g, (c) => c === 'Ḥ' ? 'H' : 'h')  // keep as h (NU style)
-    .replace(/[Ṡṡ]/g, (c) => c === 'Ṡ' ? 'Ts' : 'ts')
-    .replace(/ʻ/g, "'")   // ayn
-    .replace(/ʼ/g, "'")   // hamzah
-    // Remove underdots/rings from other chars (q, k etc stay as is in NU)
-    .replace(/[̣̤̥]/g, ''); // combining dots below
-}
-
-
-// Convert academic transliteration (equran.id) to Indonesian style (NU)
-function convertLatin(text) {
-  if (!text) return '';
-  return text
-    // Consonants
-    .replace(/Dh|dh/g, m => m[0]==='D'?'Dh':'dh')   // keep — already ok
-    .replace(/Żā/g, 'Dzā').replace(/żā/g, 'dzā')
-    .replace(/Ż/g, 'Dz').replace(/ż/g, 'dz')         // ذ
-    .replace(/Ś/g, 'Sy').replace(/ś/g, 'sy')          // ش variant
-    .replace(/Š/g, 'Sy').replace(/š/g, 'sy')          // ش
-    .replace(/Ṡ/g, 'Ts').replace(/ṡ/g, 'ts')          // ث
-    .replace(/Ṣ/g, 'Sh').replace(/ṣ/g, 'sh')          // ص
-    .replace(/Ḍ/g, 'Dh').replace(/ḍ/g, 'dh')          // ض
-    .replace(/Ṭ/g, 'Th').replace(/ṭ/g, 'th')          // ط
-    .replace(/Ẓ/g, 'Zh').replace(/ẓ/g, 'zh')          // ظ
-    .replace(/Ḥ/g, 'H').replace(/ḥ/g, 'h')            // ح — simplified
-    .replace(/Kh/g, 'Kh').replace(/kh/g, 'kh')        // keep
-    .replace(/Gh/g, 'Gh').replace(/gh/g, 'gh')        // keep
-    // Long vowels — academic macron → circumflex (NU style)
-    .replace(/Ā/g, 'Â').replace(/ā/g, 'â')
-    .replace(/Ī/g, 'Î').replace(/ī/g, 'î')  // Î î
-    .replace(/Ū/g, 'Û').replace(/ū/g, 'û')
-    // Ayn and hamzah marks
-    .replace(/ʿ/g, '‘').replace(/ʾ/g, '’')  // clean apostrophes
-    // Lowercase start if needed is handled by source
-    ;
-}
 
 function renderAyat(data, tjByAyah={}) {
   const s = currentSurah;
@@ -853,7 +774,7 @@ function renderAyat(data, tjByAyah={}) {
             ? parseTajweedHtml(tjByAyah[ayat.nomorAyat])
             : ayat.teksArab
         }</div>
-        <div class="ayat-latin${features.latin?'':' hidden'}">${toLatinNU(ayat.teksLatin||'')}</div>
+        <div class="ayat-latin${features.latin?'':' hidden'}">${ayat.teksLatin||''}</div>
         <div class="per-kata-wrap${features.perkata?'':' hidden'}">
           ${words.map((w,i)=>`<div class="kata-item"><span class="kata-arab">${w}</span><span class="kata-trans">${tw[i]||'—'}</span></div>`).join('')}
         </div>
@@ -972,18 +893,18 @@ document.addEventListener('click', () => {
 
 // SETTINGS
 let arabFontSize = parseFloat(localStorage.getItem('q_fontsize') || '1.875');
-let arabFont = localStorage.getItem('q_font') || 'UthmanicHafs';
+let arabFont = localStorage.getItem('q_font') || 'Amiri Quran';
 let tafsirSource = localStorage.getItem('q_tafsir') || 'short';
 
 const FONT_DESCS = {
-  'UthmanicHafs': 'Font resmi Mushaf Madinah (Quran Foundation) — mendukung tajweed warna',
-  'Amiri Quran': 'Font Amiri, gaya Naskh klasik',
+  'Amiri Quran': 'Gaya Mushaf Madinah standar',
+  'Noto Naskh Arabic': 'Font Naskh modern, bersih dan jelas',
   'Scheherazade New': 'Gaya klasik kaligrafi Arab'
 };
 
 function applyArabSettings() {
   document.querySelectorAll('.ayat-arab, .sp-preview, .bismillah, .sh-arab, .logo-arab, .surah-arab, .kata-arab').forEach(el => {
-    el.style.fontFamily = "'" + arabFont + "', 'UthmanicHafs', 'Amiri Quran', 'Scheherazade New', serif";
+    el.style.fontFamily = arabFont + ', serif';
     if (el.classList.contains('ayat-arab')) el.style.fontSize = arabFontSize + 'rem';
     if (el.classList.contains('sp-preview')) el.style.fontSize = arabFontSize + 'rem';
   });
@@ -1031,7 +952,23 @@ function setArabFont(btn, font) {
   document.querySelectorAll('.sp-font-opt').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('font-desc').textContent = FONT_DESCS[font] || '';
-  document.getElementById('font-preview').style.fontFamily = "'" + font + "', 'UthmanicHafs', 'Amiri Quran', serif";
+  document.getElementById('font-preview').style.fontFamily = font + ', serif';
+  // Load font dynamically if needed
+  if (font === 'Noto Naskh Arabic') {
+    if (!document.getElementById('font-noto')) {
+      const l = document.createElement('link');
+      l.id = 'font-noto'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500&display=swap';
+      document.head.appendChild(l);
+    }
+  } else if (font === 'Scheherazade New') {
+    if (!document.getElementById('font-sch')) {
+      const l = document.createElement('link');
+      l.id = 'font-sch'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;700&display=swap';
+      document.head.appendChild(l);
+    }
+  }
   localStorage.setItem('q_font', font);
   applyArabSettings();
 }
