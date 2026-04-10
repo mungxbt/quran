@@ -864,8 +864,6 @@ async function loadSurah(num) {
   document.getElementById('ayat-container').innerHTML = '';
   document.getElementById('loading').style.display = 'flex';
   if (currentTab==='surah') renderSurahList(SURAHS);
-  // Reset lastAyat hanya kalau pindah ke surah berbeda
-  if (lastProgress.lastSurah !== num) lastProgress.lastAyat = null;
   lastProgress.lastSurah = num;
   localStorage.setItem('q_prog', JSON.stringify(lastProgress));
   try {
@@ -1347,12 +1345,12 @@ function updateResumeBtn() {
 }
 
 function resumeReading() {
+  // Simpan ke var lokal dulu — loadSurah bisa overwrite lastProgress
   const s = lastProgress.lastSurah;
   const a = lastProgress.lastAyat;
   if (!s) return;
-  // Set scrollToAyat SETELAH _origLoadSurah reset lastAyat, jadi kita override via callback
   if (a) {
-    // Kalau surah sama sudah terbuka, scroll langsung tanpa reload
+    // Surah sama sudah terbuka — scroll langsung
     if (currentSurah && currentSurah.n === s) {
       const target = document.getElementById('ayat-' + a);
       if (target) {
@@ -1362,9 +1360,11 @@ function resumeReading() {
         return;
       }
     }
+    // Surah berbeda — set scrollToAyat sekarang, loadSurah akan pakai ini saat render
     scrollToAyat = a;
   }
-  _origLoadSurah(s);
+  // Pakai loadSurah biasa (bukan _orig) supaya sidebar & breadcrumb ikut update
+  loadSurah(s);
   if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
 }
 
