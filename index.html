@@ -1136,6 +1136,10 @@ function toggleLegend() {
 }
 
 function toggleBm(key, btn) {
+  if (!authUser) {
+    document.getElementById('authOverlay').classList.add('open');
+    return;
+  }
   const alreadySaved = bookmarks[0] === key;
   // Reset SEMUA tombol simpan di halaman dulu
   bookmarks = [];
