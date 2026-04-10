@@ -9,6 +9,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
+@font-face {
+  font-family: 'UthmanicHafs';
+  src: url('https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2'),
+       url('https://static-cdn.tarteel.ai/qul/fonts/UthmanicHafs_V22.ttf') format('truetype');
+  font-display: swap;
+}
+</style>
+<style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
@@ -108,7 +116,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   height: calc(100vh - 56px); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
 }
 .sidebar-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); }
-.logo-arab { font-family: 'Amiri Quran', 'Scheherazade New', serif; font-size: 24px; color: var(--amber); display: block; text-align: right; line-height: 1.5; margin-bottom: 2px; }
+.logo-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 24px; color: var(--amber); display: block; text-align: right; line-height: 1.5; margin-bottom: 2px; }
 .logo-latin { font-family: 'DM Mono', monospace; font-size: 0.57rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); }
 
 .tab-row { display: flex; gap: 4px; padding: 10px 14px 0; }
@@ -148,7 +156,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .surah-info { flex: 1; min-width: 0; }
 .surah-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.8rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .surah-sub { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: var(--text3); margin-top: 1px; }
-.surah-arab { font-family: 'Amiri Quran', 'Scheherazade New', serif; font-size: 15px; color: var(--text2); flex-shrink: 0; }
+.surah-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 15px; color: var(--text2); flex-shrink: 0; }
 
 #main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
@@ -212,11 +220,11 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
 .surah-header { text-align: center; margin-bottom: 2.5rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
 .sh-tag { display: inline-block; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); background: var(--amber-glow); border: 1px solid var(--amber-border); padding: 3px 8px; border-radius: 3px; margin-bottom: 1rem; }
-.sh-arab { font-family: 'Amiri Quran', 'Scheherazade New', serif; font-size: 36px; color: var(--amber); margin-bottom: 6px; line-height: 1.5; }
+.sh-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 36px; color: var(--amber); margin-bottom: 6px; line-height: 1.5; }
 .sh-latin { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); margin-bottom: 4px; }
 .sh-meta { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-top: 10px; flex-wrap: wrap; }
 .sh-meta .dot { color: var(--border2); }
-.bismillah { font-family: 'Amiri Quran', 'Scheherazade New', serif; font-size: 28px; color: var(--text2); text-align: center; margin-bottom: 2.5rem; direction: rtl; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.bismillah { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 28px; color: var(--text2); text-align: center; margin-bottom: 2.5rem; direction: rtl; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 
 .ayat-wrap { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
 .ayat-wrap:last-child { border-bottom: none; }
@@ -235,7 +243,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 }
 .ayat-bookmark:hover { border-color: var(--amber-border); color: var(--amber); }
 .ayat-bookmark.saved { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
-.ayat-arab { font-family: 'Amiri Quran', 'Scheherazade New', serif; font-size: 30px; direction: rtl; text-align: right; line-height: 2.4; color: var(--text); margin-bottom: 1rem; word-spacing: 4px; }
+.ayat-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 30px; direction: rtl; text-align: right; line-height: 2.4; color: var(--text); margin-bottom: 1rem; word-spacing: 4px; }
 
 .tj { cursor: default; transition: opacity 0.15s; border-radius: 2px; padding: 0 1px; }
 .tj-ghunnah { color: var(--tj-ghunnah); }
@@ -258,7 +266,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .per-kata-wrap.hidden { display: none; }
 .kata-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 5px; direction: ltr; text-align: center; transition: border-color 0.15s; min-width: 48px; }
 .kata-item:hover { border-color: var(--amber-border); background: var(--amber-glow); }
-.kata-arab { font-family: 'Amiri Quran', 'Scheherazade New', serif; font-size: 19px; direction: rtl; color: var(--text); line-height: 1.6; }
+.kata-arab { font-family: 'UthmanicHafs', 'Amiri Quran', serif; font-size: 19px; direction: rtl; color: var(--text); line-height: 1.6; }
 .kata-trans { font-family: 'DM Mono', monospace; font-size: 0.56rem; letter-spacing: 0.04em; color: var(--text3); }
 
 .tafsir-wrap { margin-top: 6px; }
@@ -473,7 +481,8 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   <div class="sp-section">
     <div class="sp-label">𝐓 Gaya Font Arab</div>
     <div class="sp-font-btns">
-      <button class="sp-font-opt active" data-font="Amiri Quran" onclick="setArabFont(this,'Amiri Quran')">Amiri Quran</button>
+      <button class="sp-font-opt active" data-font="UthmanicHafs" onclick="setArabFont(this,'UthmanicHafs')">Uthmani (Madinah)</button>
+      <button class="sp-font-opt" data-font="Amiri Quran" onclick="setArabFont(this,'Amiri Quran')">Amiri</button>
       <button class="sp-font-opt" data-font="Scheherazade New" onclick="setArabFont(this,'Scheherazade New')">Scheherazade</button>
     </div>
     <div class="sp-font-desc" id="font-desc">Gaya Mushaf Madinah standar</div>
@@ -963,17 +972,18 @@ document.addEventListener('click', () => {
 
 // SETTINGS
 let arabFontSize = parseFloat(localStorage.getItem('q_fontsize') || '1.875');
-let arabFont = localStorage.getItem('q_font') || 'Amiri Quran';
+let arabFont = localStorage.getItem('q_font') || 'UthmanicHafs';
 let tafsirSource = localStorage.getItem('q_tafsir') || 'short';
 
 const FONT_DESCS = {
-  'Amiri Quran': 'Font Amiri, gaya Naskh klasik — mendukung tajweed warna',
+  'UthmanicHafs': 'Font resmi Mushaf Madinah (Quran Foundation) — mendukung tajweed warna',
+  'Amiri Quran': 'Font Amiri, gaya Naskh klasik',
   'Scheherazade New': 'Gaya klasik kaligrafi Arab'
 };
 
 function applyArabSettings() {
   document.querySelectorAll('.ayat-arab, .sp-preview, .bismillah, .sh-arab, .logo-arab, .surah-arab, .kata-arab').forEach(el => {
-    el.style.fontFamily = "'" + arabFont + "', 'Amiri Quran', 'Scheherazade New', serif";
+    el.style.fontFamily = "'" + arabFont + "', 'UthmanicHafs', 'Amiri Quran', 'Scheherazade New', serif";
     if (el.classList.contains('ayat-arab')) el.style.fontSize = arabFontSize + 'rem';
     if (el.classList.contains('sp-preview')) el.style.fontSize = arabFontSize + 'rem';
   });
@@ -1021,7 +1031,7 @@ function setArabFont(btn, font) {
   document.querySelectorAll('.sp-font-opt').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('font-desc').textContent = FONT_DESCS[font] || '';
-  document.getElementById('font-preview').style.fontFamily = "'" + font + "', 'Amiri Quran', serif";
+  document.getElementById('font-preview').style.fontFamily = "'" + font + "', 'UthmanicHafs', 'Amiri Quran', serif";
   localStorage.setItem('q_font', font);
   applyArabSettings();
 }
