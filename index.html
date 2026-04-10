@@ -672,6 +672,30 @@ const SURAHS = [
   {n:114,a:"الناس",l:"An-Nas",t:"Manusia",v:6,j:30},
 ];
 
+// Normalize transliterasi latin ke standar ejaan Indonesia (Kemenag)
+function latinToID(t) {
+  if (!t) return '';
+  return t
+    // Huruf khusus Arab → ejaan Indonesia
+    .replace(/[Żż]/g, m => m === 'Ż' ? 'Dz' : 'dz')       // ذ
+    .replace(/[Ṡṡ]/g, m => m === 'Ṡ' ? 'Ts' : 'ts')       // ث
+    .replace(/[Ġġ]/g, m => m === 'Ġ' ? 'Gh' : 'gh')       // غ
+    .replace(/[Ḍḍ]/g, m => m === 'Ḍ' ? 'Dh' : 'dh')      // ض
+    .replace(/[Ṭṭ]/g, m => m === 'Ṭ' ? 'Th' : 'th')      // ط
+    .replace(/[Ẓẓ]/g, m => m === 'Ẓ' ? 'Zh' : 'zh')      // ظ
+    .replace(/[Ṣṣ]/g, m => m === 'Ṣ' ? 'Sh' : 'sh')      // ص
+    .replace(/[Ḥḥ]/g, m => m === 'Ḥ' ? 'H' : 'h')        // ح (biarkan H biasa)
+    .replace(/[Ḫḫ]/g, m => m === 'Ḫ' ? 'Kh' : 'kh')     // خ (pastikan kh)
+    // Vokal panjang (mad) → pakai â î û
+    .replace(/[āÂ]/g, 'â').replace(/Ā/g, 'Â')
+    .replace(/[īÎ]/g, 'î').replace(/Ī/g, 'Î')
+    .replace(/[ūÛ]/g, 'û').replace(/Ū/g, 'Û')
+    // Apostrophe/ain → '
+    .replace(/ʿ/g, "'").replace(/ʾ/g, "'")
+    // Tanda diakritik sisa yang tidak terpakai
+    .replace(/\u02BE/g, "'").replace(/\u02BF/g, "'");
+}
+
 function renderSurahList(list) {
   document.getElementById('surah-list').innerHTML = list.map(s => `
     <div class="surah-item ${currentSurah&&currentSurah.n===s.n?'active':''}" onclick="loadSurah(${s.n})">
@@ -845,7 +869,7 @@ function renderAyat(data, tjByAyah={}) {
             ? parseTajweedHtml(tjByAyah[ayat.nomorAyat])
             : ayat.teksArab
         }</div>
-        <div class="ayat-latin${features.latin?'':' hidden'}">${ayat.teksLatin||''}</div>
+        <div class="ayat-latin${features.latin?'':' hidden'}">${latinToID(ayat.teksLatin)}</div>
         <div class="per-kata-wrap${features.perkata?'':' hidden'}">
           ${words.map((w,i)=>`<div class="kata-item"><span class="kata-arab">${w}</span><span class="kata-trans">${tw[i]||'—'}</span></div>`).join('')}
         </div>
