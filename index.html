@@ -107,9 +107,9 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   border-right: 1px solid var(--border); position: sticky; top: 56px;
   height: calc(100vh - 56px); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
 }
-.sidebar-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); }
-.logo-arab { font-family: 'Amiri Quran', serif; font-size: 24px; color: var(--amber); display: block; text-align: right; line-height: 1.5; margin-bottom: 2px; }
-.logo-latin { font-family: 'DM Mono', monospace; font-size: 0.57rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); }
+.sidebar-header { padding: 18px 20px 20px; border-bottom: 1px solid var(--border); text-align: center; }
+.logo-arab { font-family: 'Amiri Quran', serif; font-size: 26px; color: var(--amber); display: block; text-align: center; line-height: 1.5; margin-bottom: 8px; }
+.logo-latin { font-family: 'DM Mono', monospace; font-size: 0.57rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); display: block; text-align: center; }
 
 .tab-row { display: flex; gap: 4px; padding: 10px 14px 0; }
 .tab-btn {
@@ -261,6 +261,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
 .per-kata-wrap { display: flex; flex-wrap: wrap; gap: 5px; direction: rtl; margin-bottom: 10px; }
 .per-kata-wrap.hidden { display: none; }
+.audio-bar.hidden { display: none; }
 .kata-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 5px; direction: ltr; text-align: center; transition: border-color 0.15s; min-width: 48px; }
 .kata-item:hover { border-color: var(--amber-border); background: var(--amber-glow); }
 .kata-arab { font-family: 'Amiri Quran', serif; font-size: 19px; direction: rtl; color: var(--text); line-height: 1.6; }
@@ -349,6 +350,87 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .sp-font-desc { font-family: 'DM Sans', sans-serif; font-size: 0.72rem; color: var(--text3); margin-top: 4px; }
 .sp-select { width: 100%; background: var(--bg2); border: 1px solid var(--border2); border-radius: 8px; padding: 9px 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.82rem; outline: none; cursor: pointer; transition: border-color 0.15s; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a4a0' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 .sp-select:focus { border-color: var(--amber-border); }
+
+/* ── AUDIO PLAYER ─────────────────────────────── */
+.audio-bar {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px; padding: 8px 12px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.audio-play-btn {
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  background: var(--amber); border: none; color: #fff;
+  font-size: 11px; cursor: pointer; display: flex; align-items: center;
+  justify-content: center; transition: background 0.15s;
+}
+.audio-play-btn:hover { background: var(--amber-dim); }
+.audio-play-btn.loading { background: var(--bg3); color: var(--text3); cursor: default; animation: pulse 1s infinite; }
+.audio-play-btn.playing { background: var(--amber-dim); }
+.audio-progress-wrap { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.audio-progress { width: 100%; height: 3px; background: var(--bg3); border-radius: 2px; cursor: pointer; appearance: none; accent-color: var(--amber); }
+.audio-progress::-webkit-slider-thumb { width: 10px; height: 10px; }
+.audio-time { font-family: 'DM Mono', monospace; font-size: 0.52rem; color: var(--text3); letter-spacing: 0.04em; }
+.audio-qari {
+  font-family: 'DM Mono', monospace; font-size: 0.52rem; color: var(--text3);
+  letter-spacing: 0.04em; white-space: nowrap; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 3px; padding: 2px 5px;
+  background: none; transition: all 0.15s;
+}
+.audio-qari:hover { border-color: var(--amber-border); color: var(--amber); }
+
+
+.audio-repeat-btn {
+  width: 26px; height: 26px; border-radius: 4px; flex-shrink: 0;
+  background: none; border: 1px solid var(--border2); color: var(--text3);
+  font-size: 12px; cursor: pointer; display: flex; align-items: center;
+  justify-content: center; transition: all 0.15s; font-family: 'DM Mono', monospace;
+}
+.audio-repeat-btn:hover { border-color: var(--amber-border); color: var(--amber); }
+.audio-repeat-btn.active { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
+/* ── SHARE MODAL ──────────────────────────────── */
+#share-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  z-index: 900; backdrop-filter: blur(4px); align-items: center; justify-content: center;
+}
+#share-overlay.open { display: flex; }
+#share-modal {
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: 16px; width: min(480px, 94vw); max-height: 92vh;
+  overflow-y: auto; padding: 20px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+}
+.share-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.share-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--text); }
+.share-close { background: none; border: none; color: var(--text3); font-size: 1.1rem; cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: color 0.15s; }
+.share-close:hover { color: var(--text); }
+
+/* Canvas preview wrapper — IG Story 9:16 */
+#share-canvas-wrap {
+  width: 100%; aspect-ratio: 9/16; position: relative;
+  border-radius: 10px; overflow: hidden; margin-bottom: 14px;
+  border: 1px solid var(--border2); background: #1a0e00;
+}
+#share-canvas { width: 100%; height: 100%; display: block; }
+
+.share-opts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.share-opt-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px; }
+.share-opt-label { font-family: 'DM Mono', monospace; font-size: 0.56rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); }
+.share-opt-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.share-opt-btn {
+  padding: 4px 10px; border-radius: 4px; border: 1px solid var(--border2);
+  background: var(--bg2); color: var(--text2);
+  font-family: 'DM Mono', monospace; font-size: 0.58rem; cursor: pointer; transition: all 0.15s;
+}
+.share-opt-btn.active { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
+.share-opt-btn:hover:not(.active) { border-color: var(--amber-border); color: var(--text); }
+
+.share-dl-btn {
+  width: 100%; padding: 11px; border-radius: 8px; border: none;
+  background: var(--amber); color: #fff; font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background 0.15s;
+}
+.share-dl-btn:hover { background: var(--amber-dim); }
 </style>
 </head>
 <body>
@@ -393,6 +475,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
           <button class="toggle-btn active" id="btn-terjemah" onclick="toggleFeature('terjemah')">≡ Terjemah</button>
           <button class="toggle-btn" id="btn-perkata" onclick="toggleFeature('perkata')">Per Kata</button>
           <button class="toggle-btn" id="btn-latin" onclick="toggleFeature('latin')">Latin</button>
+          <button class="toggle-btn" id="btn-audio" onclick="toggleFeature('audio')">♪ Audio</button>
           <button class="toggle-btn" id="btn-settings" onclick="toggleSettings()">⚙ <span class="settings-label">Pengaturan</span></button>
         </div>
       </div>
@@ -468,7 +551,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 <script>
 const API = 'https://equran.id/api/v2';
 let currentSurah = null, currentLang = 'id', currentTab = 'surah';
-let features = {tajwid:true, terjemah:true, perkata:false, latin:false};
+let features = {tajwid:true, terjemah:true, perkata:false, latin:false, audio:false};
 let bookmarks = JSON.parse(localStorage.getItem('q_bm')||'[]');
 let lastProgress = JSON.parse(localStorage.getItem('q_prog')||'{}');
 
@@ -739,12 +822,23 @@ function renderAyat(data, tjByAyah={}) {
     const isBm = bookmarks.includes(`${s.n}:${ayat.nomorAyat}`);
     const words = ayat.teksArab.split(' ');
     const tw = (ayat.teksIndonesia||'').split(' ');
+    shareStore[`${s.n}:${ayat.nomorAyat}`] = { arab: ayat.teksArab, terjemah: terjemah||"", surah: s.l, ayatnum: ayat.nomorAyat, surahnum: s.n };
     html += `
       <div class="ayat-wrap" id="ayat-${ayat.nomorAyat}">
         <div class="ayat-meta">
           <div class="ayat-num">${ayat.nomorAyat}</div>
           <div class="ayat-loc"><span>Juz ${ayat.noJuz||s.j}</span><span class="sep">·</span><span>Hal ${ayat.noHalaman||'—'}</span></div>
           <button class="ayat-bookmark${isBm?' saved':''}" onclick="toggleBm('${s.n}:${ayat.nomorAyat}',this)">${isBm?'🔖 Saved':'🏷 Simpan'}</button>
+          <button class="ayat-bookmark" onclick="openShareByKey(${s.n},${ayat.nomorAyat})" style="margin-left:2px">📤</button>
+        </div>
+        <div class="audio-bar hidden">
+          <button class="audio-play-btn" id="ap-${s.n}-${ayat.nomorAyat}" onclick="toggleAudio(${s.n},${ayat.nomorAyat},this)">▶</button>
+          <div class="audio-progress-wrap">
+            <input type="range" class="audio-progress" id="apr-${s.n}-${ayat.nomorAyat}" value="0" min="0" max="100" step="0.1" oninput="seekAudio(this)" onchange="seekAudio(this)">
+            <span class="audio-time" id="apt-${s.n}-${ayat.nomorAyat}">0:00 / 0:00</span>
+          </div>
+          <button class="audio-qari" onclick="cycleQari(${s.n},${ayat.nomorAyat})" id="aqr-${s.n}-${ayat.nomorAyat}">Mishary</button>
+          <button class="audio-repeat-btn" onclick="toggleRepeat(${s.n},${ayat.nomorAyat},this)" id="arep-${s.n}-${ayat.nomorAyat}" title="Ulangi ayat ini">↺</button>
         </div>
         <div class="ayat-arab">${
           features.tajwid && tjByAyah[ayat.nomorAyat]
@@ -828,6 +922,8 @@ function applyClasses() {
   c.classList.toggle('terjemah-off', !features.terjemah);
   document.querySelectorAll('.per-kata-wrap').forEach(el=>el.classList.toggle('hidden',!features.perkata));
   document.querySelectorAll('.ayat-latin').forEach(el=>el.classList.toggle('hidden',!features.latin));
+  document.querySelectorAll('.audio-bar').forEach(el=>el.classList.toggle('hidden',!features.audio));
+  if (!features.audio) { stopCurrentAudio(); }
 }
 
 function toggleFeature(n) {
@@ -985,6 +1081,302 @@ applyArabSettings();
 
 renderSurahList(SURAHS);
 if (lastProgress.lastSurah) setTimeout(()=>loadSurah(lastProgress.lastSurah), 200);
+
+/* ══════════════════════════════════════════════
+   AUDIO PLAYER
+══════════════════════════════════════════════ */
+const QARIS = [
+  { name: 'Mishary',   folder: 'Alafasy_128kbps' },
+  { name: 'Al-Husary', folder: 'Husary_128kbps' },
+  { name: 'Sudais',    folder: 'Abdurrahmaan_As-Sudais_192kbps' },
+  { name: 'Al-Ajamy',  folder: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.com' },
+];
+
+let currentAudio = null;
+let currentAudioKey = null;
+let qariIndex = {};
+let repeatMode = {}; // key -> bool
+
+function pad3(n) { return String(n).padStart(3,'0'); }
+function audioKey(sn,an) { return `${sn}-${an}`; }
+function getAudioUrl(sn, an, qIdx) {
+  const folder = QARIS[qIdx||0].folder;
+  return `https://everyayah.com/data/${folder}/${pad3(sn)}${pad3(an)}.mp3`;
+}
+function fmtTime(s) {
+  if (!isFinite(s)) return '0:00';
+  return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+}
+function stopCurrentAudio() {
+  if (currentAudio) {
+    currentAudio.pause();
+    if (currentAudioKey) {
+      const b = document.getElementById(`ap-${currentAudioKey}`);
+      if (b) { b.textContent='▶'; b.classList.remove('playing'); }
+    }
+  }
+}
+function toggleAudio(sn, an, btn) {
+  const key = audioKey(sn, an);
+  const prg = document.getElementById(`apr-${key}`);
+  const tim = document.getElementById(`apt-${key}`);
+  const qIdx = qariIndex[key] || 0;
+  if (currentAudioKey === key && currentAudio) {
+    if (currentAudio.paused) { currentAudio.play(); btn.textContent='⏸'; btn.classList.add('playing'); }
+    else { currentAudio.pause(); btn.textContent='▶'; btn.classList.remove('playing'); }
+    return;
+  }
+  stopCurrentAudio();
+  btn.textContent='⏳'; btn.classList.add('loading');
+  const audio = new Audio(getAudioUrl(sn, an, qIdx));
+  currentAudio = audio; currentAudioKey = key;
+  audio.addEventListener('canplay', () => {
+    btn.classList.remove('loading'); btn.textContent='⏸'; btn.classList.add('playing'); audio.play();
+  });
+  audio.addEventListener('timeupdate', () => {
+    if (!audio.duration) return;
+    prg.value = (audio.currentTime/audio.duration)*100;
+    tim.textContent = `${fmtTime(audio.currentTime)} / ${fmtTime(audio.duration)}`;
+  });
+  audio.addEventListener('ended', () => {
+    if (repeatMode[key]) {
+      // Repeat: replay from start
+      audio.currentTime = 0;
+      audio.play();
+    } else {
+      btn.textContent='▶'; btn.classList.remove('playing'); prg.value=0;
+      tim.textContent=`0:00 / ${fmtTime(audio.duration)}`; currentAudioKey=null;
+    }
+  });
+  audio.addEventListener('error', () => {
+    btn.textContent='▶'; btn.classList.remove('playing','loading'); tim.textContent='Gagal';
+  });
+  audio.load();
+}
+function seekAudio(input) {
+  if (currentAudio && currentAudioKey)
+    currentAudio.currentTime = (input.value/100) * currentAudio.duration;
+}
+function cycleQari(sn, an) {
+  const key = audioKey(sn, an);
+  const next = ((qariIndex[key]||0)+1) % QARIS.length;
+  qariIndex[key] = next;
+  const lbl = document.getElementById(`aqr-${key}`);
+  if (lbl) lbl.textContent = QARIS[next].name;
+  if (currentAudioKey === key) {
+    const btn = document.getElementById(`ap-${key}`);
+    stopCurrentAudio(); currentAudio=null; currentAudioKey=null;
+    toggleAudio(sn, an, btn);
+  }
+}
+function toggleRepeat(sn, an, btn) {
+  const key = audioKey(sn, an);
+  repeatMode[key] = !repeatMode[key];
+  btn.classList.toggle('active', repeatMode[key]);
+  btn.title = repeatMode[key] ? 'Ulangi: ON' : 'Ulangi ayat ini';
+}
+
+/* ══════════════════════════════════════════════
+   SHARE — IG Story Canvas 9:16
+══════════════════════════════════════════════ */
+let shareStore = {}; // key "sn:an" -> {arab, terjemah, surah, ayatnum, surahnum}
+let shareData = null;
+let shareTheme = 'light';
+let shareShow  = 'both';
+
+const SHARE_THEMES = {
+  dark:  { bg:'#0e0e0e',  accent:'#EF9F27', text:'#f0ede8', sub:'#9a9690', grid:'rgba(255,255,255,0.05)' },
+  light: { bg:'#faf9f7',  accent:'#BA7517', text:'#1a1816', sub:'#6b6762', grid:'rgba(0,0,0,0.05)' },
+  amber: { bg:'#1a0e00',  accent:'#EF9F27', text:'#f5e6c8', sub:'#c4a06a', grid:'rgba(239,159,39,0.08)' },
+};
+
+function openShare(btn) {
+  const w = btn.closest('.ayat-wrap');
+  shareData = { arab:w.dataset.arab, terjemah:w.dataset.terjemah, surah:w.dataset.surah, ayatnum:w.dataset.ayatnum, surahnum:w.dataset.surahnum };
+  document.getElementById('share-overlay').classList.add('open');
+  setTimeout(renderShareCanvas, 50);
+}
+function openShareByKey(sn, an) {
+  const key = `${sn}:${an}`;
+  shareData = shareStore[key] || null;
+  if (!shareData) return;
+  document.getElementById('share-overlay').classList.add('open');
+  setTimeout(renderShareCanvas, 50);
+}
+function closeShare(e) { if(e.target===document.getElementById('share-overlay')) closeShareBtn(); }
+function closeShareBtn() { document.getElementById('share-overlay').classList.remove('open'); }
+function setShareTheme(btn,t) { shareTheme=t; document.querySelectorAll('[data-theme]').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderShareCanvas(); }
+function setShareShow(btn,s) { shareShow=s; document.querySelectorAll('[data-show]').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderShareCanvas(); }
+
+function wrapLTR(ctx, text, x, y, maxW, lh) {
+  const words = text.split(' '); let line='', lines=[];
+  for (let w of words) {
+    const t = line ? line+' '+w : w;
+    if (ctx.measureText(t).width > maxW && line) { lines.push(line); line=w; } else line=t;
+  }
+  if (line) lines.push(line);
+  lines.forEach((l,i) => ctx.fillText(l, x, y+i*lh));
+  return lines.length;
+}
+
+// Helper: compute wrapped lines without drawing
+function computeLines(ctx, text, maxW, isRTL) {
+  const words = text.split(' ');
+  const lines = []; let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function renderShareCanvas() {
+  if (!shareData) return;
+  const canvas = document.getElementById('share-canvas');
+  const W=1080, H=1920;
+  canvas.width=W; canvas.height=H;
+  const ctx = canvas.getContext('2d');
+  const T = SHARE_THEMES[shareTheme];
+  const pad=90;
+  const maxW = W - pad*2;
+
+  // ── Fixed zones ───────────────────────────────
+  const topReserved = H * 0.22;   // header + ornament
+  const bottomReserved = 160;     // logo + bar
+  const available = H - topReserved - bottomReserved;
+
+  // ── Auto-scale: try font sizes until content fits ──
+  let arabFs = shareShow==='arab' ? 96 : 78;
+  let tjFs   = 40;
+  let arabLH, tjLH, arabLines, tjLines, totalH;
+
+  for (let attempt=0; attempt<8; attempt++) {
+    arabLH = arabFs * 1.9;
+    tjLH   = tjFs  * 1.7;
+    ctx.font = `${arabFs}px serif`;
+    arabLines = computeLines(ctx, shareData.arab, maxW);
+    let arabH = arabLines.length * arabLH;
+
+    let tjH = 0;
+    if (shareShow==='both' && shareData.terjemah) {
+      ctx.font = `400 ${tjFs}px sans-serif`;
+      tjLines = computeLines(ctx, shareData.terjemah, maxW);
+      tjH = tjLines.length * tjLH + 80; // 80 = divider gap
+    }
+
+    totalH = arabH + tjH;
+    if (totalH <= available) break;
+
+    // Scale down proportionally
+    const ratio = Math.sqrt(available / totalH);
+    arabFs = Math.max(42, Math.floor(arabFs * ratio));
+    tjFs   = Math.max(28, Math.floor(tjFs   * ratio));
+  }
+
+  // ── Draw BG ───────────────────────────────────
+  ctx.fillStyle=T.bg; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=T.grid; ctx.lineWidth=1;
+  for (let x=0;x<=W;x+=96){ ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke(); }
+  for (let y=0;y<=H;y+=96){ ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke(); }
+
+  // Top bar
+  ctx.fillStyle=T.accent; ctx.fillRect(0,0,W,8);
+
+  // Site label
+  ctx.fillStyle=T.sub; ctx.font='500 30px monospace'; ctx.textAlign='right'; ctx.direction='ltr';
+  ctx.fillText('quran.mungxbt.site', W-pad, 72);
+
+  // Surah meta — vertically centered in top zone
+  ctx.fillStyle=T.accent; ctx.font='600 44px sans-serif'; ctx.textAlign='center'; ctx.direction='ltr';
+  ctx.fillText(`${shareData.surah}  ·  Ayat ${shareData.ayatnum}`, W/2, H*0.155);
+
+  // Ornament line
+  const ornY = topReserved - 30;
+  ctx.strokeStyle=T.accent; ctx.lineWidth=1; ctx.globalAlpha=0.3;
+  ctx.beginPath(); ctx.moveTo(pad,ornY); ctx.lineTo(W-pad,ornY); ctx.stroke();
+  ctx.globalAlpha=1;
+
+  // ── Arabic ────────────────────────────────────
+  arabLH = arabFs * 1.9;
+  ctx.fillStyle=T.text; ctx.font=`${arabFs}px serif`;
+  ctx.textAlign='right'; ctx.direction='rtl';
+  // Recompute lines with final font size
+  ctx.font=`${arabFs}px serif`;
+  arabLines = computeLines(ctx, shareData.arab, maxW);
+
+  // Vertically center content block
+  const arabBlockH = arabLines.length * arabLH;
+  let tjBlockH = 0;
+  if (shareShow==='both' && shareData.terjemah) {
+    ctx.font=`400 ${tjFs}px sans-serif`;
+    tjLines = computeLines(ctx, shareData.terjemah, maxW);
+    tjBlockH = tjLines.length * tjLH + 80;
+  }
+  const contentH = arabBlockH + tjBlockH;
+  const contentStartY = topReserved + (available - contentH) / 2 + arabFs;
+
+  ctx.fillStyle=T.text; ctx.font=`${arabFs}px serif`;
+  ctx.textAlign='right'; ctx.direction='rtl';
+  arabLines.forEach((l,i) => ctx.fillText(l, W-pad, contentStartY + i*arabLH));
+
+  // ── Terjemah ──────────────────────────────────
+  if (shareShow==='both' && shareData.terjemah && tjLines) {
+    const divY = contentStartY + arabBlockH + 20;
+    ctx.strokeStyle=T.accent; ctx.lineWidth=1; ctx.globalAlpha=0.2;
+    ctx.beginPath(); ctx.moveTo(pad+60,divY); ctx.lineTo(W-pad-60,divY); ctx.stroke();
+    ctx.globalAlpha=1;
+    ctx.fillStyle=T.sub; ctx.font=`400 ${tjFs}px sans-serif`;
+    ctx.textAlign='left'; ctx.direction='ltr';
+    tjLines.forEach((l,i) => ctx.fillText(l, pad, divY + 55 + i*tjLH));
+  }
+
+  // ── Bottom logo ───────────────────────────────
+  ctx.fillStyle=T.accent; ctx.font='700 56px serif'; ctx.textAlign='center'; ctx.direction='rtl';
+  ctx.fillText('القرآن الكريم', W/2, H - bottomReserved + 60);
+  ctx.fillStyle=T.accent; ctx.fillRect(0,H-8,W,8);
+}
+
+function downloadShare() {
+  if (!shareData) return;
+  renderShareCanvas();
+  const a = document.createElement('a');
+  a.download=`quran-${shareData.surahnum}-${shareData.ayatnum}.png`;
+  a.href=document.getElementById('share-canvas').toDataURL('image/png');
+  a.click();
+}
 </script>
+
+<!-- Share Modal -->
+<div id="share-overlay" onclick="closeShare(event)">
+  <div id="share-modal">
+    <div class="share-header">
+      <span class="share-title">📤 Share Ayat — IG Story</span>
+      <button class="share-close" onclick="closeShareBtn()">✕</button>
+    </div>
+    <div id="share-canvas-wrap">
+      <canvas id="share-canvas"></canvas>
+    </div>
+    <div class="share-opts">
+      <div class="share-opt-group">
+        <div class="share-opt-label">Tema</div>
+        <div class="share-opt-btns">
+          <button class="share-opt-btn" data-theme="dark" onclick="setShareTheme(this,'dark')">Gelap</button>
+          <button class="share-opt-btn active" data-theme="light" onclick="setShareTheme(this,'light')">Terang</button>
+          <button class="share-opt-btn" data-theme="amber" onclick="setShareTheme(this,'amber')">Emas</button>
+        </div>
+      </div>
+      <div class="share-opt-group">
+        <div class="share-opt-label">Tampilkan</div>
+        <div class="share-opt-btns">
+          <button class="share-opt-btn active" data-show="both" onclick="setShareShow(this,'both')">Arab + Terjemah</button>
+          <button class="share-opt-btn" data-show="arab" onclick="setShareShow(this,'arab')">Arab Saja</button>
+        </div>
+      </div>
+    </div>
+    <button class="share-dl-btn" onclick="downloadShare()">⬇ Download Gambar</button>
+  </div>
+</div>
 </body>
 </html>
