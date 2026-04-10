@@ -667,8 +667,8 @@ let currentSurah = null, currentLang = 'id', currentTab = 'surah';
 let features = {tajwid:true, terjemah:true, perkata:false, latin:false, audio:false};
 let scrollToAyat = null; // ayat to scroll to after render
 let currentJuz = null;   // active juz when in juz mode
-let bookmarks = JSON.parse(localStorage.getItem('q_bm')||'[]');
-let lastProgress = JSON.parse(localStorage.getItem('q_prog')||'{}');
+let bookmarks = [];
+let lastProgress = {}; // hanya dari Supabase, tidak pakai localStorage
 
 const SURAHS = [
   {n:1,a:"الفاتحة",l:"Al-Fatihah",t:"Pembukaan",v:7,j:1},
@@ -864,8 +864,6 @@ async function loadSurah(num) {
   document.getElementById('ayat-container').innerHTML = '';
   document.getElementById('loading').style.display = 'flex';
   if (currentTab==='surah') renderSurahList(SURAHS);
-  lastProgress.lastSurah = num;
-  localStorage.setItem('q_prog', JSON.stringify(lastProgress));
   try {
     // Fetch main data + tajweed in parallel
     const [mainRes, tjRes] = await Promise.all([
@@ -1026,24 +1024,7 @@ function setupAyatTracker() {
   const ayatEls = document.querySelectorAll('.ayat-wrap[id^="ayat-"]');
   if (!ayatEls.length) return;
 
-  window._ayatObserver = new IntersectionObserver((entries) => {
-    // Ambil ayat yang paling visible di viewport
-    let bestEntry = null;
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        if (!bestEntry || entry.intersectionRatio > bestEntry.intersectionRatio) {
-          bestEntry = entry;
-        }
-      }
-    });
-    if (bestEntry) {
-      const ayatNum = parseInt(bestEntry.target.id.replace('ayat-', ''));
-      if (!isNaN(ayatNum) && currentSurah) {
-        lastProgress.lastAyat = ayatNum;
-        localStorage.setItem('q_prog', JSON.stringify(lastProgress));
-      }
-    }
-  }, { threshold: 0.3, rootMargin: '-80px 0px -40% 0px' });
+  window._ayatObserver = new IntersectionObserver(() => {}, { threshold: 0.3 }); // observer dinonaktifkan, progress hanya via tombol Simpan
 
   ayatEls.forEach(el => window._ayatObserver.observe(el));
 }
@@ -1171,9 +1152,7 @@ function toggleBm(key, btn) {
     if (lastProgress.lastSurah !== surahNum) lastProgress.lastAyat = null;
     lastProgress.lastSurah = surahNum;
     lastProgress.lastAyat = ayatNum;
-    localStorage.setItem('q_prog', JSON.stringify(lastProgress));
   }
-  localStorage.setItem('q_bm', JSON.stringify(bookmarks));
   updateResumeBtn();
   authPushSettings();
 }
@@ -1306,7 +1285,7 @@ async function authPullSettings() {
       try {
         const bm = JSON.parse(d.bookmarks);
         bookmarks = Array.isArray(bm) ? bm.slice(0, 1) : [];
-        localStorage.setItem('q_bm', JSON.stringify(bookmarks));
+        // bookmarks hanya di memory, tidak di localStorage
       } catch {}
     }
 
@@ -1314,7 +1293,6 @@ async function authPullSettings() {
     if (d.last_surah) {
       lastProgress.lastSurah = d.last_surah;
       if (d.last_ayat) lastProgress.lastAyat = d.last_ayat;
-      localStorage.setItem('q_prog', JSON.stringify(lastProgress));
       // Gunakan _origLoadSurah biar tidak trigger infinite loop lewat wrapper
       if (d.last_ayat) scrollToAyat = d.last_ayat;
       await _origLoadSurah(d.last_surah);
@@ -1489,6 +1467,9 @@ const _origLoadSurah = loadSurah;
 loadSurah = async function(num) { await _origLoadSurah(num); authPushSettings(); };
 
 // ── Start ───────────────────────────────────────────────────
+// Bersihkan sisa localStorage progress lama
+localStorage.removeItem('q_prog');
+localStorage.removeItem('q_bm');
 authInit();
 
 document.getElementById('themeBtn').addEventListener('click', ()=>{
@@ -1609,10 +1590,7 @@ function saveTafsirSource(v) {
 applyArabSettings();
 
 renderSurahList(SURAHS);
-if (lastProgress.lastSurah) setTimeout(()=>{
-  if (lastProgress.lastAyat) scrollToAyat = lastProgress.lastAyat;
-  loadSurah(lastProgress.lastSurah);
-}, 200);
+// Progress hanya dari Supabase — diload di authInit()
 
 /* ══════════════════════════════════════════════
    AUDIO PLAYER
