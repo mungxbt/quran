@@ -1157,18 +1157,26 @@ function toggleLegend() {
 }
 
 function toggleBm(key, btn) {
-  const alreadySaved = bookmarks.includes(key);
-  // Hapus semua bookmark lama dulu, reset semua tombol
+  const alreadySaved = bookmarks[0] === key;
+  // Reset SEMUA tombol simpan di halaman dulu
   bookmarks = [];
   document.querySelectorAll('.ayat-bookmark.saved').forEach(b => {
     b.classList.remove('saved'); b.innerHTML = '🏷 Simpan';
   });
   if (!alreadySaved) {
-    // Simpan yang baru
     bookmarks = [key];
     btn.classList.add('saved'); btn.innerHTML = '🔖 Saved';
+    // Ayat yang disimpan = posisi terakhir baca juga
+    const parts = key.split(':');
+    const surahNum = parseInt(parts[0]);
+    const ayatNum = parseInt(parts[1]);
+    if (lastProgress.lastSurah !== surahNum) lastProgress.lastAyat = null;
+    lastProgress.lastSurah = surahNum;
+    lastProgress.lastAyat = ayatNum;
+    localStorage.setItem('q_prog', JSON.stringify(lastProgress));
   }
   localStorage.setItem('q_bm', JSON.stringify(bookmarks));
+  updateResumeBtn();
 }
 
 function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
@@ -1294,9 +1302,13 @@ async function authPullSettings() {
       if (sel) sel.value = d.tafsir_source;
     }
 
-    // Apply bookmarks
+    // Apply bookmarks — max 1 item
     if (d.bookmarks) {
-      try { bookmarks = JSON.parse(d.bookmarks); localStorage.setItem('q_bm', JSON.stringify(bookmarks)); } catch {}
+      try {
+        const bm = JSON.parse(d.bookmarks);
+        bookmarks = Array.isArray(bm) ? bm.slice(0, 1) : [];
+        localStorage.setItem('q_bm', JSON.stringify(bookmarks));
+      } catch {}
     }
 
     // Apply last surah / juz + ayat
