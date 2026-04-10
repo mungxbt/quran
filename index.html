@@ -573,6 +573,14 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 }
 .panduan-multi { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; }
 .panduan-multi .panduan-ref { font-size: 0.54rem; }
+.panduan-ref-link {
+  cursor: pointer; display: inline-block;
+  padding: 1px 5px; border-radius: 3px;
+  border: 1px solid transparent; transition: all 0.15s;
+}
+.panduan-ref-link:hover {
+  border-color: var(--amber-border); background: var(--amber-glow); color: var(--amber) !important;
+}
 </style>
 </head>
 <body>
@@ -1924,7 +1932,7 @@ const PANDUAN_DATA = [
   {
     id:'keluarga', icon:'👨‍👩‍👧', title:'Keluarga & Anak',
     items:[
-      { text:'Saat belum punya anak', refs:[{s:19,a:2,label:'Maryam 2–11'}] },
+      { text:'Saat belum punya anak', refs:[{s:19,a:2,label:'Maryam 2–10'}] },
       { text:'Ingin memiliki anak', refs:[{s:3,a:38,label:'Ali Imran 38–39'}] },
       { text:'Mulai mengandung', refs:[{s:7,a:189,label:'Al-A\'raf 189'}] },
       { text:'Anak baru lahir', refs:[{s:2,a:233,label:'Al-Baqarah 233'}] },
@@ -1968,7 +1976,6 @@ const PANDUAN_DATA = [
     id:'ujian', icon:'🌧️', title:'Ujian & Cobaan',
     items:[
       { text:'Jika sudah menjadi penyakit, kata dokter mustahil untuk sembuh — bagi Allah tidak ada yang mustahil', refs:[{s:21,a:83,label:'Al-Anbiya 83–84'}] },
-      { text:'Dalam bekerja ada yang tidak suka — ada perlindungan dari Allah', refs:[{s:17,a:79,label:'Al-Isra 79–81'}] },
       { text:'Kalau ada yang membuat diri tersesat — selalu ada solusinya', refs:[{s:21,a:87,label:'Al-Anbiya 87–88'}] },
       { text:'Jika datang ujian — tingkat ujian macam-macam; pelajari supaya siap menghadapinya', refs:[{s:2,a:214,label:'Al-Baqarah 214'}] },
       { text:'Solusinya menghadapi ujian', refs:[{s:3,a:142,label:'Ali Imran 142'}] },
@@ -1994,7 +2001,7 @@ const PANDUAN_DATA = [
       { text:'Jika banyak amal salah mengabaikan perintah Allah — bisa masuk neraka tanpa hisab', refs:[{s:18,a:100,label:'Al-Kahf 100–101'}] },
       { text:'Bagaimana suasana surga? Kerjakan amal shaleh — surga bersama Rasulullah (tingkat tertinggi)', refs:[{s:3,a:31,label:'Ali Imran 31'},{s:59,a:7,label:'Al-Hasyr 7'},{s:33,a:21,label:'Al-Ahzab 21'}] },
       { text:'Surga di taman surga yang memberi langsung dari Allah — bisa melihat Allah tanpa hijab', refs:[{s:75,a:22,label:'Al-Qiyamah 22–23'}] },
-      { text:'Amalannya untuk melihat Allah', refs:[{s:83,a:15,label:'Az-Zulfa 15–23'}] },
+      { text:'Amalannya untuk melihat Allah', refs:[{s:51,a:15,label:'Az-Dzariyat 15–23'}] },
       { text:'Surga seluas langit dan bumi', refs:[{s:3,a:133,label:'Ali Imran 133–134'}] },
     ]
   },
@@ -2019,7 +2026,7 @@ function renderPanduanList() {
             <div style="flex:1;min-width:0">
               <div class="panduan-item-text">${item.text}</div>
               <div class="panduan-multi">
-                ${item.refs.map(r=>`<span class="panduan-ref">QS. ${r.label}</span>`).join('')}
+                ${item.refs.map(r=>`<span class="panduan-ref"><span class="panduan-ref-link" onclick="event.stopPropagation();panduanGoTo(${r.s},${r.a})">QS. ${r.label}</span></span>`).join('')}
               </div>
             </div>
           </div>`).join('')}
