@@ -1522,6 +1522,31 @@ async function authPullSettings() {
     if (d.last_surah) {
       lastProgress.lastSurah = d.last_surah;
       lastProgress.lastAyat  = d.last_ayat || null;
+    } else {
+      // Fallback: last_surah null (bisa kena bug push lama) — cari dari ayat_log
+      try {
+        const lr = await supaFetch(
+          `/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&select=surah_num,ayat_num,read_at&order=read_at.desc&limit=1`
+        );
+        if (lr.ok) {
+          const lrows = await lr.json();
+          if (lrows.length) {
+            lastProgress.lastSurah = lrows[0].surah_num;
+            lastProgress.lastAyat  = lrows[0].ayat_num;
+            // Repair DB sekalian
+            supaFetch('/rest/v1/quran_progress', {
+              method: 'POST',
+              headers: { 'Prefer': 'resolution=merge-duplicates' },
+              body: JSON.stringify({
+                user_id: authUser.id,
+                last_surah: lrows[0].surah_num,
+                last_ayat: lrows[0].ayat_num,
+                updated_at: new Date().toISOString()
+              })
+            }).catch(() => {});
+          }
+        }
+      } catch(e) {}
     }
     console.log('[pull] lastProgress setelah set:', JSON.stringify(lastProgress), '| authUser:', !!authUser);
 
