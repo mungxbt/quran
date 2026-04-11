@@ -808,6 +808,8 @@ function renderHeatmap(logs) {
   monthsEl.innerHTML = html;
 }
 
+let shareChartData = [];
+
 // ── Render bar chart (8 minggu) ───────────────────────────────
 function renderBarChart(logs) {
   const logMap = {};
@@ -830,6 +832,7 @@ function renderBarChart(logs) {
   }
 
   const maxVal = Math.max(...weeks.map(w => w.total), 1);
+  shareChartData = weeks; // save for share card
   const chart = document.getElementById('barChart');
   chart.innerHTML = weeks.map(w => `
     <div class="bar-col">
@@ -951,116 +954,221 @@ function _drawShareCard() {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   const T = SHARE_THEMES[shareTheme];
-  const pad = 90;
+  const pad = 80;
   const cx = W / 2;
 
-  // ── BG ───────────────────────────────────────────────────────
-  ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, H);
+  // ── BACKGROUND ───────────────────────────────────────────────
+  ctx.fillStyle = T.bg;
+  ctx.fillRect(0, 0, W, H);
 
-  // Grid lines
-  ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
-  for (let x = 0; x <= W; x += 96) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-  for (let y = 0; y <= H; y += 96) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  // Subtle grid
+  ctx.strokeStyle = T.grid;
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 90) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 90) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
 
-  // ── TOP ACCENT BAR ───────────────────────────────────────────
-  ctx.fillStyle = T.accent; ctx.fillRect(0, 0, W, 8);
+  // ── TOP BAR ──────────────────────────────────────────────────
+  // Full-width accent bar
+  const grad = ctx.createLinearGradient(0,0,W,0);
+  grad.addColorStop(0, T.accent);
+  grad.addColorStop(1, T.green);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 10);
 
-  // ── Layout: top-down cursor ───────────────────────────────────
-  let y = 8;
+  // ── HEADER SECTION ───────────────────────────────────────────
+  let y = 10;
+  const headerH = isStory ? 220 : 160;
 
-  // Watermark — top right
-  ctx.fillStyle = T.sub; ctx.textAlign = 'right'; ctx.direction = 'ltr';
-  ctx.font = '500 28px monospace';
-  ctx.fillText('quran.mungxbt.site', W - pad, y + 56);
+  // Header bg
+  ctx.fillStyle = T.card + (shareTheme === 'light' ? 'ee' : 'cc');
+  ctx.fillRect(0, y, W, headerH);
 
-  y += isStory ? 120 : 90;
+  // Avatar circle
+  const avR = isStory ? 52 : 40;
+  const avX = pad + avR;
+  const avY = y + headerH / 2;
+  ctx.beginPath();
+  ctx.arc(avX, avY, avR, 0, Math.PI * 2);
+  ctx.fillStyle = T.accent + '22';
+  ctx.fill();
+  ctx.strokeStyle = T.accent;
+  ctx.lineWidth = 3;
+  ctx.stroke();
 
-  // ── ARABIC DECORATION ────────────────────────────────────────
-  ctx.fillStyle = T.accent + '55'; ctx.textAlign = 'center';
-  ctx.font = isStory ? '72px serif' : '60px serif';
-  ctx.fillText('بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ', cx, y);
-  y += isStory ? 72 : 60;
+  // Avatar initial
+  const initName = (authUser.name || 'U').charAt(0).toUpperCase();
+  ctx.fillStyle = T.accent;
+  ctx.font = `700 ${isStory ? 48 : 36}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(initName, avX, avY + (isStory ? 16 : 12));
 
-  // ── USERNAME ─────────────────────────────────────────────────
-  ctx.fillStyle = T.sub; ctx.textAlign = 'center';
-  ctx.font = isStory ? '500 38px sans-serif' : '500 32px sans-serif';
-  ctx.fillText('@' + (authUser.name || 'user'), cx, y);
-  y += isStory ? 50 : 42;
+  // Name & handle
+  const nameX = avX + avR + 28;
+  ctx.fillStyle = T.text;
+  ctx.textAlign = 'left';
+  ctx.font = `700 ${isStory ? 52 : 40}px sans-serif`;
+  ctx.fillText(authUser.name || 'User', nameX, avY - (isStory ? 10 : 8));
 
-  // ── DIVIDER ──────────────────────────────────────────────────
-  ctx.strokeStyle = T.accent + '60'; ctx.lineWidth = 1;
+  ctx.fillStyle = T.sub;
+  ctx.font = `400 ${isStory ? 30 : 24}px monospace`;
+  ctx.fillText('quran.mungxbt.site', nameX, avY + (isStory ? 32 : 26));
+
+  // Date badge — top right
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+  ctx.fillStyle = T.sub;
+  ctx.font = `400 ${isStory ? 26 : 22}px monospace`;
+  ctx.textAlign = 'right';
+  ctx.fillText(dateStr, W - pad, y + (isStory ? 56 : 44));
+
+  y += headerH;
+
+  // ── STREAK HERO ───────────────────────────────────────────────
+  const streakSecH = isStory ? 480 : 340;
+  y += isStory ? 60 : 40;
+
+  // Streak fire + number side by side, centered
+  const streakNumStr = String(statsData.streak);
+  const numFs = isStory ? 260 : 190;
+  ctx.font = `900 ${numFs}px sans-serif`;
+  const numW = ctx.measureText(streakNumStr).width;
+  const fireSize = isStory ? 140 : 100;
+  const totalW = numW + fireSize + 20;
+  const startX = cx - totalW / 2;
+
+  // Number
+  // Gradient on number
+  const numGrad = ctx.createLinearGradient(startX, y, startX, y + numFs);
+  numGrad.addColorStop(0, T.accent);
+  numGrad.addColorStop(1, T.accent + 'aa');
+  ctx.fillStyle = numGrad;
+  ctx.textAlign = 'left';
+  ctx.fillText(streakNumStr, startX, y + numFs * 0.85);
+
+  // Fire emoji
+  ctx.font = `${fireSize}px sans-serif`;
+  ctx.fillText('🔥', startX + numW + 20, y + numFs * 0.85);
+
+  y += numFs * 0.9 + (isStory ? 16 : 10);
+
+  // Label
+  ctx.fillStyle = T.text;
+  ctx.font = `700 ${isStory ? 52 : 40}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('HARI STREAK BERTURUT-TURUT', cx, y);
+  y += isStory ? 46 : 36;
+
+  ctx.fillStyle = T.sub;
+  ctx.font = `400 ${isStory ? 30 : 24}px monospace`;
+  ctx.fillText(`Rekor terbaik: ${statsData.bestStreak} hari`, cx, y);
+  y += isStory ? 70 : 50;
+
+  // ── DIVIDER ───────────────────────────────────────────────────
+  ctx.strokeStyle = T.accent + '40';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([8, 8]);
   ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
-  y += isStory ? 100 : 72;
+  ctx.setLineDash([]);
+  y += isStory ? 60 : 44;
 
-  // ── STREAK NUMBER (big) ───────────────────────────────────────
-  ctx.fillStyle = T.accent; ctx.textAlign = 'center';
-  ctx.font = isStory ? '900 240px sans-serif' : '900 180px sans-serif';
-  ctx.fillText(String(statsData.streak), cx, y + (isStory ? 200 : 148));
-  y += isStory ? 240 : 180;
-
-  // ── STREAK LABEL ─────────────────────────────────────────────
-  ctx.fillStyle = T.text; ctx.textAlign = 'center';
-  ctx.font = isStory ? '700 56px sans-serif' : '700 44px sans-serif';
-  ctx.fillText('HARI STREAK 🔥', cx, y);
-  y += isStory ? 44 : 36;
-
-  // Best streak subtitle
-  ctx.fillStyle = T.sub; ctx.textAlign = 'center';
-  ctx.font = isStory ? '400 32px sans-serif' : '400 26px sans-serif';
-  ctx.fillText(`Best: ${statsData.bestStreak} hari`, cx, y);
-  y += isStory ? 100 : 72;
-
-  // ── DIVIDER 2 ────────────────────────────────────────────────
-  ctx.strokeStyle = T.accent + '30'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
-  y += isStory ? 70 : 52;
-
-  // ── 3 SUB-STAT CARDS ─────────────────────────────────────────
-  const colW = (W - pad * 2) / 3;
-  const cardH = isStory ? 220 : 180;
-  const valFs = isStory ? 72 : 58;
-  const lblFs = isStory ? 28 : 24;
-
-  const subStats = [
-    { val: statsData.weekAyat.toLocaleString('id-ID'), label: 'Ayat Minggu Ini', color: T.green },
-    { val: statsData.totalAyat.toLocaleString('id-ID'), label: 'Total Ayat', color: T.text },
-    { val: statsData.activeDays.toString(), label: 'Hari Aktif', color: T.text },
+  // ── 4 STAT CARDS ─────────────────────────────────────────────
+  const stats4 = [
+    { icon: '📖', val: statsData.totalAyat.toLocaleString('id-ID'), label: 'TOTAL AYAT', color: T.accent },
+    { icon: '📅', val: statsData.activeDays.toString(), label: 'HARI AKTIF', color: T.green },
+    { icon: '⚡', val: statsData.weekAyat.toLocaleString('id-ID'), label: 'MINGGU INI', color: T.accent },
+    { icon: '🏆', val: statsData.khatamCount + '×', label: 'KHATAM', color: T.green },
   ];
 
-  subStats.forEach((s, i) => {
-    const cardX = pad + colW * i;
-    const cardXc = cardX + colW / 2;
+  const cardCols = 4;
+  const cardW = (W - pad * 2 - 18 * (cardCols - 1)) / cardCols;
+  const cardH = isStory ? 220 : 160;
+  const cardY = y;
 
-    // Card background
-    ctx.fillStyle = T.card + 'dd';
-    roundRect(ctx, cardX + 8, y, colW - 16, cardH, 20);
+  stats4.forEach((s, i) => {
+    const cx2 = pad + (cardW + 18) * i + cardW / 2;
+    const cy = cardY;
+
+    // Card bg
+    ctx.fillStyle = T.card + (shareTheme === 'light' ? 'ff' : 'dd');
+    roundRect(ctx, pad + (cardW + 18) * i, cy, cardW, cardH, 16);
     ctx.fill();
 
-    // Accent top strip on card
-    ctx.fillStyle = i === 0 ? T.green + '80' : T.accent + '40';
-    roundRect(ctx, cardX + 8, y, colW - 16, 6, 20);
+    // Top accent line
+    ctx.fillStyle = i % 2 === 0 ? T.accent : T.green;
+    roundRect(ctx, pad + (cardW + 18) * i, cy, cardW, 5, 16);
     ctx.fill();
+
+    // Icon
+    ctx.font = `${isStory ? 36 : 28}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(s.icon, cx2, cy + (isStory ? 50 : 38));
 
     // Value
     ctx.fillStyle = s.color;
-    ctx.font = `800 ${valFs}px sans-serif`; ctx.textAlign = 'center';
-    ctx.fillText(s.val, cardXc, y + cardH * 0.54);
+    ctx.font = `800 ${isStory ? 54 : 40}px sans-serif`;
+    ctx.fillText(s.val, cx2, cy + (isStory ? 118 : 88));
 
     // Label
     ctx.fillStyle = T.sub;
-    ctx.font = `400 ${lblFs}px sans-serif`;
-    ctx.fillText(s.label, cardXc, y + cardH * 0.54 + lblFs + 10);
+    ctx.font = `500 ${isStory ? 22 : 17}px monospace`;
+    ctx.fillText(s.label, cx2, cy + (isStory ? 156 : 118));
   });
 
-  y += cardH + (isStory ? 80 : 60);
+  y += cardH + (isStory ? 60 : 44);
 
-  // ── BOTTOM QUOTE ─────────────────────────────────────────────
-  ctx.fillStyle = T.sub; ctx.textAlign = 'center';
-  ctx.font = isStory ? 'italic 34px serif' : 'italic 28px serif';
-  ctx.fillText('"Sesungguhnya sesudah kesulitan itu ada kemudahan"', cx, y);
-  y += isStory ? 46 : 38;
-  ctx.font = isStory ? '500 28px monospace' : '500 24px monospace';
-  ctx.fillText('QS. Al-Insyirah: 6', cx, y);
+  // ── MINI BAR CHART ────────────────────────────────────────────
+  if (isStory) {
+    y += 10;
+    ctx.fillStyle = T.sub;
+    ctx.font = `500 26px monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText('AYAT / MINGGU', pad, y);
+    y += 38;
+
+    const bars = shareChartData || [];
+    if (bars.length > 0) {
+      const barsToShow = bars.slice(-8);
+      const maxB = Math.max(...barsToShow.map(b => b.total), 1);
+      const barAreaW = W - pad * 2;
+      const barW = (barAreaW / barsToShow.length) - 12;
+      const barMaxH = 120;
+
+      barsToShow.forEach((b, i) => {
+        const bx = pad + (barW + 12) * i;
+        const bh = Math.max(4, (b.total / maxB) * barMaxH);
+        const by = y + barMaxH - bh;
+
+        // Bar fill
+        ctx.fillStyle = b.current ? T.accent : T.accent + '44';
+        roundRect(ctx, bx, by, barW, bh, 4);
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = b.current ? T.accent : T.sub;
+        ctx.font = `500 20px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, bx + barW / 2, y + barMaxH + 28);
+      });
+      y += barMaxH + 50;
+    }
+  }
+
+  // ── BOTTOM SECTION ────────────────────────────────────────────
+  // Arabic quote
+  const bottomY = H - (isStory ? 180 : 130);
+  ctx.strokeStyle = T.accent + '30';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath(); ctx.moveTo(pad, bottomY - (isStory ? 40 : 30)); ctx.lineTo(W - pad, bottomY - (isStory ? 40 : 30)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = T.sub;
+  ctx.font = `italic ${isStory ? 32 : 26}px serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('"Sesungguhnya sesudah kesulitan itu ada kemudahan"', cx, bottomY);
+  ctx.font = `500 ${isStory ? 26 : 20}px monospace`;
+  ctx.fillStyle = T.accent + 'aa';
+  ctx.fillText('QS. Al-Insyirah: 6', cx, bottomY + (isStory ? 42 : 32));
 }
 
 function roundRect(ctx, x, y, w, h, r) {
