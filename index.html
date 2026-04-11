@@ -1120,10 +1120,6 @@ function renderAyat(data, tjByAyah={}) {
         <div class="ayat-meta">
           <div class="ayat-num">${ayat.nomorAyat}</div>
           <div class="ayat-loc"><span>Juz ${ayat.noJuz||s.j}</span></div>
-          <div class="btn-tooltip-wrap">
-            <button class="ayat-bookmark${isBm?' saved':''}" onclick="toggleBm('${s.n}:${ayat.nomorAyat}',this)">${isBm?'🔖 Saved':'🏷 Simpan'}</button>
-            <div class="btn-tip">Tandai posisi baca — tersimpan ke akun kamu lintas device</div>
-          </div>
           <div class="btn-tooltip-wrap" style="margin-left:2px">
             <button class="ayat-bookmark" onclick="openShareByKey(${s.n},${ayat.nomorAyat})">📤</button>
             <div class="btn-tip">Bagikan ayat ini sebagai gambar IG Story</div>
@@ -1134,7 +1130,7 @@ function renderAyat(data, tjByAyah={}) {
               <span class="chk-icon">${readAyats.has(ayat.nomorAyat)?'✓':'○'}</span>
               <span>${readAyats.has(ayat.nomorAyat)?'Dibaca':'Tandai'}</span>
             </button>
-            <div class="btn-tip">Tandai ayat ini sudah dibaca — progress tersimpan otomatis</div>
+            <div class="btn-tip">Tandai sudah dibaca — otomatis simpan posisi terakhir baca lintas device</div>
           </div>
         </div>
         <div class="audio-bar hidden">
@@ -1467,20 +1463,15 @@ async function authPullSettings() {
       if (sel) sel.value = d.tafsir_source;
     }
 
-    // Apply bookmarks — max 1 item
-    if (d.bookmarks) {
-      try {
-        const bm = JSON.parse(d.bookmarks);
-        bookmarks = Array.isArray(bm) ? bm.slice(0, 1) : [];
-        // bookmarks hanya di memory, tidak di localStorage
-      } catch {}
-    }
-
-    // Apply last surah / juz + ayat
+    // Apply last surah / ayat ke lastProgress DULU sebelum loadSurah
+    // supaya resume button dan render sudah punya data yang benar
     if (d.last_surah) {
       lastProgress.lastSurah = d.last_surah;
-      if (d.last_ayat) lastProgress.lastAyat = d.last_ayat;
-      // Gunakan _origLoadSurah biar tidak trigger infinite loop lewat wrapper
+      lastProgress.lastAyat  = d.last_ayat || null;
+    }
+
+    // Load surah terakhir + scroll ke ayat terakhir
+    if (d.last_surah) {
       if (d.last_ayat) scrollToAyat = d.last_ayat;
       await _origLoadSurah(d.last_surah);
     }
@@ -1648,10 +1639,10 @@ setArabFont = function(btn, font) { _origSetArabFont(btn, font); authPushSetting
 const _origSaveTafsirSource = saveTafsirSource;
 saveTafsirSource = function(v) { _origSaveTafsirSource(v); authPushSettings(); };
 
-// toggleBm sudah include authPushSettings() dan updateResumeBtn() langsung di dalamnya
+// last_surah/last_ayat diupdate otomatis via toggleAyatRead (ceklist)
 
 const _origLoadSurah = loadSurah;
-loadSurah = async function(num) { await _origLoadSurah(num); authPushSettings(); };
+loadSurah = async function(num) { await _origLoadSurah(num); };
 
 // ── Start ───────────────────────────────────────────────────
 // Bersihkan sisa localStorage progress lama
@@ -2434,6 +2425,12 @@ function toggleAyatRead(surahNum, ayatNum, totalAyat, btn) {
   const wrap = document.getElementById(`ayat-${ayatNum}`);
   if (wrap) wrap.classList.add('read');
   setTimeout(() => btn.classList.remove('rippling'), 400);
+
+  // Otomatis simpan posisi terakhir baca (menggantikan tombol Simpan)
+  lastProgress.lastSurah = surahNum;
+  lastProgress.lastAyat  = ayatNum;
+  updateResumeBtn();
+  authPushSettings();
 
   updateSurahProgressBar(surahNum, totalAyat);
 
