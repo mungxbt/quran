@@ -1478,36 +1478,46 @@ async function authPullSettings() {
       if (sel) sel.value = d.tafsir_source;
     }
 
-    // Apply last surah / ayat ke lastProgress DULU sebelum loadSurah
-    // supaya resume button dan render sudah punya data yang benar
-    if (d.last_surah) {
-      lastProgress.lastSurah = d.last_surah;
-      lastProgress.lastAyat  = d.last_ayat || null;
-    }
-
-    // Load surah terakhir + scroll ke ayat terakhir
-    if (d.last_surah) {
-      if (currentSurah && currentSurah.n === d.last_surah) {
-        // Surah sudah terbuka (dari preload cache) — cukup scroll + muat ceklist
-        // (waktu preload, authUser belum ada jadi checkLoadSurah belum jalan)
-        if (d.last_ayat) {
-          // scrollToAyatEl punya retry loop — aman meski DOM belum selesai render
-          scrollToAyatEl(d.last_ayat);
-        }
-        // Muat ceklist karena waktu preload authUser masih null
-        await checkLoadSurah(d.last_surah);
-      } else {
-        // Device baru / surah belum terbuka — load full
-        // loadSurah akan panggil checkLoadSurah sendiri karena authUser sudah valid
-        if (d.last_ayat) scrollToAyat = d.last_ayat;
-        await _origLoadSurah(d.last_surah);
-      }
-    }
-
     updateResumeBtn();
     document.getElementById('authSyncStatusUser').textContent = '✓ Progress tersinkron';
+
+    // Restore posisi terakhir — selalu dari DB, bukan dari state lokal
+    await restoreLastPosition();
   } catch (e) {
     console.warn('[auth] Pull settings error:', e);
+  }
+}
+
+// ── Restore posisi terakhir baca — selalu dari quran_ayat_log ──
+// Fetch ayat yang paling terakhir di-ceklist (MAX read_at),
+// load surahnya, lalu scroll ke ayat itu.
+async function restoreLastPosition() {
+  if (!authUser) return;
+  try {
+    // Ambil 1 ayat terakhir yang di-ceklist berdasarkan read_at terbaru
+    const r = await supaFetch(
+      `/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&order=read_at.desc&limit=1&select=surah_num,ayat_num`
+    );
+    if (!r.ok) return;
+    const rows = await r.json();
+    if (!rows.length) return;
+
+    const { surah_num, ayat_num } = rows[0];
+
+    // Simpan ke lastProgress supaya resume button juga ikut update
+    lastProgress.lastSurah = surah_num;
+    lastProgress.lastAyat  = ayat_num;
+    localStorage.setItem('q_last_surah', surah_num);
+    localStorage.setItem('q_last_ayat', ayat_num);
+    updateResumeBtn();
+
+    // Load surah (selalu fresh — biar checkLoadSurah juga jalan)
+    await _origLoadSurah(surah_num);
+
+    // Scroll ke ayat — scrollToAyatEl punya retry loop, aman setelah innerHTML selesai
+    scrollToAyatEl(ayat_num);
+  } catch(e) {
+    console.warn('[restore] gagal restore posisi:', e);
   }
 }
 
@@ -1683,31 +1693,15 @@ setArabFont = function(btn, font) { _origSetArabFont(btn, font); authPushSetting
 const _origSaveTafsirSource = saveTafsirSource;
 saveTafsirSource = function(v) { _origSaveTafsirSource(v); authPushSettings(); };
 
-// last_surah/last_ayat diupdate otomatis via toggleAyatRead (ceklist)
-
+// _origLoadSurah = alias langsung ke loadSurah (tidak ada wrapping ekstra)
 const _origLoadSurah = loadSurah;
-loadSurah = async function(num) { await _origLoadSurah(num); };
 
 // ── Start ───────────────────────────────────────────────────
-// Bersihkan sisa localStorage progress lama
 localStorage.removeItem('q_prog');
 localStorage.removeItem('q_bm');
 
-// Pre-load posisi terakhir dari cache localStorage — render instan sebelum Supabase
-// (akan di-override oleh authPullSettings jika data DB berbeda)
-(function preloadLastPosition() {
-  // Hanya preload kalau ada token — cegah race condition sebelum authInit selesai
-  if (!localStorage.getItem('q_auth_token')) return;
-  const s = parseInt(localStorage.getItem('q_last_surah'));
-  const a = parseInt(localStorage.getItem('q_last_ayat'));
-  if (!s) return;
-  lastProgress.lastSurah = s;
-  lastProgress.lastAyat  = a || null;
-  // Langsung load surah + scroll ke ayat — sebelum authInit selesai
-  if (a) scrollToAyat = a;
-  loadSurah(s);
-})();
-
+// Tidak ada preload dari localStorage — restore dilakukan oleh
+// restoreLastPosition() di dalam authPullSettings setelah authUser valid.
 authInit();
 
 document.getElementById('themeBtn').addEventListener('click', ()=>{
