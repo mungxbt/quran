@@ -965,6 +965,7 @@ function clearShareBg() {
 }
 
 function openShareModal() {
+  _shareQuoteCache = null;
   document.getElementById('share-overlay').classList.add('open');
   setTimeout(renderShareCard, 50);
 }
@@ -1004,11 +1005,10 @@ function _drawShareCard() {
 
 /* ── Template 1: Streak Focus ──────────────────────────────────── */
 function _drawStreakTemplate(ctx, W, H, pad, isStory) {
-  const cx = W / 2;
   const now = new Date();
   const dateStr = now.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
 
-  // Top gradient (logo area)
+  // Top gradient
   const topGrad = ctx.createLinearGradient(0, 0, 0, isStory ? 280 : 200);
   topGrad.addColorStop(0, 'rgba(0,0,0,0.6)');
   topGrad.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1030,36 +1030,41 @@ function _drawStreakTemplate(ctx, W, H, pad, isStory) {
   ctx.font = `500 ${Math.round(38*fs)}px sans-serif`;
   ctx.textAlign = 'left';
   ctx.fillText('quran.mungxbt.site', pad, Math.round(90*fs));
-
   ctx.fillStyle = 'rgba(255,255,255,0.45)';
   ctx.font = `400 ${Math.round(32*fs)}px monospace`;
   ctx.textAlign = 'right';
   ctx.fillText(dateStr, W - pad, Math.round(90*fs));
 
-  // ── Big streak number
+  // ── Center block
   const centerY = H * 0.52;
-
-  ctx.fillStyle = 'rgba(255,255,255,0.5)';
-  ctx.font = `700 ${Math.round(36*fs)}px sans-serif`;
-  ctx.textAlign = 'left';
-  ctx.letterSpacing = '0.1em';
-  ctx.fillText('STREAK HARI BERTURUT-TURUT', pad, centerY - Math.round(180*fs));
-  ctx.letterSpacing = '0';
-
-  const streakStr = String(statsData.streak);
   const numFs = Math.round(400*fs);
+  const streakStr = String(statsData.streak);
+
+  // Username — above label
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.font = `400 ${Math.round(40*fs)}px sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText(authUser.name || 'User', pad, centerY - Math.round(270*fs));
+
+  // Label — below username
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.font = `700 ${Math.round(34*fs)}px sans-serif`;
+  ctx.fillText('STREAK HARI BERTURUT-TURUT', pad, centerY - Math.round(210*fs));
+
+  // Big number
   ctx.fillStyle = '#ffffff';
   ctx.font = `900 ${numFs}px sans-serif`;
   ctx.textAlign = 'left';
   ctx.fillText(streakStr, pad - 8, centerY + Math.round(190*fs));
 
-  // Orange accent dot
+  // Orange accent dot — fixed top-right, tidak bergantung lebar angka
+  const dotR = Math.round(22*fs);
   ctx.fillStyle = '#FC4C02';
-  const numW = ctx.measureText(streakStr).width;
   ctx.beginPath();
-  ctx.arc(pad + numW - 20, centerY - Math.round(145*fs), Math.round(20*fs), 0, Math.PI * 2);
+  ctx.arc(W - pad - dotR, centerY - Math.round(155*fs), dotR, 0, Math.PI * 2);
   ctx.fill();
 
+  // Best streak
   ctx.fillStyle = 'rgba(255,255,255,0.4)';
   ctx.font = `400 ${Math.round(34*fs)}px sans-serif`;
   ctx.textAlign = 'left';
@@ -1189,22 +1194,57 @@ function _drawStatsTemplate(ctx, W, H, pad, isStory) {
   ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(pad, div2Y); ctx.lineTo(W - pad, div2Y); ctx.stroke();
 
-  // ── Quote
+  // ── Quote (random dari pool)
+  const q = _getShareQuote();
   const quoteY = div2Y + Math.round(80*fs);
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
   ctx.font = `italic 400 ${Math.round(34*fs)}px Georgia, serif`;
   ctx.textAlign = 'center';
-  _wrapText(ctx, '"Sesungguhnya sesudah kesulitan itu ada kemudahan"', cx, quoteY, W - pad * 2, Math.round(52*fs));
+  _wrapText(ctx, `"${q.text}"`, cx, quoteY, W - pad * 2, Math.round(52*fs));
 
   ctx.fillStyle = '#FC4C02';
   ctx.font = `500 ${Math.round(30*fs)}px sans-serif`;
-  ctx.fillText('QS. Al-Insyirah: 6', cx, quoteY + Math.round(110*fs));
+  ctx.fillText(q.ref, cx, quoteY + Math.round(120*fs));
 
   // ── Branding
   ctx.fillStyle = 'rgba(255,255,255,0.22)';
   ctx.font = `500 ${Math.round(26*fs)}px sans-serif`;
   ctx.textAlign = 'right';
   ctx.fillText('quran.mungxbt.site', W - pad, H - Math.round(70*fs));
+}
+
+const SHARE_QUOTES = [
+  { text: 'Sesungguhnya sesudah kesulitan itu ada kemudahan', ref: 'QS. Al-Insyirah: 6' },
+  { text: 'Allah tidak membebani seseorang melainkan sesuai kesanggupannya', ref: 'QS. Al-Baqarah: 286' },
+  { text: 'Janganlah kamu berputus asa dari rahmat Allah', ref: 'QS. Az-Zumar: 53' },
+  { text: 'Janganlah kamu bersikap lemah, dan janganlah pula kamu bersedih hati', ref: 'QS. Ali Imran: 139' },
+  { text: 'Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram', ref: 'QS. Ar-Ra'd: 28' },
+  { text: 'Sesungguhnya Allah bersama orang-orang yang sabar', ref: 'QS. Al-Baqarah: 153' },
+  { text: 'Dan bacalah Al-Quran dengan perlahan-lahan', ref: 'QS. Al-Muzzammil: 4' },
+  { text: 'Sesungguhnya orang-orang yang selalu membaca Al-Quran mengharapkan perniagaan yang tidak akan merugi', ref: 'QS. Fatir: 29' },
+  { text: 'Sesungguhnya Al-Quran ini memberi petunjuk kepada jalan yang lebih lurus', ref: 'QS. Al-Isra: 9' },
+  { text: 'Jadikanlah sabar dan shalat sebagai penolongmu', ref: 'QS. Al-Baqarah: 45' },
+  { text: 'Orang-orang yang bersungguh-sungguh di jalan Kami, Kami tunjukkan jalan-jalan Kami', ref: 'QS. Al-Ankabut: 69' },
+  { text: 'Allah menghendaki kemudahan bagimu, dan tidak menghendaki kesukaran', ref: 'QS. Al-Baqarah: 185' },
+  { text: 'Hendaklah setiap diri memperhatikan apa yang telah diperbuatnya untuk hari esok', ref: 'QS. Al-Hasyr: 18' },
+  { text: 'Jika Allah menolong kamu, tidak ada yang dapat mengalahkanmu', ref: 'QS. Ali Imran: 160' },
+  { text: 'Sesungguhnya jika kamu bersyukur, niscaya Aku akan menambah nikmat kepadamu', ref: 'QS. Ibrahim: 7' },
+  { text: 'Boleh jadi kamu membenci sesuatu, padahal itu baik bagimu', ref: 'QS. Al-Baqarah: 216' },
+  { text: 'Orang-orang yang bersabar, sesungguhnya Aku akan memberikan balasan kepada mereka dengan pahala yang lebih baik', ref: 'QS. An-Nahl: 96' },
+  { text: 'Tidak ada yang menimpa kami kecuali apa yang telah ditetapkan Allah bagi kami', ref: 'QS. At-Taubah: 51' },
+  { text: 'Barangsiapa mengerjakan kebaikan sebesar zarah pun, niscaya dia akan melihat balasannya', ref: 'QS. Al-Zalzalah: 7' },
+  { text: 'Demi masa. Sungguh manusia berada dalam kerugian, kecuali orang yang beriman dan beramal saleh', ref: 'QS. Al-Ashr: 1-3' },
+  { text: 'Apabila hamba-hamba-Ku bertanya kepadamu tentang Aku, maka sesungguhnya Aku dekat', ref: 'QS. Al-Baqarah: 186' },
+  { text: 'Berdoalah kepada-Ku, niscaya akan Aku perkenankan bagimu', ref: 'QS. Ghafir: 60' },
+  { text: 'Tidak satu pun makhluk bergerak di bumi melainkan Allah-lah yang menanggung rezekinya', ref: 'QS. Hud: 6' },
+];
+
+let _shareQuoteCache = null;
+function _getShareQuote() {
+  if (!_shareQuoteCache) {
+    _shareQuoteCache = SHARE_QUOTES[Math.floor(Math.random() * SHARE_QUOTES.length)];
+  }
+  return _shareQuoteCache;
 }
 
 function _wrapText(ctx, text, x, y, maxWidth, lineH) {
