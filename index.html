@@ -64,7 +64,7 @@ body::before {
 }
 
 nav {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 500;
   background: var(--bg); border-bottom: 1px solid var(--border);
   padding: 0 2rem; height: 56px;
   display: flex; align-items: center; justify-content: space-between;
@@ -155,7 +155,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 #main { min-width: 0; overflow-x: hidden; margin-left: 272px; padding-top: 58px; }
 
 #toolbar {
-  position: fixed; top: 56px; left: 272px; right: 0; z-index: 100;
+  position: fixed; top: 56px; left: 272px; right: 0; z-index: 160;
   background: var(--bg); border-bottom: 1px solid var(--border); padding: 0 1.5rem;
 }
 .toolbar-inner {
@@ -368,19 +368,15 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 #menu-toggle { display: none; position: fixed; top: 65px; left: 8px; z-index: 400; background: var(--card); border: 1px solid var(--border2); border-radius: 5px; padding: 5px 8px; cursor: pointer; color: var(--text); font-size: 14px; }
 
 #sidebar-overlay {
-  display: none; position: fixed; top: 0; bottom: 0; right: 0; z-index: 299;
-  background: rgba(0,0,0,0.3);
-  pointer-events: none;
-  left: 0;
+  display: none; position: fixed; top: 56px; left: 0; bottom: 0; right: 0; z-index: 149;
+  background: rgba(0,0,0,0.4);
 }
 #sidebar-overlay.active {
   display: block;
-  pointer-events: auto;
-  left: min(85vw, 300px);
 }
 
 @media (max-width: 768px) {
-  #sidebar { position: fixed; top: 56px; left: 0; bottom: 0; transform: translateX(-100%); transition: transform 0.3s; z-index: 350; width: 85vw; max-width: 300px; overflow-y: auto; }
+  #sidebar { position: fixed; top: 56px; left: 0; bottom: 0; transform: translateX(-100%); transition: transform 0.3s; z-index: 400; width: 85vw; max-width: 300px; overflow-y: auto; }
   #sidebar.open { transform: translateX(0); }
   #main { margin-left: 0; padding-top: 50px; }
   #toolbar { left: 0; padding: 0 0.5rem; }
