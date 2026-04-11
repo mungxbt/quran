@@ -1191,7 +1191,7 @@ function renderAyat(data, tjByAyah={}) {
     scrollToAyat = null;
     scrollToAyatEl(_targetAyat);
   } else {
-    window.scrollTo({top:0,behavior:'smooth'});
+    window.scrollTo({top:0,behavior:'instant'});
   }
 }
 
@@ -1512,11 +1512,12 @@ async function restoreLastPosition() {
     if (ayat_num) localStorage.setItem('q_last_ayat', ayat_num);
     updateResumeBtn();
 
-    // Load surah — checkLoadSurah otomatis dipanggil di dalamnya
-    await _origLoadSurah(surah_num);
+    // Set scrollToAyat SEBELUM load — renderAyat akan baca ini
+    // dan tidak akan scroll ke atas (else branch tidak jalan)
+    if (ayat_num) scrollToAyat = ayat_num;
 
-    // Scroll ke ayat terakhir — retry loop sampai elemen ada di DOM
-    if (ayat_num) scrollToAyatEl(ayat_num);
+    // Load surah — renderAyat di dalamnya akan scroll ke scrollToAyat
+    await _origLoadSurah(surah_num);
   } catch(e) {
     console.warn('[restore] gagal restore posisi:', e);
   }
