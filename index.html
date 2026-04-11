@@ -1025,8 +1025,9 @@ async function loadSurah(num) {
     }
     document.getElementById('loading').style.display = 'none';
     renderAyat(mainData.data, tjByAyah);
-    // Load ayat yang sudah pernah dibaca untuk surah ini
-    checkLoadSurah(num);
+    // checkLoadSurah hanya dipanggil kalau authUser sudah valid
+    // (kalau belum login, dipanggil lagi dari authPullSettings setelah token ready)
+    if (authUser) checkLoadSurah(num);
   } catch(e) {
     document.getElementById('loading').innerHTML = '<p style="font-family:\'DM Mono\',monospace;font-size:0.65rem;color:var(--text3)">Gagal memuat. Cek koneksi.</p>';
   }
@@ -1478,7 +1479,8 @@ async function authPullSettings() {
     // Load surah terakhir + scroll ke ayat terakhir
     if (d.last_surah) {
       if (currentSurah && currentSurah.n === d.last_surah) {
-        // Surah sudah terbuka (dari preload cache) — cukup scroll + isi ceklist
+        // Surah sudah terbuka (dari preload cache) — cukup scroll + muat ceklist
+        // (waktu preload, authUser belum ada jadi checkLoadSurah belum jalan)
         if (d.last_ayat) {
           const target = document.getElementById('ayat-' + d.last_ayat);
           if (target) {
@@ -1491,13 +1493,14 @@ async function authPullSettings() {
             scrollToAyat = d.last_ayat;
           }
         }
+        // Muat ceklist karena waktu preload authUser masih null
+        await checkLoadSurah(d.last_surah);
       } else {
-        // Surah berbeda atau belum terbuka — load full
+        // Device baru / surah belum terbuka — load full
+        // loadSurah akan panggil checkLoadSurah sendiri karena authUser sudah valid
         if (d.last_ayat) scrollToAyat = d.last_ayat;
         await _origLoadSurah(d.last_surah);
       }
-      // Selalu reload ceklist — authUser sudah pasti valid di sini
-      await checkLoadSurah(d.last_surah);
     }
 
     updateResumeBtn();
