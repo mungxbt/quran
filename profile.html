@@ -313,7 +313,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 }
 .share-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.9rem; font-weight: 700; }
 .share-close { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 1rem; padding: 4px; }
-#share-canvas-wrap { border-radius: 8px; overflow: hidden; margin-bottom: 1rem; }
+#share-canvas-wrap { border-radius: 8px; overflow: hidden; margin-bottom: 1rem; min-height: 160px; background: var(--bg3); }
 #share-canvas { width: 100%; display: block; border-radius: 6px; }
 .share-opt-group { margin-bottom: 10px; }
 .share-opt-label { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
@@ -489,6 +489,11 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       <button class="share-close" onclick="closeShareModal()">✕</button>
     </div>
 
+    <!-- Canvas preview — di atas controls -->
+    <div id="share-canvas-wrap">
+      <canvas id="share-canvas"></canvas>
+    </div>
+
     <!-- Background photo upload -->
     <div class="share-opt-group">
       <div class="share-opt-label">Background Foto</div>
@@ -516,10 +521,6 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
         <button class="share-opt-btn active" onclick="setShareFormat(this,'story')">9:16 Story</button>
         <button class="share-opt-btn" onclick="setShareFormat(this,'square')">1:1 Feed</button>
       </div>
-    </div>
-
-    <div id="share-canvas-wrap">
-      <canvas id="share-canvas"></canvas>
     </div>
 
     <button class="share-dl-btn" onclick="downloadShareCard()">⬇ Download PNG</button>
@@ -967,14 +968,17 @@ function clearShareBg() {
 function openShareModal() {
   _shareQuoteCache = null;
   document.getElementById('share-overlay').classList.add('open');
-  setTimeout(renderShareCard, 50);
+  setTimeout(renderShareCard, 100);
+  setTimeout(renderShareCard, 400);
 }
 function closeShareModal() { document.getElementById('share-overlay').classList.remove('open'); }
 function shareOverlayClick(e) { if (e.target === document.getElementById('share-overlay')) closeShareModal(); }
 
 function renderShareCard() {
-  if (!statsData || !authUser) return;
-  document.fonts.ready.then(() => _drawShareCard());
+  if (!statsData || !authUser) { console.warn('renderShareCard: data not ready', {statsData, authUser}); return; }
+  document.fonts.ready.then(() => {
+    try { _drawShareCard(); } catch(e) { console.error('_drawShareCard error:', e); }
+  });
 }
 
 const SHARE_QUOTES = [
