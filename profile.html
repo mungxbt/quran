@@ -211,8 +211,9 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .heatmap-cell {
   width: 100%; aspect-ratio: 1; border-radius: 2px;
   background: var(--bg3); transition: transform 0.1s;
-  cursor: default;
+  cursor: default; max-width: 18px; max-height: 18px;
 }
+.heatmap-cols { max-width: calc(26 * 22px); }
 .heatmap-cell:hover { transform: scale(1.4); z-index: 10; }
 .heatmap-cell[data-level="1"] { background: rgba(29,158,117,0.25); }
 .heatmap-cell[data-level="2"] { background: rgba(29,158,117,0.5); }
@@ -440,7 +441,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
         <div class="heatmap-months" id="heatmapMonths"></div>
         <div class="heatmap-body">
           <div class="heatmap-days">
-            <span></span><span>Sen</span><span></span><span>Rab</span><span></span><span>Jum</span><span></span>
+            <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
           </div>
           <div class="heatmap-cols" id="heatmapCols"></div>
         </div>
@@ -1312,11 +1313,15 @@ document.addEventListener('mouseover', e => {
   _ht.style.opacity = 1;
 });
 document.addEventListener('mousemove', e => {
-  _ht.style.left = (e.clientX + 10) + 'px';
-  _ht.style.top = (e.clientY - 28) + 'px';
+  const x = e.clientX + 12, y = e.clientY - 32;
+  _ht.style.left = Math.min(x, window.innerWidth - _ht.offsetWidth - 8) + 'px';
+  _ht.style.top = Math.max(y, 8) + 'px';
 });
+document.addEventListener('mouseleave', () => { _ht.style.opacity = 0; });
 document.addEventListener('mouseout', e => {
-  if (!e.target.closest('[data-tip]')) _ht.style.opacity = 0;
+  if (e.relatedTarget && !e.relatedTarget.closest('[data-tip]') && e.target.closest('[data-tip]')) {
+    _ht.style.opacity = 0;
+  }
 });
 
 // ── Start ─────────────────────────────────────────────────────
