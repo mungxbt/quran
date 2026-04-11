@@ -34,6 +34,7 @@ body {
   background: var(--bg); color: var(--text);
   min-height: 100vh; transition: background 0.3s, color 0.3s;
   overflow-x: hidden;
+  padding-top: 56px;
 }
 body::before {
   content: ''; position: fixed; inset: 0;
@@ -44,11 +45,12 @@ body::before {
 
 /* ── Nav ─────────────────────────────────────────────────── */
 nav {
-  position: sticky; top: 0; z-index: 200;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
   background: var(--bg); border-bottom: 1px solid var(--border);
   padding: 0 2rem; height: 56px;
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: flex-end;
   backdrop-filter: blur(12px);
+  gap: 12px;
 }
 .nav-logo {
   font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem;
@@ -100,9 +102,9 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
 /* ── Profile header ──────────────────────────────────────── */
 #profile-header {
-  display: none; align-items: center; gap: 20px;
-  padding: 1.5rem; background: var(--card); border: 1px solid var(--border);
-  border-radius: 12px; margin-bottom: 1.5rem;
+  display: none; align-items: center; gap: 16px;
+  padding: 1.25rem; background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; margin-bottom: 1.5rem; flex-wrap: wrap;
 }
 #profile-header.show { display: flex; }
 .prof-avatar {
@@ -140,7 +142,19 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
   margin-bottom: 1.5rem;
 }
-@media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .page { padding: 1.5rem 1rem 5rem; }
+  nav { padding: 0 1rem; }
+  .prof-share-btn { width: 100%; text-align: center; }
+  .prof-info { min-width: 0; }
+  .prof-name { font-size: 0.95rem; word-break: break-word; }
+  .prof-email { font-size: 0.58rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+  .streak-num { font-size: 1.5rem; }
+  .stat-val { font-size: 1.4rem; }
+  .ach-grid { grid-template-columns: repeat(2, 1fr); }
+  .bar-chart { height: 60px; }
+}
 
 .stat-card {
   background: var(--card); border: 1px solid var(--border);
@@ -347,14 +361,8 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 <body>
 
 <nav>
-  <a href="index.html" class="nav-logo">
-    <span>mungxbt</span><span class="accent">.</span><span>site</span>
-    <span class="qtag">Quran</span>
-  </a>
-  <div class="nav-right">
-    <a href="index.html" class="nav-back">← Baca Quran</a>
-    <button class="theme-btn" id="themeBtn"></button>
-  </div>
+  <a href="index.html" class="nav-back">← Baca Quran</a>
+  <button class="theme-btn" id="themeBtn"></button>
 </nav>
 
 <div class="page">
