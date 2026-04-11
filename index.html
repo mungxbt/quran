@@ -1087,7 +1087,7 @@ function applyTajwid(text) { return text; }
 function _scrollToAyatWhenReady(ayatNum) {
   return new Promise(resolve => {
     let attempts = 0;
-    const maxAttempts = 600; // ~10 detik di 60fps — cukup untuk font cold load di HP
+    const maxAttempts = 600; // ~10 detik di 60fps
 
     function tryScroll() {
       attempts++;
@@ -1096,8 +1096,19 @@ function _scrollToAyatWhenReady(ayatNum) {
         const rect = target.getBoundingClientRect();
         const top  = rect.top + window.scrollY - 100;
         if (rect.height > 0 && (top > 0 || ayatNum === 1)) {
-          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-          resolve();
+          window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+          // Double-check: tunggu 2 frame lagi lalu scroll ulang untuk posisi final
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              const rect2  = target.getBoundingClientRect();
+              const top2   = rect2.top + window.scrollY - 100;
+              if (Math.abs(top2 - top) > 50) {
+                // Posisi bergeser setelah paint, scroll ulang ke posisi final
+                window.scrollTo({ top: Math.max(0, top2), behavior: 'instant' });
+              }
+              resolve();
+            });
+          });
           return;
         }
       }
@@ -1500,6 +1511,12 @@ async function authPullSettings() {
       saveTafsirSource(d.tafsir_source);
       const sel = document.getElementById('tafsir-source');
       if (sel) sel.value = d.tafsir_source;
+    }
+
+    // Set lastProgress dari DB sebelum updateResumeBtn — supaya resume button muncul
+    if (d.last_surah) {
+      lastProgress.lastSurah = d.last_surah;
+      lastProgress.lastAyat  = d.last_ayat || null;
     }
 
     updateResumeBtn();
