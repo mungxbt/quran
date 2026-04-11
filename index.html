@@ -225,20 +225,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
 .ayat-wrap { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); transition: background 0.5s ease, border-left 0.5s ease; border-left: 2px solid transparent; padding-left: 0; margin-left: 0; border-radius: 0; }
 .ayat-wrap:last-child { border-bottom: none; }
-.ayat-wrap.read { background: linear-gradient(135deg,rgba(29,158,117,0.13) 0%,rgba(29,158,117,0.04) 60%,transparent 100%); border-left-color: #1D9E75; padding-left: 12px; margin-left: -14px; border-radius: 0 6px 6px 0; }
-.dark .ayat-wrap.read { background: linear-gradient(135deg,rgba(29,158,117,0.18) 0%,rgba(29,158,117,0.06) 60%,transparent 100%); }
-
-/* ── Surah reset button ───────────────────────────────────── */
-.surah-reset-btn {
-  display: none; align-items: center; gap: 4px;
-  font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--text3);
-  background: none; border: 1px solid var(--border2);
-  padding: 3px 9px; border-radius: 3px; cursor: pointer;
-  transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
-}
-.surah-reset-btn:hover { border-color: var(--amber-border); color: var(--amber); }
-.surah-reset-btn.visible { display: inline-flex; }
+.ayat-wrap.read { background: linear-gradient(135deg,rgba(29,158,117,0.05) 0%,transparent 70%); border-left-color: rgba(29,158,117,0.35); padding-left: 12px; margin-left: -14px; border-radius: 0 6px 6px 0; }
 
 /* ── Check button ─────────────────────────────────────────── */
 .ayat-check-btn {
@@ -1077,7 +1064,6 @@ function renderAyat(data, tjByAyah={}) {
       <div class="surah-prog-wrap" id="surah-prog-${s.n}">
         <div class="surah-prog-track"><div class="surah-prog-fill" id="surah-prog-fill-${s.n}"></div></div>
         <span class="surah-prog-label" id="surah-prog-label-${s.n}">0%</span>
-        <button class="surah-reset-btn" id="surah-reset-${s.n}" onclick="resetSurahLocal(${s.n})" title="Reset tampilan — data tetap tersimpan">↺ Baca Ulang</button>
       </div>
     </div>`;
   if (![1,9].includes(s.n)) html += `<div class="bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>`;
@@ -1133,7 +1119,7 @@ function renderAyat(data, tjByAyah={}) {
   setupHover();
 
   // Stats tracking — catat surah & jumlah ayat yang dibuka
-  statsOnSurahLoad(s.n, ayats.length);
+  statsOnSurahLoad(s.n);
 
   // Track ayat terakhir yang sedang dibaca (untuk save progress)
   setupAyatTracker();
@@ -2143,10 +2129,6 @@ function panduanGoTo(surahNum, ayatNum) {
      ═══════════════════════════════════════════════════════════ -->
 <script>
 // ── State ────────────────────────────────────────────────────
-let _sessionStart   = Date.now();
-let _sessionAyat    = 0;
-let _sessionSurahs  = new Set();
-let _flushTimer     = null;
 let _unlockedCache  = null; // set of achievement IDs already earned
 
 // ── Achievement definitions ───────────────────────────────────
@@ -2164,48 +2146,14 @@ const ACHIEVEMENTS = [
 ];
 
 // ── Dipanggil setelah renderAyat() selesai ───────────────────
-function statsOnSurahLoad(surahNum, ayatCount) {
+// TIDAK menambah ayat ke daily log — hanya cek Al-Kahf di Jumat
+function statsOnSurahLoad(surahNum) {
   if (!authUser) return;
-  _sessionSurahs.add(surahNum);
-  _sessionAyat += ayatCount;
-  // Cek Al-Kahf di Jumat
   if (surahNum === 18 && new Date().getDay() === 5) {
     statsUnlockIfNew({ id:'kahf_jumat', icon:'🌙', title:'Penjaga Jumat', desc:'Baca Al-Kahf di hari Jumat' });
   }
-  // Debounce flush 8 detik
-  clearTimeout(_flushTimer);
-  _flushTimer = setTimeout(statsFlushSession, 8000);
 }
-
-// ── Flush session ke Supabase via RPC ────────────────────────
-async function statsFlushSession() {
-  if (!authUser || _sessionAyat === 0) return;
-  const seconds = Math.round((Date.now() - _sessionStart) / 1000);
-  const today   = new Date().toISOString().split('T')[0];
-  const surahArr = [..._sessionSurahs];
-
-  try {
-    // Pakai RPC upsert_daily_log (atomic increment di DB)
-    await supaFetch('/rest/v1/rpc/upsert_daily_log', {
-      method: 'POST',
-      body: JSON.stringify({
-        p_user_id: authUser.id,
-        p_date:    today,
-        p_ayat:    _sessionAyat,
-        p_seconds: seconds,
-        p_surahs:  surahArr
-      })
-    });
-  } catch(e) { console.warn('[stats] flush error:', e); }
-
-  // Reset session counters
-  _sessionStart  = Date.now();
-  _sessionAyat   = 0;
-  _sessionSurahs = new Set();
-
-  // Cek achievements setelah flush
-  statsCheckAchievements();
-}
+// Penambahan ayat ke daily log HANYA dari checkFlushAll() (ceklist per ayat)
 
 // ── Update surah progress ─────────────────────────────────────
 async function statsUpdateSurahProgress(surahNum, lastAyat, totalAyat) {
@@ -2255,15 +2203,17 @@ async function statsFetchSummaryForAchieve() {
     );
     const logs = await r.json();
 
-    // Streak
+    // Streak — kalau hari ini belum baca, cek dari kemarin (streak belum tentu putus)
     let streak = 0;
     const logDates = new Set(logs.map(l => l.log_date));
-    const today = new Date();
+    const todayStr = new Date().toISOString().split('T')[0];
+    const streakPtr = new Date();
+    if (!logDates.has(todayStr)) streakPtr.setDate(streakPtr.getDate() - 1);
     while (true) {
-      const d = today.toISOString().split('T')[0];
+      const d = streakPtr.toISOString().split('T')[0];
       if (!logDates.has(d)) break;
       streak++;
-      today.setDate(today.getDate() - 1);
+      streakPtr.setDate(streakPtr.getDate() - 1);
     }
 
     const totalAyat = logs.reduce((a, b) => a + (b.ayat_count || 0), 0);
@@ -2354,12 +2304,7 @@ function showAchievementToast(ach) {
   }, 5000);
 }
 
-// ── Flush saat user pergi / tab tersembunyi ───────────────────
-window.addEventListener('beforeunload', () => statsFlushSession());
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) statsFlushSession();
-  else _sessionStart = Date.now();
-});
+// ── Flush ayat ceklist saat tab ditutup (ada di CHECK SYSTEM bawah) ──────────
 
 // ═══════════════════════════════════════════════════════════
 // AYAT CHECK SYSTEM — hybrid local + Supabase
@@ -2373,6 +2318,9 @@ let checkConfirmed = {};  // { surahNum: Set }
 let _checkFlushTimer = null;
 const CHECK_FLUSH_INTERVAL = 30000; // 30 detik
 const CHECK_FLUSH_BATCH    = 5;     // atau kalau sudah 5 ayat baru
+
+// Waktu sesi ceklist — untuk read_seconds di daily log
+let _checkSessionStart = Date.now();
 
 // Debounce per ayat (anti-spam double klik)
 const _checkDebounce = {};
@@ -2442,9 +2390,11 @@ function toggleAyatRead(surahNum, ayatNum, totalAyat, btn) {
 function updateSurahProgressBar(surahNum, totalAyat) {
   const pending   = checkPending[surahNum]   || new Set();
   const confirmed = checkConfirmed[surahNum] || new Set();
+  // Union keduanya
   const allRead = new Set([...pending, ...confirmed]);
   const total = totalAyat || allRead.size || 1;
 
+  // Hitung dari DOM kalau totalAyat tidak dipass
   const ayatEls = document.querySelectorAll(`#ayat-container .ayat-wrap[id^="ayat-"]`);
   const domTotal = ayatEls.length || total;
 
@@ -2452,52 +2402,17 @@ function updateSurahProgressBar(surahNum, totalAyat) {
   const fill  = document.getElementById(`surah-prog-fill-${surahNum}`);
   const label = document.getElementById(`surah-prog-label-${surahNum}`);
   const wrap  = document.getElementById(`surah-prog-${surahNum}`);
-  const resetBtn = document.getElementById(`surah-reset-${surahNum}`);
   if (!fill || !label) return;
   fill.style.width  = pct + '%';
-
+  label.textContent = pct + '%';
   if (pct >= 100 && wrap) {
     wrap.classList.add('done');
     label.textContent = '✓ Selesai';
-    if (resetBtn) resetBtn.classList.add('visible');
     checkShowSurahComplete(surahNum);
-  } else {
-    label.textContent = pct + '%';
-    if (resetBtn) resetBtn.classList.remove('visible');
   }
 }
 
-// ── Reset tampilan surah — local only, Supabase tidak disentuh ──
-function resetSurahLocal(surahNum) {
-  // Hapus dari local state
-  delete checkPending[surahNum];
-  delete checkConfirmed[surahNum];
-
-  // Reset semua check button UI di DOM
-  document.querySelectorAll(`#ayat-container .ayat-check-btn`).forEach(btn => {
-    btn.classList.remove('checked', 'rippling');
-    btn.querySelector('.chk-icon').textContent = '○';
-    btn.querySelector('span:last-child').textContent = 'Tandai';
-  });
-
-  // Hapus class .read dari semua ayat
-  document.querySelectorAll(`#ayat-container .ayat-wrap.read`).forEach(wrap => {
-    wrap.classList.remove('read');
-  });
-
-  // Reset progress bar
-  const fill     = document.getElementById(`surah-prog-fill-${surahNum}`);
-  const label    = document.getElementById(`surah-prog-label-${surahNum}`);
-  const wrap     = document.getElementById(`surah-prog-${surahNum}`);
-  const resetBtn = document.getElementById(`surah-reset-${surahNum}`);
-  if (fill)  fill.style.width = '0%';
-  if (label) label.textContent = '0%';
-  if (wrap)  wrap.classList.remove('done');
-  if (resetBtn) resetBtn.classList.remove('visible');
-
-  // Reset guard supaya toast "selesai" bisa muncul lagi nanti
-  _lastCompletedSurah = null;
-}
+// ── Toast saat surah selesai ─────────────────────────────────
 let _lastCompletedSurah = null;
 function checkShowSurahComplete(surahNum) {
   if (_lastCompletedSurah === surahNum) return;
@@ -2540,17 +2455,19 @@ async function checkFlushAll() {
       for (const an of ayatSet) conf.add(an);
     }
     checkPending = {};
-    // Update daily log juga
+    // Update daily log — hanya dari ceklist, seconds dari sesi aktif
     const today = new Date().toISOString().split('T')[0];
     const totalFlushed = entries.length;
     const surahsInBatch = [...new Set(entries.map(e => e.surah_num))];
+    const readSeconds = Math.round((Date.now() - _checkSessionStart) / 1000);
+    _checkSessionStart = Date.now(); // reset setelah flush
     await supaFetch('/rest/v1/rpc/upsert_daily_log', {
       method: 'POST',
       body: JSON.stringify({
         p_user_id: authUser.id,
         p_date:    today,
         p_ayat:    totalFlushed,
-        p_seconds: 0,
+        p_seconds: readSeconds,
         p_surahs:  surahsInBatch
       })
     });
@@ -2596,7 +2513,10 @@ async function checkCheckKhatam(justCompletedSurah) {
 
 // ── Flush saat tab ditutup ────────────────────────────────────
 window.addEventListener('beforeunload', () => checkFlushAll());
-document.addEventListener('visibilitychange', () => { if (document.hidden) checkFlushAll(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) checkFlushAll();
+  else _checkSessionStart = Date.now(); // reset timer saat kembali ke tab
+});
 </script>
 
 <style>
