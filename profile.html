@@ -1095,11 +1095,14 @@ function _drawStreakTemplate(ctx, W, H, pad, isStory) {
   ctx.textAlign = 'left';
   ctx.fillText(streakStr, pad - 8, centerY + Math.round(190*fs));
 
-  // Orange accent dot — fixed top-right, tidak bergantung lebar angka
+  // Orange accent dot — di atas kanan angka streak, ngikutin lebar teks
   const dotR = Math.round(22*fs);
+  const numWidth = ctx.measureText(streakStr).width;
+  const dotX = (pad - 8) + numWidth + dotR + Math.round(12*fs);
+  const dotY = centerY + Math.round(190*fs) - numFs + dotR;
   ctx.fillStyle = '#FC4C02';
   ctx.beginPath();
-  ctx.arc(W - pad - dotR, centerY - Math.round(155*fs), dotR, 0, Math.PI * 2);
+  ctx.arc(dotX, dotY, dotR, 0, Math.PI * 2);
   ctx.fill();
 
   // Best streak
