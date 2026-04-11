@@ -1012,6 +1012,8 @@ function _getShareQuote() {
   if (!_shareQuoteCache) {
     _shareQuoteCache = SHARE_QUOTES[Math.floor(Math.random() * SHARE_QUOTES.length)];
   }
+  return _shareQuoteCache;
+}
 
 function _drawShareCard() {
   if (!statsData || !authUser) return;
@@ -1247,9 +1249,6 @@ function _drawStatsTemplate(ctx, W, H, pad, isStory) {
   ctx.font = `500 ${Math.round(26*fs)}px sans-serif`;
   ctx.textAlign = 'right';
   ctx.fillText('quran.mungxbt.site', W - pad, H - Math.round(70*fs));
-}
-
-  return _shareQuoteCache;
 }
 
 function _wrapText(ctx, text, x, y, maxWidth, lineH) {
