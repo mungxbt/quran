@@ -1083,6 +1083,20 @@ function parseTajweedHtml(raw) {
 // Fallback: plain text when tajweed data not available
 function applyTajwid(text) { return text; }
 
+// ── Scroll ke ayat tertentu — retry sampai elemen ada di DOM ──
+function scrollToAyatEl(ayatNum, retries = 15) {
+  const target = document.getElementById('ayat-' + ayatNum);
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Koreksi offset navbar (sticky header ~100px)
+    setTimeout(() => window.scrollBy({ top: -100, behavior: 'smooth' }), 50);
+    return;
+  }
+  if (retries > 0) {
+    setTimeout(() => scrollToAyatEl(ayatNum, retries - 1), 100);
+  }
+}
+
 function renderAyat(data, tjByAyah={}) {
   const s = currentSurah;
   const ayats = data.ayat || [];
@@ -1175,16 +1189,7 @@ function renderAyat(data, tjByAyah={}) {
   if (scrollToAyat) {
     const _targetAyat = scrollToAyat;
     scrollToAyat = null;
-    // Pakai requestAnimationFrame + timeout berlapis supaya DOM & layout benar-benar siap
-    // (penting di mobile / surah panjang yang butuh layout lebih lama)
-    const _doScroll = () => {
-      const target = document.getElementById('ayat-' + _targetAyat);
-      if (target) {
-        const offset = target.getBoundingClientRect().top + window.scrollY - 100;
-        window.scrollTo({ top: offset, behavior: 'smooth' });
-      }
-    };
-    requestAnimationFrame(() => setTimeout(_doScroll, 200));
+    scrollToAyatEl(_targetAyat);
   } else {
     window.scrollTo({top:0,behavior:'smooth'});
   }
@@ -1486,16 +1491,8 @@ async function authPullSettings() {
         // Surah sudah terbuka (dari preload cache) — cukup scroll + muat ceklist
         // (waktu preload, authUser belum ada jadi checkLoadSurah belum jalan)
         if (d.last_ayat) {
-          const target = document.getElementById('ayat-' + d.last_ayat);
-          if (target) {
-            requestAnimationFrame(() => setTimeout(() => {
-              const offset = target.getBoundingClientRect().top + window.scrollY - 100;
-              window.scrollTo({ top: offset, behavior: 'smooth' });
-            }, 200));
-          } else {
-            // DOM belum selesai render — biarkan renderAyat() yang handle scroll
-            scrollToAyat = d.last_ayat;
-          }
+          // scrollToAyatEl punya retry loop — aman meski DOM belum selesai render
+          scrollToAyatEl(d.last_ayat);
         }
         // Muat ceklist karena waktu preload authUser masih null
         await checkLoadSurah(d.last_surah);
@@ -1532,27 +1529,18 @@ function updateResumeBtn() {
 }
 
 function resumeReading() {
-  // Simpan ke var lokal dulu — loadSurah bisa overwrite lastProgress
   const s = lastProgress.lastSurah;
   const a = lastProgress.lastAyat;
   if (!s) return;
-  if (a) {
-    // Surah sama sudah terbuka — scroll langsung
-    if (currentSurah && currentSurah.n === s) {
-      const target = document.getElementById('ayat-' + a);
-      if (target) {
-        const offset = target.getBoundingClientRect().top + window.scrollY - 100;
-        window.scrollTo({ top: offset, behavior: 'smooth' });
-        if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
-        return;
-      }
-    }
-    // Surah berbeda — set scrollToAyat sekarang, loadSurah akan pakai ini saat render
-    scrollToAyat = a;
-  }
-  // Pakai loadSurah biasa (bukan _orig) supaya sidebar & breadcrumb ikut update
-  loadSurah(s);
   if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+  if (currentSurah && currentSurah.n === s) {
+    // Surah sudah terbuka — langsung scroll pakai helper
+    if (a) scrollToAyatEl(a);
+  } else {
+    // Surah berbeda — load dulu, scroll via scrollToAyat
+    if (a) scrollToAyat = a;
+    loadSurah(s);
+  }
 }
 
 // ── UI helpers ──────────────────────────────────────────────
