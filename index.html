@@ -368,7 +368,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 #menu-toggle { display: none; position: fixed; top: 65px; left: 8px; z-index: 400; background: var(--card); border: 1px solid var(--border2); border-radius: 5px; padding: 5px 8px; cursor: pointer; color: var(--text); font-size: 14px; }
 
 #sidebar-overlay {
-  display: none; position: fixed; top: 56px; left: 0; bottom: 0; right: 0; z-index: 149;
+  display: none; position: fixed; top: 56px; left: min(85vw, 300px); bottom: 0; right: 0; z-index: 149;
   background: rgba(0,0,0,0.4);
 }
 #sidebar-overlay.active {
