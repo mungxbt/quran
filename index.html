@@ -216,6 +216,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .empty-arab { font-family: 'Amiri Quran', serif; font-size: 40px; color: var(--amber); margin-bottom: 1rem; opacity: 0.7; }
 .empty-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); margin-bottom: 0.5rem; }
 .empty-sub { font-size: 0.85rem; color: var(--text2); }
+@media (max-width: 768px) { .empty-sub-desktop { display: none; } }
 .empty-open-sidebar {
   display: none;
   margin-top: 1.5rem;
@@ -822,6 +823,79 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .panduan-ref-link:hover {
   border-color: var(--amber-border); background: var(--amber-glow); color: var(--amber) !important;
 }
+
+/* ── HELP BUTTON ──────────────────────────────── */
+.help-btn {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--text2); font-family: 'DM Mono', monospace;
+  font-size: 0.75rem; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; flex-shrink: 0;
+}
+.help-btn:hover { border-color: var(--amber-border); color: var(--amber); background: var(--amber-glow); }
+
+/* ── HELP MODAL ───────────────────────────────── */
+#help-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.55); z-index: 900;
+  backdrop-filter: blur(4px); align-items: center; justify-content: center;
+}
+#help-overlay.open { display: flex; }
+#help-modal {
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: 16px; width: min(480px, 94vw); max-height: 88vh;
+  overflow-y: auto; padding: 24px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.2);
+}
+.help-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
+}
+.help-title {
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1rem;
+  font-weight: 800; color: var(--text); letter-spacing: -0.02em;
+}
+.help-close {
+  background: none; border: none; color: var(--text3);
+  font-size: 1.1rem; cursor: pointer; padding: 2px 6px;
+  border-radius: 4px; transition: color 0.15s;
+}
+.help-close:hover { color: var(--text); }
+.help-section { margin-bottom: 20px; }
+.help-section:last-child { margin-bottom: 0; }
+.help-section-title {
+  font-family: 'DM Mono', monospace; font-size: 0.6rem;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--amber); margin-bottom: 10px;
+  padding-bottom: 6px; border-bottom: 1px solid var(--amber-border);
+}
+.help-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-bottom: 10px;
+}
+.help-item:last-child { margin-bottom: 0; }
+.help-icon {
+  font-size: 16px; flex-shrink: 0; margin-top: 1px;
+  width: 28px; height: 28px; background: var(--amber-glow);
+  border: 1px solid var(--amber-border); border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+}
+.help-item-body {}
+.help-item-label {
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.78rem;
+  font-weight: 700; color: var(--text); margin-bottom: 2px;
+}
+.help-item-desc {
+  font-family: 'DM Sans', sans-serif; font-size: 0.72rem;
+  color: var(--text2); line-height: 1.55;
+}
+.help-tip {
+  background: var(--amber-glow); border: 1px solid var(--amber-border);
+  border-radius: 8px; padding: 10px 14px; margin-top: 16px;
+  font-family: 'DM Sans', sans-serif; font-size: 0.72rem;
+  color: var(--text2); line-height: 1.6;
+}
+.help-tip strong { color: var(--amber); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -836,6 +910,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       <span class="auth-dot"></span><span id="authBtnLabel">Login</span>
     </button>
     <button class="theme-btn" id="themeBtn"></button>
+    <button class="help-btn" onclick="openHelp()" title="Panduan penggunaan">?</button>
   </div>
 </nav>
 
@@ -888,8 +963,8 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
         <div class="empty-eyebrow">Bismillah</div>
         <div class="empty-arab">بِسْمِ اللّٰهِ</div>
         <div class="empty-title">Mulai Membaca</div>
-        <p class="empty-sub">Pilih surah dari sidebar untuk memulai</p>
-        <button class="empty-open-sidebar" onclick="toggleSidebar()">☰ Pilih Surah</button>
+        <p class="empty-sub empty-sub-desktop">Pilih surah dari sidebar untuk memulai</p>
+        <button class="empty-open-sidebar" onclick="toggleSidebar()">☰ Buka Daftar Surah</button>
       </div>
       <div id="ayat-container"></div>
       <div id="loading"><div class="loader"></div><span>Memuat ayat...</span></div>
@@ -3269,5 +3344,93 @@ document.addEventListener('visibilitychange', () => {
     <button class="share-dl-btn" onclick="downloadShare()">⬇ Download Gambar</button>
   </div>
 </div>
+<!-- Help / Panduan Modal -->
+<div id="help-overlay" onclick="helpOverlayClick(event)">
+  <div id="help-modal">
+    <div class="help-header">
+      <div class="help-title">📖 Panduan Penggunaan</div>
+      <button class="help-close" onclick="closeHelp()">✕</button>
+    </div>
+
+    <div class="help-section">
+      <div class="help-section-title">📚 Navigasi</div>
+      <div class="help-item">
+        <div class="help-icon">☰</div>
+        <div class="help-item-body">
+          <div class="help-item-label">Daftar Surah & Juz</div>
+          <div class="help-item-desc">Pilih surah lewat tab Surah, atau langsung lompat ke halaman tertentu lewat tab Juz. Ketik di kolom pencarian untuk cari surah dengan cepat.</div>
+        </div>
+      </div>
+      <div class="help-item">
+        <div class="help-icon">✨</div>
+        <div class="help-item-body">
+          <div class="help-item-label">Panduan Hidup Qurani</div>
+          <div class="help-item-desc">Kumpulan ayat berdasarkan tema kehidupan — dari keluarga, rezeki, sampai kesehatan mental. Klik untuk langsung lompat ke ayat yang relevan.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <div class="help-section-title">✅ Cara Kerja Statistik</div>
+      <div class="help-item">
+        <div class="help-icon">○</div>
+        <div class="help-item-body">
+          <div class="help-item-label">Tandai Ayat Satu per Satu</div>
+          <div class="help-item-desc">Setiap ayat harus ditandai manual dengan tombol <strong style="color:var(--amber)">Tandai Dibaca</strong>. Ini disengaja — biar kamu beneran baca, bukan cuma scroll.</div>
+        </div>
+      </div>
+      <div class="help-item">
+        <div class="help-icon">📊</div>
+        <div class="help-item-body">
+          <div class="help-item-label">Statistik & Streak Otomatis</div>
+          <div class="help-item-desc">Tiap ayat yang ditandai masuk ke statistik harian — jumlah ayat dibaca, waktu baca, dan streak hari berturut-turut. Lihat di halaman Profil.</div>
+        </div>
+      </div>
+      <div class="help-item">
+        <div class="help-icon">🏆</div>
+        <div class="help-item-body">
+          <div class="help-item-label">Achievement & Khatam</div>
+          <div class="help-item-desc">Ada pencapaian yang bisa dibuka — dari baca 10 ayat pertama sampai khatam 30 juz. Sistem ini sengaja dibuat biar kamu ketagihan baca.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="help-section">
+      <div class="help-section-title">🎵 Audio & Fitur Lain</div>
+      <div class="help-item">
+        <div class="help-icon">♪</div>
+        <div class="help-item-body">
+          <div class="help-item-label">Audio per Ayat & Play Surah</div>
+          <div class="help-item-desc">Aktifkan tombol <strong style="color:var(--amber)">Audio</strong> di toolbar untuk dengar tiap ayat. Atau klik <strong style="color:var(--amber)">Play Surah</strong> untuk putar satu surah otomatis. Pilih qari: Mishary, Al-Husary, atau Sudais.</div>
+        </div>
+      </div>
+      <div class="help-item">
+        <div class="help-icon">🎨</div>
+        <div class="help-item-body">
+          <div class="help-item-label">Warna Tajwid</div>
+          <div class="help-item-desc">Teks Arab diwarnai otomatis sesuai hukum tajwid — ghunnah, ikhfa, idgham, qalqalah, dan lainnya. Klik kata untuk lihat penjelasannya.</div>
+        </div>
+      </div>
+      <div class="help-item">
+        <div class="help-icon">📤</div>
+        <div class="help-item-body">
+          <div class="help-item-label">Share Ayat ke IG Story</div>
+          <div class="help-item-desc">Klik ikon 📤 di samping ayat untuk buat gambar cantik siap upload ke Instagram Story — pilih tema gelap, terang, atau emas.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="help-tip">
+      <strong>💡 Tips:</strong> Login dengan Google untuk sinkron progress baca, bookmark posisi terakhir, dan statistik kamu di semua device secara otomatis.
+    </div>
+  </div>
+</div>
+
+<script>
+function openHelp() { document.getElementById('help-overlay').classList.add('open'); }
+function closeHelp() { document.getElementById('help-overlay').classList.remove('open'); }
+function helpOverlayClick(e) { if (e.target === document.getElementById('help-overlay')) closeHelp(); }
+</script>
+
 </body>
 </html>
