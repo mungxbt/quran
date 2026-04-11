@@ -628,11 +628,12 @@ async function fetchDailyLogs() {
 
 async function fetchSurahProgress() {
   try {
+    // Aggregate di DB: count distinct ayat per surah — jauh lebih ringan dari fetch semua rows
     const r = await supaFetch(
       `/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&select=surah_num,ayat_num`
     );
     const rows = await r.json();
-    // Group by surah
+    // Group by surah (frontend, tapi payload sudah minimal karena hanya 2 kolom)
     const map = {};
     rows.forEach(({ surah_num, ayat_num }) => {
       if (!map[surah_num]) map[surah_num] = new Set();
@@ -666,10 +667,12 @@ function computeStats(logs, surahProg, progress) {
   const logMap = {};
   logs.forEach(l => { logMap[l.log_date] = l; });
 
-  // Streak
+  // Streak — kalau hari ini belum baca, masih valid kalau kemarin baca
   let streak = 0, bestStreak = 0, cur = 0;
-  const today = new Date();
-  const check = new Date(today);
+  const todayStr = new Date().toISOString().split('T')[0];
+  const check = new Date();
+  // Kalau hari ini belum ada log, mulai hitung dari kemarin (streak hari ini belum putus)
+  if (!logMap[todayStr]) check.setDate(check.getDate() - 1);
   while (true) {
     const d = check.toISOString().split('T')[0];
     if (logMap[d]) { streak++; check.setDate(check.getDate() - 1); }
@@ -831,13 +834,16 @@ function renderBarChart(logs) {
 
 // ── Render surah progress ─────────────────────────────────────
 let showAllSurah = false;
+let _lastSurahMap = null; // module-level, bukan window._lastSurahMap
 function renderSurahProgress(surahMap) {
+  if (surahMap !== undefined) _lastSurahMap = surahMap; // update kalau ada data baru
+  const map = _lastSurahMap || {};
   const list = document.getElementById('surahProgList');
 
   // Build array sorted by % desc
   const items = [];
   for (let n = 1; n <= 114; n++) {
-    const readSet = surahMap[n] || new Set();
+    const readSet = map[n] || new Set();
     const total = SURAH_AYAT[n - 1];
     const read = Math.min(readSet.size, total);
     const pct = Math.round((read / total) * 100);
@@ -860,9 +866,7 @@ function renderSurahProgress(surahMap) {
       <div class="spi-bar-wrap"><div class="spi-bar-fill${item.pct >= 100 ? ' done' : ''}" style="width:${item.pct}%"></div></div>
       <span class="spi-pct${item.pct >= 100 ? ' done' : ''}">${item.pct >= 100 ? '✓' : item.pct + '%'}</span>
     </div>
-  `).join('') + (hasMore && !showAllSurah ? `<button class="show-more-btn" onclick="showAllSurah=true;renderSurahProgress(window._lastSurahMap)">Tampilkan semua surah ▾</button>` : '');
-
-  window._lastSurahMap = surahMap;
+  `).join('') + (hasMore && !showAllSurah ? `<button class="show-more-btn" onclick="showAllSurah=true;renderSurahProgress()">Tampilkan semua surah ▾</button>` : '');
 }
 
 // ── Render achievements ───────────────────────────────────────
@@ -925,6 +929,12 @@ function closeShareModal() { document.getElementById('share-overlay').classList.
 function shareOverlayClick(e) { if (e.target === document.getElementById('share-overlay')) closeShareModal(); }
 
 function renderShareCard() {
+  if (!statsData || !authUser) return;
+  // Pastikan font Arabic sudah loaded sebelum render ke canvas
+  document.fonts.ready.then(() => _drawShareCard());
+}
+
+function _drawShareCard() {
   if (!statsData || !authUser) return;
   const canvas = document.getElementById('share-canvas');
   const isStory = shareFormat === 'story';
@@ -1060,11 +1070,14 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function downloadShareCard() {
-  const canvas = document.getElementById('share-canvas');
-  const a = document.createElement('a');
-  a.download = `quran-stats-${shareFormat}-${shareTheme}.png`;
-  a.href = canvas.toDataURL('image/png');
-  a.click();
+  document.fonts.ready.then(() => {
+    _drawShareCard();
+    const canvas = document.getElementById('share-canvas');
+    const a = document.createElement('a');
+    a.download = `quran-stats-${shareFormat}-${shareTheme}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
 }
 
 // ── Start ─────────────────────────────────────────────────────

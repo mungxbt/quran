@@ -225,7 +225,20 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
 .ayat-wrap { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); transition: background 0.5s ease, border-left 0.5s ease; border-left: 2px solid transparent; padding-left: 0; margin-left: 0; border-radius: 0; }
 .ayat-wrap:last-child { border-bottom: none; }
-.ayat-wrap.read { background: linear-gradient(135deg,rgba(29,158,117,0.05) 0%,transparent 70%); border-left-color: rgba(29,158,117,0.35); padding-left: 12px; margin-left: -14px; border-radius: 0 6px 6px 0; }
+.ayat-wrap.read { background: linear-gradient(135deg,rgba(29,158,117,0.13) 0%,rgba(29,158,117,0.04) 60%,transparent 100%); border-left-color: #1D9E75; padding-left: 12px; margin-left: -14px; border-radius: 0 6px 6px 0; }
+.dark .ayat-wrap.read { background: linear-gradient(135deg,rgba(29,158,117,0.18) 0%,rgba(29,158,117,0.06) 60%,transparent 100%); }
+
+/* ── Surah reset button ───────────────────────────────────── */
+.surah-reset-btn {
+  display: none; align-items: center; gap: 4px;
+  font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--text3);
+  background: none; border: 1px solid var(--border2);
+  padding: 3px 9px; border-radius: 3px; cursor: pointer;
+  transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+}
+.surah-reset-btn:hover { border-color: var(--amber-border); color: var(--amber); }
+.surah-reset-btn.visible { display: inline-flex; }
 
 /* ── Check button ─────────────────────────────────────────── */
 .ayat-check-btn {
@@ -1064,6 +1077,7 @@ function renderAyat(data, tjByAyah={}) {
       <div class="surah-prog-wrap" id="surah-prog-${s.n}">
         <div class="surah-prog-track"><div class="surah-prog-fill" id="surah-prog-fill-${s.n}"></div></div>
         <span class="surah-prog-label" id="surah-prog-label-${s.n}">0%</span>
+        <button class="surah-reset-btn" id="surah-reset-${s.n}" onclick="resetSurahLocal(${s.n})" title="Reset tampilan — data tetap tersimpan">↺ Baca Ulang</button>
       </div>
     </div>`;
   if (![1,9].includes(s.n)) html += `<div class="bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>`;
@@ -2428,11 +2442,9 @@ function toggleAyatRead(surahNum, ayatNum, totalAyat, btn) {
 function updateSurahProgressBar(surahNum, totalAyat) {
   const pending   = checkPending[surahNum]   || new Set();
   const confirmed = checkConfirmed[surahNum] || new Set();
-  // Union keduanya
   const allRead = new Set([...pending, ...confirmed]);
   const total = totalAyat || allRead.size || 1;
 
-  // Hitung dari DOM kalau totalAyat tidak dipass
   const ayatEls = document.querySelectorAll(`#ayat-container .ayat-wrap[id^="ayat-"]`);
   const domTotal = ayatEls.length || total;
 
@@ -2440,17 +2452,52 @@ function updateSurahProgressBar(surahNum, totalAyat) {
   const fill  = document.getElementById(`surah-prog-fill-${surahNum}`);
   const label = document.getElementById(`surah-prog-label-${surahNum}`);
   const wrap  = document.getElementById(`surah-prog-${surahNum}`);
+  const resetBtn = document.getElementById(`surah-reset-${surahNum}`);
   if (!fill || !label) return;
   fill.style.width  = pct + '%';
-  label.textContent = pct + '%';
+
   if (pct >= 100 && wrap) {
     wrap.classList.add('done');
     label.textContent = '✓ Selesai';
+    if (resetBtn) resetBtn.classList.add('visible');
     checkShowSurahComplete(surahNum);
+  } else {
+    label.textContent = pct + '%';
+    if (resetBtn) resetBtn.classList.remove('visible');
   }
 }
 
-// ── Toast saat surah selesai ─────────────────────────────────
+// ── Reset tampilan surah — local only, Supabase tidak disentuh ──
+function resetSurahLocal(surahNum) {
+  // Hapus dari local state
+  delete checkPending[surahNum];
+  delete checkConfirmed[surahNum];
+
+  // Reset semua check button UI di DOM
+  document.querySelectorAll(`#ayat-container .ayat-check-btn`).forEach(btn => {
+    btn.classList.remove('checked', 'rippling');
+    btn.querySelector('.chk-icon').textContent = '○';
+    btn.querySelector('span:last-child').textContent = 'Tandai';
+  });
+
+  // Hapus class .read dari semua ayat
+  document.querySelectorAll(`#ayat-container .ayat-wrap.read`).forEach(wrap => {
+    wrap.classList.remove('read');
+  });
+
+  // Reset progress bar
+  const fill     = document.getElementById(`surah-prog-fill-${surahNum}`);
+  const label    = document.getElementById(`surah-prog-label-${surahNum}`);
+  const wrap     = document.getElementById(`surah-prog-${surahNum}`);
+  const resetBtn = document.getElementById(`surah-reset-${surahNum}`);
+  if (fill)  fill.style.width = '0%';
+  if (label) label.textContent = '0%';
+  if (wrap)  wrap.classList.remove('done');
+  if (resetBtn) resetBtn.classList.remove('visible');
+
+  // Reset guard supaya toast "selesai" bisa muncul lagi nanti
+  _lastCompletedSurah = null;
+}
 let _lastCompletedSurah = null;
 function checkShowSurahComplete(surahNum) {
   if (_lastCompletedSurah === surahNum) return;
