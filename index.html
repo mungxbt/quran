@@ -367,6 +367,11 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
 #menu-toggle { display: none; position: fixed; top: 65px; left: 8px; z-index: 400; background: var(--card); border: 1px solid var(--border2); border-radius: 5px; padding: 5px 8px; cursor: pointer; color: var(--text); font-size: 14px; }
 
+#sidebar-overlay {
+  display: none; position: fixed; inset: 0; z-index: 299;
+  background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);
+}
+
 @media (max-width: 768px) {
   #sidebar { position: fixed; top: 56px; left: 0; bottom: 0; transform: translateX(-100%); transition: transform 0.3s; z-index: 300; width: 85vw; max-width: 300px; }
   #sidebar.open { transform: translateX(0); }
@@ -696,6 +701,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
 <div id="progress-bar"><div id="progress-fill"></div></div>
 
+<div id="sidebar-overlay" onclick="closeSidebar()"></div>
 <div class="app-shell">
   <div id="sidebar">
     <div class="sidebar-header">
@@ -1045,7 +1051,7 @@ async function loadSurah(num) {
   } catch(e) {
     document.getElementById('loading').innerHTML = '<p style="font-family:\'DM Mono\',monospace;font-size:0.65rem;color:var(--text3)">Gagal memuat. Cek koneksi.</p>';
   }
-  if (window.innerWidth<=768) document.getElementById('sidebar').classList.remove('open');
+  if (window.innerWidth<=768) closeSidebar();
 }
 
 // Map alquran.cloud tajweed classes to our color vars + Indonesian labels
@@ -1399,7 +1405,49 @@ function toggleBm(key, btn) {
   authPushSettings();
 }
 
-function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebar-overlay');
+  const isOpen = sidebar.classList.toggle('open');
+  overlay.style.display = isOpen ? 'block' : 'none';
+  // Update semua tombol toggle icon
+  document.querySelectorAll('#menu-toggle, #menu-toggle-inner').forEach(btn => {
+    btn.textContent = isOpen ? '✕' : '☰';
+  });
+}
+function closeSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebar-overlay');
+  sidebar.classList.remove('open');
+  overlay.style.display = 'none';
+  document.querySelectorAll('#menu-toggle, #menu-toggle-inner').forEach(btn => {
+    btn.textContent = '☰';
+  });
+}
+
+// Swipe kiri untuk tutup sidebar di mobile
+(function() {
+  let touchStartX = 0, touchStartY = 0;
+  const sidebar = document.getElementById('sidebar') || document.querySelector('#sidebar');
+  document.addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
+    const sid = document.getElementById('sidebar');
+    if (!sid) return;
+    // Swipe kiri >= 60px dan lebih horizontal dari vertikal
+    if (dx < -60 && dy < 80 && sid.classList.contains('open')) {
+      closeSidebar();
+    }
+    // Swipe kanan dari tepi kiri layar untuk buka sidebar
+    if (dx > 60 && dy < 80 && touchStartX < 30 && !sid.classList.contains('open')) {
+      toggleSidebar();
+    }
+  }, { passive: true });
+})();
 
 window.addEventListener('scroll', () => {
   const pct = Math.round((scrollY/(document.body.scrollHeight-innerHeight))*100)||0;
@@ -1634,7 +1682,7 @@ function resumeReading() {
   const s = lastProgress.lastSurah;
   const a = lastProgress.lastAyat;
   if (!s) return;
-  if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+  if (window.innerWidth <= 768) closeSidebar();
   if (currentSurah && currentSurah.n === s) {
     // Surah sudah terbuka — langsung scroll pakai helper
     if (a) scrollToAyatEl(a);
@@ -2307,7 +2355,7 @@ function panduanGoTo(surahNum, ayatNum) {
   // Switch back ke surah tab visually tapi jangan ubah currentTab supaya panduan tetap selected
   document.getElementById('surah-list').style.display = 'none';
   document.getElementById('panduan-list').style.display = '';
-  if (window.innerWidth<=768) document.getElementById('sidebar').classList.remove('open');
+  if (window.innerWidth<=768) closeSidebar();
 }
 </script>
 
