@@ -1395,6 +1395,11 @@ async function authLoadUser(accessToken) {
 // ── Sync: push settings ke Supabase ────────────────────────
 async function authPushSettings() {
   if (!authUser) return;
+  // Cache posisi terakhir ke localStorage supaya restore instan saat balik dari halaman lain
+  if (lastProgress.lastSurah) {
+    localStorage.setItem('q_last_surah', lastProgress.lastSurah);
+    if (lastProgress.lastAyat) localStorage.setItem('q_last_ayat', lastProgress.lastAyat);
+  }
   const payload = {
     user_id: authUser.id,
     last_surah: lastProgress.lastSurah || null,
@@ -1472,9 +1477,23 @@ async function authPullSettings() {
 
     // Load surah terakhir + scroll ke ayat terakhir
     if (d.last_surah) {
-      if (d.last_ayat) scrollToAyat = d.last_ayat;
-      await _origLoadSurah(d.last_surah);
-      // Paksa reload ceklist untuk surah ini — authUser sudah pasti valid di sini
+      if (currentSurah && currentSurah.n === d.last_surah) {
+        // Surah sudah terbuka (dari preload cache) — cukup scroll + isi ceklist
+        if (d.last_ayat) {
+          const target = document.getElementById('ayat-' + d.last_ayat);
+          if (target) {
+            setTimeout(() => {
+              const offset = target.getBoundingClientRect().top + window.scrollY - 100;
+              window.scrollTo({ top: offset, behavior: 'smooth' });
+            }, 80);
+          }
+        }
+      } else {
+        // Surah berbeda atau belum terbuka — load full
+        if (d.last_ayat) scrollToAyat = d.last_ayat;
+        await _origLoadSurah(d.last_surah);
+      }
+      // Selalu reload ceklist — authUser sudah pasti valid di sini
       await checkLoadSurah(d.last_surah);
     }
 
@@ -1585,6 +1604,8 @@ async function authSignOut() {
   localStorage.removeItem('q_auth_token');
 
   // Bersihkan semua state ceklist dari DOM dan memory
+  localStorage.removeItem('q_last_surah');
+  localStorage.removeItem('q_last_ayat');
   checkSession   = {};
   checkConfirmed = {};
   lastProgress   = {};
@@ -1673,6 +1694,20 @@ loadSurah = async function(num) { await _origLoadSurah(num); };
 // Bersihkan sisa localStorage progress lama
 localStorage.removeItem('q_prog');
 localStorage.removeItem('q_bm');
+
+// Pre-load posisi terakhir dari cache localStorage — render instan sebelum Supabase
+// (akan di-override oleh authPullSettings jika data DB berbeda)
+(function preloadLastPosition() {
+  const s = parseInt(localStorage.getItem('q_last_surah'));
+  const a = parseInt(localStorage.getItem('q_last_ayat'));
+  if (!s) return;
+  lastProgress.lastSurah = s;
+  lastProgress.lastAyat  = a || null;
+  // Langsung load surah + scroll ke ayat — sebelum authInit selesai
+  if (a) scrollToAyat = a;
+  loadSurah(s);
+})();
+
 authInit();
 
 document.getElementById('themeBtn').addEventListener('click', ()=>{
