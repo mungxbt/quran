@@ -1087,7 +1087,7 @@ function applyTajwid(text) { return text; }
 function _scrollToAyatWhenReady(ayatNum) {
   return new Promise(resolve => {
     let attempts = 0;
-    const maxAttempts = 200; // ~3-4 detik di 60fps
+    const maxAttempts = 600; // ~10 detik di 60fps — cukup untuk font cold load di HP
 
     function tryScroll() {
       attempts++;
@@ -1204,11 +1204,16 @@ function renderAyat(data, tjByAyah={}) {
   // Track ayat terakhir yang sedang dibaca (untuk save progress)
   setupAyatTracker();
 
-  // Scroll to specific ayat (juz mode / progress restore) or top
+  // Scroll to specific ayat (juz mode) or top
+  // Catatan: kalau dipanggil dari restoreLastPosition, scroll dihandle di sana
+  // setelah await loadSurah selesai — tidak dari sini, untuk hindari double-scroll.
   if (scrollToAyat) {
     const _targetAyat = scrollToAyat;
     scrollToAyat = null;
-    scrollToAyatEl(_targetAyat);
+    // Hanya scroll dari sini kalau bukan dari restore (restore punya RAF loop sendiri)
+    if (!window._restoringPosition) {
+      scrollToAyatEl(_targetAyat);
+    }
   } else {
     window.scrollTo({top:0,behavior:'instant'});
   }
@@ -1515,24 +1520,28 @@ async function authPullSettings() {
 async function restoreLastPosition(surah_num, ayat_num) {
   if (!authUser || !surah_num) return;
   try {
-    // Update state lokal + resume button
     lastProgress.lastSurah = surah_num;
     lastProgress.lastAyat  = ayat_num || null;
     localStorage.setItem('q_last_surah', surah_num);
     if (ayat_num) localStorage.setItem('q_last_ayat', ayat_num);
     updateResumeBtn();
 
-    // Set target sebelum load — renderAyat akan consume ini
     if (ayat_num) scrollToAyat = ayat_num;
 
-    // Load surah (fetch + render)
+    // Flag: beritahu renderAyat untuk tidak scroll sendiri
+    window._restoringPosition = true;
     await _origLoadSurah(surah_num);
+    window._restoringPosition = false;
 
-    // Scroll paksa setelah load — pakai RAF loop untuk tunggu layout stabil
+    // Tunggu font selesai load (penting untuk HP fresh load)
+    try { await document.fonts.ready; } catch(e) {}
+
+    // Scroll dengan RAF loop
     if (ayat_num) {
       await _scrollToAyatWhenReady(ayat_num);
     }
   } catch(e) {
+    window._restoringPosition = false;
     console.warn('[restore] gagal restore posisi:', e);
   }
 }
