@@ -645,8 +645,9 @@ async function loadAllStats() {
 async function fetchDailyLogs() {
   try {
     const since = new Date(); since.setFullYear(since.getFullYear() - 1);
+    const sinceStr = `${since.getFullYear()}-${String(since.getMonth()+1).padStart(2,'0')}-${String(since.getDate()).padStart(2,'0')}`;
     const r = await supaFetch(
-      `/rest/v1/quran_daily_log?user_id=eq.${authUser.id}&log_date=gte.${since.toISOString().split('T')[0]}&order=log_date.asc&select=log_date,ayat_count,read_seconds`
+      `/rest/v1/quran_daily_log?user_id=eq.${authUser.id}&log_date=gte.${sinceStr}&order=log_date.asc&select=log_date,ayat_count,read_seconds`
     );
     return await r.json();
   } catch { return []; }
@@ -693,14 +694,19 @@ function computeStats(logs, surahProg, progress) {
   const logMap = {};
   logs.forEach(l => { logMap[l.log_date] = l; });
 
+  // Helper lokal
+  function _localDateStr(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
   // Streak — kalau hari ini belum baca, masih valid kalau kemarin baca
   let streak = 0, bestStreak = 0, cur = 0;
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = _localDateStr(new Date());
   const check = new Date();
   // Kalau hari ini belum ada log, mulai hitung dari kemarin (streak hari ini belum putus)
   if (!logMap[todayStr]) check.setDate(check.getDate() - 1);
   while (true) {
-    const d = check.toISOString().split('T')[0];
+    const d = _localDateStr(check);
     if (logMap[d]) { streak++; check.setDate(check.getDate() - 1); }
     else break;
   }
@@ -772,10 +778,20 @@ function renderHeatmap(logs) {
   const monthsEl = document.getElementById('heatmapMonths');
   colsEl.innerHTML = ''; monthsEl.innerHTML = '';
 
-  // Mulai dari Minggu (day 0) persis 26 minggu ke belakang dari minggu ini
+  // Helper: tanggal lokal sebagai string YYYY-MM-DD (timezone-safe, tidak pakai UTC)
+  function toLocalDateStr(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dd}`;
+  }
+
+  // Mulai dari Minggu (day 0) yang mengandung hari ini, mundur 25 minggu
   const today = new Date(); today.setHours(0,0,0,0);
-  const start = new Date(today);
-  start.setDate(today.getDate() - today.getDay() - 25 * 7); // Minggu, 26 minggu lalu
+  const startOfThisWeek = new Date(today);
+  startOfThisWeek.setDate(today.getDate() - today.getDay()); // Minggu awal minggu ini
+  const start = new Date(startOfThisWeek);
+  start.setDate(startOfThisWeek.getDate() - 25 * 7); // mundur 25 minggu = total 26 kolom
 
   const CELL = 11, GAP = 3, COL_W = CELL + GAP; // 14px per kolom
   const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
@@ -797,7 +813,7 @@ function renderHeatmap(logs) {
         // masa depan — invisible placeholder biar kolom tetap ada
         cell.style.opacity = '0'; cell.style.pointerEvents = 'none';
       } else {
-        const dateStr = date.toISOString().split('T')[0];
+        const dateStr = toLocalDateStr(date); // timezone-safe, tidak pakai toISOString()
         const ayat = logMap[dateStr] || 0;
         const level = ayat === 0 ? 0 : ayat < maxAyat*0.25 ? 1 : ayat < maxAyat*0.5 ? 2 : ayat < maxAyat*0.75 ? 3 : 4;
         if (level > 0) cell.setAttribute('data-level', level);
@@ -842,11 +858,12 @@ function renderBarChart(logs) {
   for (let i = 7; i >= 0; i--) {
     const weekStart = new Date(today);
     weekStart.setDate(today.getDate() - i * 7 - today.getDay());
+    weekStart.setHours(0,0,0,0);
     let total = 0;
     for (let d = 0; d < 7; d++) {
       const dd = new Date(weekStart);
       dd.setDate(weekStart.getDate() + d);
-      const key = dd.toISOString().split('T')[0];
+      const key = `${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,'0')}-${String(dd.getDate()).padStart(2,'0')}`;
       total += logMap[key] || 0;
     }
     const label = i === 0 ? 'Ini' : i === 1 ? 'Lalu' : `${i}w`;
