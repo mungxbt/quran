@@ -1474,6 +1474,8 @@ async function authPullSettings() {
     if (d.last_surah) {
       if (d.last_ayat) scrollToAyat = d.last_ayat;
       await _origLoadSurah(d.last_surah);
+      // Paksa reload ceklist untuk surah ini — authUser sudah pasti valid di sini
+      await checkLoadSurah(d.last_surah);
     }
 
     updateResumeBtn();
@@ -1581,6 +1583,29 @@ async function authSignOut() {
   }
   authUser = null;
   localStorage.removeItem('q_auth_token');
+
+  // Bersihkan semua state ceklist dari DOM dan memory
+  checkSession   = {};
+  checkConfirmed = {};
+  lastProgress   = {};
+  bookmarks      = [];
+  _lastCompletedSurah = null;
+
+  // Bersihkan visual DOM: hapus class 'read' dan reset tombol ceklist
+  document.querySelectorAll('.ayat-wrap.read').forEach(el => el.classList.remove('read'));
+  document.querySelectorAll('.ayat-check-btn.checked').forEach(btn => {
+    btn.classList.remove('checked');
+    const icon = btn.querySelector('.chk-icon');
+    const label = btn.querySelector('span:last-child');
+    if (icon)  icon.textContent  = '○';
+    if (label) label.textContent = 'Tandai';
+  });
+
+  // Reset progress bar surah kalau ada
+  document.querySelectorAll('[id^="surah-prog-fill-"]').forEach(el => el.style.width = '0%');
+  document.querySelectorAll('[id^="surah-prog-label-"]').forEach(el => el.textContent = '0%');
+  document.querySelectorAll('[id^="surah-prog-"]').forEach(el => el.classList.remove('done'));
+
   authUpdateUI();
   updateResumeBtn();
   authUserCloseModal();
