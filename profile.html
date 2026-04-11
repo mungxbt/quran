@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statistik · mungxbt.site</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #faf9f7; --bg2: #f2f0eb; --bg3: #e8e5de;
+  --text: #1a1816; --text2: #6b6762; --text3: #a8a4a0;
+  --amber: #BA7517; --amber-dim: #854F0B;
+  --amber-glow: rgba(186,117,23,0.08); --amber-border: rgba(186,117,23,0.2);
+  --border: rgba(0,0,0,0.07); --border2: rgba(0,0,0,0.12);
+  --card: #ffffff;
+  --green: #1D9E75; --green-glow: rgba(29,158,117,0.1); --green-border: rgba(29,158,117,0.25);
+}
+.dark {
+  --bg: #0e0e0e; --bg2: #161616; --bg3: #1e1e1e;
+  --text: #f0ede8; --text2: #9a9690; --text3: #5a5754;
+  --amber: #EF9F27; --amber-dim: #BA7517;
+  --amber-glow: rgba(239,159,39,0.12); --amber-border: rgba(239,159,39,0.25);
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+  --card: #141414;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; transition: background 0.3s, color 0.3s;
+  overflow-x: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px; pointer-events: none; z-index: 0;
+}
+
+/* ── Nav ─────────────────────────────────────────────────── */
+nav {
+  position: sticky; top: 0; z-index: 200;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+  padding: 0 2rem; height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+  backdrop-filter: blur(12px);
+}
+.nav-logo {
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem;
+  letter-spacing: -0.02em; color: var(--text); text-decoration: none;
+  display: flex; align-items: center; gap: 8px;
+}
+.nav-logo .accent { color: var(--amber); }
+.nav-logo .qtag {
+  font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--amber); background: var(--amber-glow);
+  border: 1px solid var(--amber-border); padding: 2px 7px; border-radius: 3px;
+}
+.nav-right { display: flex; align-items: center; gap: 12px; }
+.nav-back {
+  font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--text2); text-decoration: none; transition: color 0.2s;
+}
+.nav-back:hover { color: var(--amber); }
+.theme-btn {
+  width: 36px; height: 20px; background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 10px; cursor: pointer; position: relative; transition: background 0.3s; flex-shrink: 0;
+}
+.theme-btn::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+  background: var(--amber); border-radius: 50%; transition: transform 0.3s;
+}
+.dark .theme-btn::after { transform: translateX(0); }
+body:not(.dark) .theme-btn::after { transform: translateX(16px); }
+
+/* ── Layout ──────────────────────────────────────────────── */
+.page { max-width: 860px; margin: 0 auto; padding: 2.5rem 2rem 6rem; position: relative; z-index: 1; }
+
+/* ── Not logged in state ─────────────────────────────────── */
+#gate {
+  text-align: center; padding: 5rem 2rem;
+  display: none; flex-direction: column; align-items: center; gap: 1rem;
+}
+#gate.show { display: flex; }
+.gate-icon { font-size: 48px; margin-bottom: 0.5rem; }
+.gate-title { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; }
+.gate-sub { font-size: 0.85rem; color: var(--text2); }
+.gate-btn {
+  margin-top: 0.5rem; display: flex; align-items: center; gap: 8px;
+  padding: 10px 20px; border-radius: 8px; border: 1px solid var(--border2);
+  background: #fff; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+  color: #3c4043; transition: opacity 0.2s; text-decoration: none;
+}
+.gate-btn:hover { opacity: 0.85; }
+
+/* ── Profile header ──────────────────────────────────────── */
+#profile-header {
+  display: none; align-items: center; gap: 20px;
+  padding: 1.5rem; background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; margin-bottom: 1.5rem;
+}
+#profile-header.show { display: flex; }
+.prof-avatar {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--amber-glow); border: 2px solid var(--amber-border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem; color: var(--amber); font-weight: 700;
+  flex-shrink: 0; overflow: hidden;
+}
+.prof-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.prof-info { flex: 1; min-width: 0; }
+.prof-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.05rem; font-weight: 700; }
+.prof-email { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--text3); margin-top: 2px; }
+.prof-joined { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); margin-top: 6px; }
+.prof-share-btn {
+  padding: 8px 16px; border-radius: 6px;
+  background: var(--amber-glow); border: 1px solid var(--amber-border);
+  color: var(--amber); font-family: 'DM Mono', monospace; font-size: 0.63rem;
+  letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+  transition: all 0.15s; white-space: nowrap;
+}
+.prof-share-btn:hover { background: var(--amber); color: #fff; }
+
+/* ── Section labels ──────────────────────────────────────── */
+.section { margin-bottom: 2rem; }
+.section-label {
+  font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--text3);
+  margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── Hero stats ──────────────────────────────────────────── */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  margin-bottom: 1.5rem;
+}
+@media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.stat-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1rem 1.1rem;
+  display: flex; flex-direction: column; gap: 4px;
+  transition: border-color 0.15s;
+}
+.stat-card:hover { border-color: var(--amber-border); }
+.stat-icon { font-size: 18px; margin-bottom: 2px; }
+.stat-val {
+  font-family: 'Syne', sans-serif; font-size: 1.75rem; font-weight: 800;
+  letter-spacing: -0.03em; color: var(--text); line-height: 1;
+}
+.stat-val.amber { color: var(--amber); }
+.stat-val.green { color: var(--green); }
+.stat-label { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); }
+.stat-sub { font-size: 0.7rem; color: var(--text2); margin-top: 2px; }
+
+/* ── Streak banner ───────────────────────────────────────── */
+.streak-banner {
+  background: linear-gradient(135deg, var(--amber-glow) 0%, transparent 100%);
+  border: 1px solid var(--amber-border); border-radius: 10px;
+  padding: 1rem 1.25rem; display: flex; align-items: center; gap: 14px;
+  margin-bottom: 1.5rem;
+}
+.streak-fire { font-size: 32px; line-height: 1; }
+.streak-info { flex: 1; }
+.streak-num {
+  font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800;
+  letter-spacing: -0.04em; color: var(--amber); line-height: 1;
+}
+.streak-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2); margin-top: 2px; }
+.streak-best { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: var(--text3); margin-top: 4px; }
+
+/* ── Heatmap ─────────────────────────────────────────────── */
+.heatmap-wrap {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1.25rem 1.25rem 1rem; overflow-x: auto;
+}
+.heatmap-months {
+  display: flex; gap: 0; margin-bottom: 6px; padding-left: 28px;
+  font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.04em;
+  color: var(--text3); text-transform: uppercase;
+}
+.heatmap-body { display: flex; gap: 4px; }
+.heatmap-days {
+  display: flex; flex-direction: column; gap: 3px;
+  font-family: 'DM Mono', monospace; font-size: 0.5rem;
+  color: var(--text3); padding-top: 1px; margin-right: 4px;
+}
+.heatmap-days span { height: 11px; line-height: 11px; }
+.heatmap-cols { display: flex; gap: 3px; }
+.heatmap-col { display: flex; flex-direction: column; gap: 3px; }
+.heatmap-cell {
+  width: 11px; height: 11px; border-radius: 2px;
+  background: var(--bg3); transition: transform 0.1s;
+  cursor: default; position: relative;
+}
+.heatmap-cell:hover { transform: scale(1.4); z-index: 10; }
+.heatmap-cell[data-level="1"] { background: rgba(29,158,117,0.25); }
+.heatmap-cell[data-level="2"] { background: rgba(29,158,117,0.5); }
+.heatmap-cell[data-level="3"] { background: rgba(29,158,117,0.75); }
+.heatmap-cell[data-level="4"] { background: #1D9E75; }
+.dark .heatmap-cell[data-level="1"] { background: rgba(29,158,117,0.2); }
+.dark .heatmap-cell[data-level="4"] { background: #22c55e; }
+.heatmap-legend {
+  display: flex; align-items: center; gap: 4px; margin-top: 10px;
+  font-family: 'DM Mono', monospace; font-size: 0.52rem; color: var(--text3);
+  justify-content: flex-end;
+}
+.heatmap-legend-cell { width: 10px; height: 10px; border-radius: 2px; }
+
+/* ── Bar chart (ayat per minggu) ─────────────────────────── */
+.bar-chart-wrap {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem;
+}
+.bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bar-fill {
+  width: 100%; border-radius: 3px 3px 0 0;
+  background: var(--amber-glow); border: 1px solid var(--amber-border);
+  transition: height 0.6s cubic-bezier(.4,0,.2,1), background 0.2s;
+  min-height: 2px; position: relative;
+}
+.bar-fill.current { background: var(--amber-glow); border-color: var(--amber); }
+.bar-fill:hover { background: var(--amber-glow); border-color: var(--amber); }
+.bar-label { font-family: 'DM Mono', monospace; font-size: 0.5rem; color: var(--text3); }
+.bar-val { font-family: 'DM Mono', monospace; font-size: 0.52rem; color: var(--text2); }
+
+/* ── Surah progress list ─────────────────────────────────── */
+.surah-prog-list {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+}
+.surah-prog-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+.surah-prog-item:last-child { border-bottom: none; }
+.surah-prog-item:hover { background: var(--bg2); }
+.spi-num {
+  font-family: 'DM Mono', monospace; font-size: 0.58rem; color: var(--text3);
+  min-width: 24px; text-align: center;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 3px; padding: 2px 4px;
+}
+.spi-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.8rem; font-weight: 600; flex: 1; }
+.spi-bar-wrap { width: 80px; height: 4px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.spi-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg,#1D9E75,#4ade80); transition: width 0.5s; }
+.spi-bar-fill.done { background: var(--amber); }
+.spi-pct { font-family: 'DM Mono', monospace; font-size: 0.55rem; color: var(--text3); min-width: 28px; text-align: right; }
+.spi-pct.done { color: var(--amber); font-weight: 700; }
+.spi-check { font-size: 12px; }
+.show-more-btn {
+  width: 100%; padding: 10px; background: none; border: none;
+  border-top: 1px solid var(--border); color: var(--text3);
+  font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.06em;
+  text-transform: uppercase; cursor: pointer; transition: color 0.15s;
+}
+.show-more-btn:hover { color: var(--amber); }
+
+/* ── Achievements ────────────────────────────────────────── */
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.ach-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1rem; text-align: center;
+  transition: all 0.2s; position: relative; overflow: hidden;
+}
+.ach-card.unlocked { border-color: var(--amber-border); background: var(--amber-glow); }
+.ach-card.locked { opacity: 0.45; filter: grayscale(0.6); }
+.ach-emoji { font-size: 28px; display: block; margin-bottom: 6px; }
+.ach-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.72rem; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.ach-desc { font-size: 0.65rem; color: var(--text2); line-height: 1.4; }
+.ach-date { font-family: 'DM Mono', monospace; font-size: 0.52rem; color: var(--text3); margin-top: 6px; }
+.ach-card.unlocked::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--amber), transparent);
+}
+
+/* ── Share modal ─────────────────────────────────────────── */
+#share-overlay {
+  display: none; position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+  align-items: center; justify-content: center; padding: 1rem;
+}
+#share-overlay.open { display: flex; }
+#share-modal {
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: 14px; padding: 1.25rem; width: min(420px, 100%);
+  max-height: 90vh; overflow-y: auto;
+}
+.share-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.share-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.9rem; font-weight: 700; }
+.share-close { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 1rem; padding: 4px; }
+#share-canvas-wrap { border-radius: 8px; overflow: hidden; margin-bottom: 1rem; }
+#share-canvas { width: 100%; display: block; border-radius: 6px; }
+.share-opt-group { margin-bottom: 10px; }
+.share-opt-label { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
+.share-opt-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.share-opt-btn {
+  padding: 5px 12px; border-radius: 4px; border: 1px solid var(--border2);
+  background: var(--bg2); color: var(--text2);
+  font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.05em;
+  cursor: pointer; transition: all 0.15s;
+}
+.share-opt-btn.active { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
+.share-dl-btn {
+  width: 100%; padding: 10px; border-radius: 6px; margin-top: 10px;
+  background: var(--amber); border: none; color: #fff;
+  font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.08em;
+  text-transform: uppercase; cursor: pointer; transition: opacity 0.15s;
+}
+.share-dl-btn:hover { opacity: 0.9; }
+
+/* ── Loading skeleton ────────────────────────────────────── */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg3) 25%, var(--bg2) 50%, var(--bg3) 75%);
+  background-size: 200% 100%; animation: shimmer 1.5s infinite;
+  border-radius: 6px;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ── Misc ────────────────────────────────────────────────── */
+.tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--amber);
+  background: var(--amber-glow); border: 1px solid var(--amber-border);
+  padding: 3px 8px; border-radius: 3px;
+}
+.tooltip {
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  background: var(--text); color: var(--bg); font-family: 'DM Mono', monospace;
+  font-size: 0.52rem; padding: 3px 6px; border-radius: 3px; white-space: nowrap;
+  pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 100;
+}
+.heatmap-cell:hover .tooltip { opacity: 1; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <span>mungxbt</span><span class="accent">.</span><span>site</span>
+    <span class="qtag">Quran</span>
+  </a>
+  <div class="nav-right">
+    <a href="index.html" class="nav-back">← Baca Quran</a>
+    <button class="theme-btn" id="themeBtn"></button>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- Not logged in -->
+  <div id="gate">
+    <div class="gate-icon">🔒</div>
+    <div class="gate-title">Login untuk lihat statistik</div>
+    <div class="gate-sub">Statistik kamu tersimpan secara private dan hanya bisa dilihat oleh kamu.</div>
+    <a href="index.html" class="gate-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+      Login dengan Google
+    </a>
+  </div>
+
+  <!-- Logged in content -->
+  <div id="content" style="display:none">
+
+    <!-- Profile header -->
+    <div id="profile-header" class="show">
+      <div class="prof-avatar" id="profAvatar">?</div>
+      <div class="prof-info">
+        <div class="prof-name" id="profName">—</div>
+        <div class="prof-email" id="profEmail">—</div>
+        <div class="prof-joined" id="profJoined">Memuat data...</div>
+      </div>
+      <button class="prof-share-btn" onclick="openShareModal()">📤 Share Stats</button>
+    </div>
+
+    <!-- Streak banner -->
+    <div class="streak-banner" id="streakBanner">
+      <div class="streak-fire">🔥</div>
+      <div class="streak-info">
+        <div class="streak-num" id="streakNum">—</div>
+        <div class="streak-label">Hari Streak Saat Ini</div>
+        <div class="streak-best" id="streakBest">Best streak: —</div>
+      </div>
+    </div>
+
+    <!-- Hero stats -->
+    <div class="section">
+      <div class="section-label">Statistik Keseluruhan</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">📖</div>
+          <div class="stat-val amber" id="statTotalAyat">—</div>
+          <div class="stat-label">Total Ayat</div>
+          <div class="stat-sub" id="statAvgDay">—/hari rata-rata</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⏱</div>
+          <div class="stat-val" id="statWaktu">—</div>
+          <div class="stat-label">Estimasi Waktu</div>
+          <div class="stat-sub" id="statWaktuSub">berdasarkan ayat dibaca</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🗓</div>
+          <div class="stat-val green" id="statHariAktif">—</div>
+          <div class="stat-label">Hari Aktif</div>
+          <div class="stat-sub" id="statHariSub">dalam 1 tahun terakhir</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-val amber" id="statKhatam">—</div>
+          <div class="stat-label">Khatam</div>
+          <div class="stat-sub">30 juz selesai</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Heatmap -->
+    <div class="section">
+      <div class="section-label">Konsistensi Baca — 52 Minggu Terakhir</div>
+      <div class="heatmap-wrap">
+        <div class="heatmap-months" id="heatmapMonths"></div>
+        <div class="heatmap-body">
+          <div class="heatmap-days">
+            <span></span><span>Sen</span><span></span><span>Rab</span><span></span><span>Jum</span><span></span>
+          </div>
+          <div class="heatmap-cols" id="heatmapCols"></div>
+        </div>
+        <div class="heatmap-legend">
+          <span>Lebih sedikit</span>
+          <div class="heatmap-legend-cell" style="background:var(--bg3)"></div>
+          <div class="heatmap-legend-cell" data-level="1" style="background:rgba(29,158,117,0.25)"></div>
+          <div class="heatmap-legend-cell" data-level="2" style="background:rgba(29,158,117,0.5)"></div>
+          <div class="heatmap-legend-cell" data-level="3" style="background:rgba(29,158,117,0.75)"></div>
+          <div class="heatmap-legend-cell" data-level="4" style="background:#1D9E75"></div>
+          <span>Lebih banyak</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bar chart: ayat per minggu -->
+    <div class="section">
+      <div class="section-label">Ayat per Minggu — 8 Minggu Terakhir</div>
+      <div class="bar-chart-wrap">
+        <div class="bar-chart" id="barChart"></div>
+      </div>
+    </div>
+
+    <!-- Surah progress -->
+    <div class="section">
+      <div class="section-label">Progress per Surah</div>
+      <div class="surah-prog-list" id="surahProgList">
+        <div style="padding:2rem;text-align:center;font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text3)">Memuat...</div>
+      </div>
+    </div>
+
+    <!-- Achievements -->
+    <div class="section">
+      <div class="section-label">Achievement</div>
+      <div class="ach-grid" id="achGrid"></div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /page -->
+
+<!-- Share modal -->
+<div id="share-overlay" onclick="shareOverlayClick(event)">
+  <div id="share-modal">
+    <div class="share-header">
+      <span class="share-title">📤 Share Statistik</span>
+      <button class="share-close" onclick="closeShareModal()">✕</button>
+    </div>
+    <div id="share-canvas-wrap">
+      <canvas id="share-canvas"></canvas>
+    </div>
+    <div class="share-opt-group">
+      <div class="share-opt-label">Format</div>
+      <div class="share-opt-btns">
+        <button class="share-opt-btn active" onclick="setShareFormat(this,'story')">9:16 Story</button>
+        <button class="share-opt-btn" onclick="setShareFormat(this,'square')">1:1 Feed</button>
+      </div>
+    </div>
+    <div class="share-opt-group">
+      <div class="share-opt-label">Tema</div>
+      <div class="share-opt-btns">
+        <button class="share-opt-btn active" onclick="setShareTheme(this,'dark')">Gelap</button>
+        <button class="share-opt-btn" onclick="setShareTheme(this,'light')">Terang</button>
+        <button class="share-opt-btn" onclick="setShareTheme(this,'amber')">Emas</button>
+      </div>
+    </div>
+    <button class="share-dl-btn" onclick="downloadShareCard()">⬇ Download Gambar</button>
+  </div>
+</div>
+
+<script>
+// ── Supabase config (sama dengan index.html) ─────────────────
+const SUPA_URL = 'https://ceuklfkhzdhsotfikhyo.supabase.co';
+const SUPA_KEY = 'sb_publishable_bp1H9QF0a5S-UtBVm7-AZg_-j2NhQGz';
+let authUser = null;
+
+async function supaFetch(path, opts = {}) {
+  const token = authUser?.accessToken;
+  return fetch(SUPA_URL + path, {
+    ...opts,
+    headers: {
+      'apikey': SUPA_KEY, 'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': 'Bearer ' + token } : {}),
+      ...(opts.headers || {})
+    }
+  });
+}
+
+async function authLoadUser(token) {
+  try {
+    const r = await fetch(SUPA_URL + '/auth/v1/user', {
+      headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + token }
+    });
+    if (!r.ok) return null;
+    const u = await r.json();
+    return {
+      id: u.id, email: u.email,
+      name: u.user_metadata?.full_name || u.email?.split('@')[0] || 'User',
+      avatar: u.user_metadata?.avatar_url || null,
+      createdAt: u.created_at,
+      accessToken: token
+    };
+  } catch { return null; }
+}
+
+// ── Theme ────────────────────────────────────────────────────
+const savedTheme = localStorage.getItem('q_theme');
+if (savedTheme === 'dark') document.body.classList.add('dark');
+document.getElementById('themeBtn').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('q_theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+});
+
+// ── SURAHS lookup (114 surah names) ──────────────────────────
+const SURAH_NAMES = ["Al-Fatihah","Al-Baqarah","Ali 'Imran","An-Nisa'","Al-Ma'idah","Al-An'am","Al-A'raf","Al-Anfal","At-Taubah","Yunus","Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra'","Al-Kahf","Maryam","Ta Ha","Al-Anbiya'","Al-Hajj","Al-Mu'minun","An-Nur","Al-Furqan","Asy-Syu'ara'","An-Naml","Al-Qasas","Al-'Ankabut","Ar-Rum","Luqman","As-Sajdah","Al-Ahzab","Saba'","Fatir","Ya Sin","As-Saffat","Sad","Az-Zumar","Ghafir","Fussilat","Asy-Syura","Az-Zukhruf","Ad-Dukhan","Al-Jasiyah","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf","Az-Zariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqi'ah","Al-Hadid","Al-Mujadilah","Al-Hasyr","Al-Mumtahanah","As-Saf","Al-Jumu'ah","Al-Munafiqun","At-Tagabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqah","Al-Ma'arij","Nuh","Al-Jin","Al-Muzzammil","Al-Muddassir","Al-Qiyamah","Al-Insan","Al-Mursalat","An-Naba'","An-Nazi'at","'Abasa","At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Insyiqaq","Al-Buruj","At-Tariq","Al-A'la","Al-Gasyiyah","Al-Fajr","Al-Balad","Asy-Syams","Al-Lail","Ad-Duha","Asy-Syarh","At-Tin","Al-'Alaq","Al-Qadr","Al-Bayyinah","Az-Zalzalah","Al-'Adiyat","Al-Qari'ah","At-Takasur","Al-'Asr","Al-Humazah","Al-Fil","Quraisy","Al-Ma'un","Al-Kausar","Al-Kafirun","An-Nasr","Al-Masad","Al-Ikhlas","Al-Falaq","An-Nas"];
+const SURAH_AYAT  = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,52,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,45,38,24,43,33,54,27,45,36,19,25,24,20,98,8,8,22,8,75,60,10,25,5,8,6,3,5,4,7,3,6,3,5,4,5,6,20,6,6,3,5,12,5,8,8,3,11,11,5,4,5,4,7,3,6,4];
+
+// ── ACHIEVEMENTS definition ──────────────────────────────────
+const ACHIEVEMENTS = [
+  { id:'first_read',   icon:'✨', title:'Mulai Perjalanan',  desc:'Pertama kali membaca Al-Quran' },
+  { id:'streak_7',     icon:'🔥', title:'7 Hari Berturut',   desc:'Konsisten 7 hari tanpa putus' },
+  { id:'streak_30',    icon:'⚡', title:'30 Hari Berturut',  desc:'Satu bulan penuh keistiqomahan' },
+  { id:'streak_100',   icon:'💎', title:'100 Hari Berturut', desc:'Legenda — tak pernah bolong' },
+  { id:'ayat_1000',    icon:'📖', title:'1.000 Ayat',        desc:'Seribu ayat telah terbaca' },
+  { id:'ayat_5000',    icon:'📚', title:'5.000 Ayat',        desc:'Lima ribu ayat — luar biasa' },
+  { id:'ayat_10000',   icon:'🌟', title:'10.000 Ayat',       desc:'Hafidz in progress' },
+  { id:'khatam_1',     icon:'🎯', title:'Khatam Pertama',    desc:'Alhamdulillah, 30 juz selesai' },
+  { id:'khatam_3',     icon:'🏅', title:'Khatam 3×',         desc:'Tiga kali menyelesaikan Al-Quran' },
+  { id:'kahf_jumat',   icon:'🌙', title:'Penjaga Jumat',     desc:'Baca Al-Kahf di hari Jumat' },
+];
+
+// ── Stats state ──────────────────────────────────────────────
+let statsData = null;
+
+// ── Init ─────────────────────────────────────────────────────
+async function init() {
+  const token = localStorage.getItem('q_auth_token');
+  if (!token) { showGate(); return; }
+
+  const user = await authLoadUser(token);
+  if (!user) { showGate(); return; }
+
+  authUser = user;
+  showProfile(user);
+  await loadAllStats();
+}
+
+function showGate() {
+  document.getElementById('gate').classList.add('show');
+}
+
+function showProfile(user) {
+  document.getElementById('content').style.display = 'block';
+  const av = document.getElementById('profAvatar');
+  if (user.avatar) av.innerHTML = `<img src="${user.avatar}" alt="">`;
+  else av.textContent = user.name[0].toUpperCase();
+
+  document.getElementById('profName').textContent = user.name;
+  document.getElementById('profEmail').textContent = user.email;
+
+  const joined = user.createdAt
+    ? 'Bergabung ' + new Date(user.createdAt).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+    : '';
+  document.getElementById('profJoined').textContent = joined;
+}
+
+// ── Load semua data ───────────────────────────────────────────
+async function loadAllStats() {
+  const [logs, surahProg, achievements, progress] = await Promise.all([
+    fetchDailyLogs(),
+    fetchSurahProgress(),
+    fetchAchievements(),
+    fetchProgress()
+  ]);
+
+  statsData = computeStats(logs, surahProg, progress);
+  renderStreak(statsData);
+  renderHeroStats(statsData);
+  renderHeatmap(logs);
+  renderBarChart(logs);
+  renderSurahProgress(surahProg);
+  renderAchievements(achievements);
+}
+
+async function fetchDailyLogs() {
+  try {
+    const since = new Date(); since.setFullYear(since.getFullYear() - 1);
+    const r = await supaFetch(
+      `/rest/v1/quran_daily_log?user_id=eq.${authUser.id}&log_date=gte.${since.toISOString().split('T')[0]}&order=log_date.asc&select=log_date,ayat_count,read_seconds`
+    );
+    return await r.json();
+  } catch { return []; }
+}
+
+async function fetchSurahProgress() {
+  try {
+    const r = await supaFetch(
+      `/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&select=surah_num,ayat_num`
+    );
+    const rows = await r.json();
+    // Group by surah
+    const map = {};
+    rows.forEach(({ surah_num, ayat_num }) => {
+      if (!map[surah_num]) map[surah_num] = new Set();
+      map[surah_num].add(ayat_num);
+    });
+    return map; // { surah_num: Set(ayat_nums) }
+  } catch { return {}; }
+}
+
+async function fetchAchievements() {
+  try {
+    const r = await supaFetch(
+      `/rest/v1/quran_achievements?user_id=eq.${authUser.id}&select=achievement_id,unlocked_at`
+    );
+    return await r.json();
+  } catch { return []; }
+}
+
+async function fetchProgress() {
+  try {
+    const r = await supaFetch(
+      `/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=khatam_count`
+    );
+    const rows = await r.json();
+    return rows[0] || {};
+  } catch { return {}; }
+}
+
+// ── Compute stats ─────────────────────────────────────────────
+function computeStats(logs, surahProg, progress) {
+  const logMap = {};
+  logs.forEach(l => { logMap[l.log_date] = l; });
+
+  // Streak
+  let streak = 0, bestStreak = 0, cur = 0;
+  const today = new Date();
+  const check = new Date(today);
+  while (true) {
+    const d = check.toISOString().split('T')[0];
+    if (logMap[d]) { streak++; check.setDate(check.getDate() - 1); }
+    else break;
+  }
+  // Best streak (scan all logs)
+  const sortedDates = logs.map(l => l.log_date).sort();
+  let prev = null;
+  sortedDates.forEach(d => {
+    if (prev) {
+      const diff = (new Date(d) - new Date(prev)) / 86400000;
+      cur = diff === 1 ? cur + 1 : 1;
+    } else cur = 1;
+    bestStreak = Math.max(bestStreak, cur);
+    prev = d;
+  });
+
+  const totalAyat = logs.reduce((a, b) => a + (b.ayat_count || 0), 0);
+  const totalSeconds = logs.reduce((a, b) => a + (b.read_seconds || 0), 0);
+  const activeDays = logs.length;
+  const avgDay = activeDays ? Math.round(totalAyat / activeDays) : 0;
+
+  // Week ayat
+  const oneWeekAgo = new Date(); oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+  const weekAyat = logs.filter(l => new Date(l.log_date) >= oneWeekAgo)
+    .reduce((a, b) => a + (b.ayat_count || 0), 0);
+
+  // Month ayat
+  const oneMonthAgo = new Date(); oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
+  const monthAyat = logs.filter(l => new Date(l.log_date) >= oneMonthAgo)
+    .reduce((a, b) => a + (b.ayat_count || 0), 0);
+
+  return {
+    streak, bestStreak, totalAyat, totalSeconds, activeDays, avgDay,
+    weekAyat, monthAyat,
+    khatamCount: progress.khatam_count || 0
+  };
+}
+
+// ── Render streak ─────────────────────────────────────────────
+function renderStreak(s) {
+  document.getElementById('streakNum').textContent = s.streak;
+  document.getElementById('streakBest').textContent = `Best streak: ${s.bestStreak} hari`;
+}
+
+// ── Render hero stats ─────────────────────────────────────────
+function renderHeroStats(s) {
+  document.getElementById('statTotalAyat').textContent = s.totalAyat.toLocaleString('id-ID');
+  document.getElementById('statAvgDay').textContent = `${s.avgDay}/hari rata-rata`;
+
+  // Waktu estimasi: ~30 detik per ayat kalau tidak ada data read_seconds
+  const seconds = s.totalSeconds || s.totalAyat * 30;
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  document.getElementById('statWaktu').textContent = hrs > 0 ? `${hrs}j ${mins}m` : `${mins}m`;
+
+  document.getElementById('statHariAktif').textContent = s.activeDays;
+  document.getElementById('statKhatam').textContent = s.khatamCount + '×';
+}
+
+// ── Render heatmap ────────────────────────────────────────────
+function renderHeatmap(logs) {
+  const logMap = {};
+  let maxAyat = 0;
+  logs.forEach(l => {
+    logMap[l.log_date] = l.ayat_count;
+    maxAyat = Math.max(maxAyat, l.ayat_count);
+  });
+
+  const cols = document.getElementById('heatmapCols');
+  const monthsEl = document.getElementById('heatmapMonths');
+  cols.innerHTML = ''; monthsEl.innerHTML = '';
+
+  // Build 52 weeks ending today
+  const today = new Date();
+  // Start from Sunday 52 weeks ago
+  const start = new Date(today);
+  start.setDate(start.getDate() - (52 * 7) + (7 - today.getDay()));
+
+  const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  let lastMonth = -1;
+  let monthPositions = [];
+
+  for (let w = 0; w < 52; w++) {
+    const col = document.createElement('div');
+    col.className = 'heatmap-col';
+
+    for (let d = 0; d < 7; d++) {
+      const date = new Date(start);
+      date.setDate(start.getDate() + w * 7 + d);
+      if (date > today) { col.appendChild(document.createElement('div')); continue; }
+
+      const dateStr = date.toISOString().split('T')[0];
+      const ayat = logMap[dateStr] || 0;
+      const level = ayat === 0 ? 0 : ayat < maxAyat * 0.25 ? 1 : ayat < maxAyat * 0.5 ? 2 : ayat < maxAyat * 0.75 ? 3 : 4;
+
+      const cell = document.createElement('div');
+      cell.className = 'heatmap-cell';
+      if (level > 0) cell.setAttribute('data-level', level);
+      const tip = document.createElement('div');
+      tip.className = 'tooltip';
+      tip.textContent = ayat > 0
+        ? `${date.toLocaleDateString('id-ID', {day:'numeric',month:'short'})}: ${ayat} ayat`
+        : date.toLocaleDateString('id-ID', {day:'numeric',month:'short'});
+      cell.appendChild(tip);
+      col.appendChild(cell);
+
+      // Track month labels
+      if (d === 0) {
+        const m = date.getMonth();
+        if (m !== lastMonth) { monthPositions.push({ w, label: MONTHS[m] }); lastMonth = m; }
+      }
+    }
+    cols.appendChild(col);
+  }
+
+  // Render month labels (approximate positions)
+  let html = '';
+  let prevW = 0;
+  monthPositions.forEach((mp, i) => {
+    const gap = mp.w - prevW;
+    html += `<span style="flex:${Math.max(gap,1)};padding-left:2px">${mp.label}</span>`;
+    prevW = mp.w;
+  });
+  monthsEl.innerHTML = html;
+}
+
+// ── Render bar chart (8 minggu) ───────────────────────────────
+function renderBarChart(logs) {
+  const logMap = {};
+  logs.forEach(l => { logMap[l.log_date] = (logMap[l.log_date] || 0) + l.ayat_count; });
+
+  const weeks = [];
+  const today = new Date();
+  for (let i = 7; i >= 0; i--) {
+    const weekStart = new Date(today);
+    weekStart.setDate(today.getDate() - i * 7 - today.getDay());
+    let total = 0;
+    for (let d = 0; d < 7; d++) {
+      const dd = new Date(weekStart);
+      dd.setDate(weekStart.getDate() + d);
+      const key = dd.toISOString().split('T')[0];
+      total += logMap[key] || 0;
+    }
+    const label = i === 0 ? 'Ini' : i === 1 ? 'Lalu' : `${i}w`;
+    weeks.push({ label, total, current: i === 0 });
+  }
+
+  const maxVal = Math.max(...weeks.map(w => w.total), 1);
+  const chart = document.getElementById('barChart');
+  chart.innerHTML = weeks.map(w => `
+    <div class="bar-col">
+      <div class="bar-val">${w.total > 0 ? w.total : ''}</div>
+      <div class="bar-fill${w.current ? ' current' : ''}" style="height:${Math.max(2, (w.total / maxVal) * 64)}px"></div>
+      <div class="bar-label">${w.label}</div>
+    </div>
+  `).join('');
+}
+
+// ── Render surah progress ─────────────────────────────────────
+let showAllSurah = false;
+function renderSurahProgress(surahMap) {
+  const list = document.getElementById('surahProgList');
+
+  // Build array sorted by % desc
+  const items = [];
+  for (let n = 1; n <= 114; n++) {
+    const readSet = surahMap[n] || new Set();
+    const total = SURAH_AYAT[n - 1];
+    const read = Math.min(readSet.size, total);
+    const pct = Math.round((read / total) * 100);
+    items.push({ n, name: SURAH_NAMES[n - 1], read, total, pct });
+  }
+  items.sort((a, b) => b.pct - a.pct);
+
+  const visible = showAllSurah ? items : items.filter(i => i.pct > 0).slice(0, 10);
+  const hasMore = items.filter(i => i.pct > 0).length > 10;
+
+  if (visible.length === 0) {
+    list.innerHTML = `<div style="padding:2rem;text-align:center;font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text3)">Belum ada surah yang dibaca. Yuk mulai! 📖</div>`;
+    return;
+  }
+
+  list.innerHTML = visible.map(item => `
+    <div class="surah-prog-item">
+      <span class="spi-num">${item.n}</span>
+      <span class="spi-name">${item.name}</span>
+      <div class="spi-bar-wrap"><div class="spi-bar-fill${item.pct >= 100 ? ' done' : ''}" style="width:${item.pct}%"></div></div>
+      <span class="spi-pct${item.pct >= 100 ? ' done' : ''}">${item.pct >= 100 ? '✓' : item.pct + '%'}</span>
+    </div>
+  `).join('') + (hasMore && !showAllSurah ? `<button class="show-more-btn" onclick="showAllSurah=true;renderSurahProgress(window._lastSurahMap)">Tampilkan semua surah ▾</button>` : '');
+
+  window._lastSurahMap = surahMap;
+}
+
+// ── Render achievements ───────────────────────────────────────
+function renderAchievements(unlockedRows) {
+  const unlockedMap = {};
+  unlockedRows.forEach(r => { unlockedMap[r.achievement_id] = r.unlocked_at; });
+
+  const grid = document.getElementById('achGrid');
+  grid.innerHTML = ACHIEVEMENTS.map(ach => {
+    const isUnlocked = !!unlockedMap[ach.id];
+    const date = isUnlocked
+      ? new Date(unlockedMap[ach.id]).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+      : null;
+    return `
+      <div class="ach-card ${isUnlocked ? 'unlocked' : 'locked'}">
+        <span class="ach-emoji">${ach.icon}</span>
+        <div class="ach-title">${ach.title}</div>
+        <div class="ach-desc">${ach.desc}</div>
+        ${date ? `<div class="ach-date">🗓 ${date}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// SHARE CARD — Canvas generator
+// ═══════════════════════════════════════════════════════════
+
+const SHARE_THEMES = {
+  dark:  { bg:'#0e0e0e', card:'#141414', accent:'#EF9F27', text:'#f0ede8', sub:'#9a9690', grid:'rgba(255,255,255,0.04)', green:'#22c55e' },
+  light: { bg:'#faf9f7', card:'#ffffff', accent:'#BA7517', text:'#1a1816', sub:'#6b6762', grid:'rgba(0,0,0,0.04)', green:'#1D9E75' },
+  amber: { bg:'#120900', card:'#1a0e00', accent:'#EF9F27', text:'#f5e6c8', sub:'#c4a06a', grid:'rgba(239,159,39,0.06)', green:'#4ade80' },
+};
+
+let shareFormat = 'story';
+let shareTheme  = 'dark';
+
+function setShareFormat(btn, f) {
+  shareFormat = f;
+  document.querySelectorAll('.share-opt-btns .share-opt-btn').forEach(b => {
+    if (b.onclick?.toString().includes('setShareFormat')) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  renderShareCard();
+}
+function setShareTheme(btn, t) {
+  shareTheme = t;
+  document.querySelectorAll('.share-opt-btns .share-opt-btn').forEach(b => {
+    if (b.onclick?.toString().includes('setShareTheme')) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  renderShareCard();
+}
+
+function openShareModal() {
+  document.getElementById('share-overlay').classList.add('open');
+  setTimeout(renderShareCard, 50);
+}
+function closeShareModal() { document.getElementById('share-overlay').classList.remove('open'); }
+function shareOverlayClick(e) { if (e.target === document.getElementById('share-overlay')) closeShareModal(); }
+
+function renderShareCard() {
+  if (!statsData || !authUser) return;
+  const canvas = document.getElementById('share-canvas');
+  const isStory = shareFormat === 'story';
+  const W = isStory ? 1080 : 1080;
+  const H = isStory ? 1920 : 1080;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const T = SHARE_THEMES[shareTheme];
+  const pad = isStory ? 90 : 80;
+
+  // BG
+  ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 96) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 96) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // Top accent bar
+  ctx.fillStyle = T.accent; ctx.fillRect(0, 0, W, isStory ? 8 : 6);
+
+  // Site watermark
+  ctx.fillStyle = T.sub; ctx.textAlign = 'right'; ctx.direction = 'ltr';
+  ctx.font = `500 ${isStory ? 30 : 26}px monospace`;
+  ctx.fillText('quran.mungxbt.site', W - pad, isStory ? 72 : 56);
+
+  const cx = W / 2;
+  const topY = isStory ? H * 0.18 : H * 0.15;
+
+  // Arabic decoration
+  ctx.fillStyle = T.accent + '40'; ctx.textAlign = 'center';
+  ctx.font = `${isStory ? 80 : 70}px serif`;
+  ctx.fillText('بِسْمِ اللّٰهِ', cx, topY);
+
+  // Username
+  ctx.fillStyle = T.sub; ctx.textAlign = 'center';
+  ctx.font = `500 ${isStory ? 34 : 30}px sans-serif`;
+  ctx.fillText('@' + (authUser.name || 'user'), cx, topY + (isStory ? 70 : 60));
+
+  // Divider
+  ctx.strokeStyle = T.accent + '50'; ctx.lineWidth = 1;
+  const divY = topY + (isStory ? 100 : 88);
+  ctx.beginPath(); ctx.moveTo(pad, divY); ctx.lineTo(W - pad, divY); ctx.stroke();
+
+  // Main stat — streak
+  const statY = isStory ? H * 0.42 : H * 0.4;
+  ctx.fillStyle = T.accent; ctx.textAlign = 'center';
+  ctx.font = `900 ${isStory ? 180 : 160}px sans-serif`;
+  ctx.fillText(statsData.streak, cx, statY);
+
+  ctx.fillStyle = T.text; ctx.font = `700 ${isStory ? 52 : 46}px sans-serif`;
+  ctx.fillText('HARI STREAK 🔥', cx, statY + (isStory ? 60 : 52));
+
+  // Sub stats row
+  const rowY = isStory ? H * 0.62 : H * 0.64;
+  const colW = (W - pad * 2) / 3;
+
+  const subStats = [
+    { val: statsData.weekAyat.toLocaleString('id-ID'), label: 'Ayat\nMinggu Ini' },
+    { val: statsData.totalAyat.toLocaleString('id-ID'), label: 'Total\nAyat' },
+    { val: statsData.activeDays.toString(), label: 'Hari\nAktif' },
+  ];
+  const fs = isStory ? 64 : 56;
+  const lfs = isStory ? 30 : 26;
+  subStats.forEach((s, i) => {
+    const x = pad + colW * i + colW / 2;
+    // Card bg
+    ctx.fillStyle = T.card + 'cc';
+    roundRect(ctx, pad + colW * i + 10, rowY - (isStory ? 100 : 88), colW - 20, isStory ? 180 : 160, 16);
+    ctx.fill();
+    // Value
+    ctx.fillStyle = i === 0 ? T.green : T.text;
+    ctx.font = `800 ${fs}px sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(s.val, x, rowY + (isStory ? 12 : 10));
+    // Label (2 lines)
+    ctx.fillStyle = T.sub; ctx.font = `400 ${lfs}px sans-serif`;
+    s.label.split('\n').forEach((line, li) => {
+      ctx.fillText(line, x, rowY + (isStory ? 12 : 10) + (li + 1) * (lfs + 6) + 10);
+    });
+  });
+
+  // Bottom quote
+  ctx.fillStyle = T.sub; ctx.textAlign = 'center';
+  ctx.font = `italic ${isStory ? 34 : 30}px serif`;
+  const qY = isStory ? H * 0.85 : H * 0.88;
+  ctx.fillText('"Sesungguhnya sesudah kesulitan itu ada kemudahan"', cx, qY);
+  ctx.font = `${isStory ? 28 : 24}px monospace`;
+  ctx.fillText('QS. Al-Insyirah: 6', cx, qY + (isStory ? 44 : 38));
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function downloadShareCard() {
+  const canvas = document.getElementById('share-canvas');
+  const a = document.createElement('a');
+  a.download = `quran-stats-${shareFormat}-${shareTheme}.png`;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+// ── Start ─────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
