@@ -216,6 +216,19 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .empty-arab { font-family: 'Amiri Quran', serif; font-size: 40px; color: var(--amber); margin-bottom: 1rem; opacity: 0.7; }
 .empty-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); margin-bottom: 0.5rem; }
 .empty-sub { font-size: 0.85rem; color: var(--text2); }
+.empty-open-sidebar {
+  display: none;
+  margin-top: 1.5rem;
+  padding: 10px 24px; border-radius: 24px;
+  background: var(--amber); border: none; color: #fff;
+  font-family: 'DM Mono', monospace; font-size: 0.7rem;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer; transition: background 0.15s;
+}
+.empty-open-sidebar:hover { background: var(--amber-dim); }
+@media (max-width: 768px) {
+  .empty-open-sidebar { display: inline-block; }
+}
 
 .surah-header { text-align: center; margin-bottom: 2.5rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
 .sh-tag { display: inline-block; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); background: var(--amber-glow); border: 1px solid var(--amber-border); padding: 3px 8px; border-radius: 3px; margin-bottom: 1rem; }
@@ -313,10 +326,14 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%);
   background: var(--text); color: var(--bg);
   font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.05em;
-  padding: 4px 8px; border-radius: 4px; white-space: nowrap;
+  padding: 5px 9px; border-radius: 4px;
+  white-space: normal; width: max-content; max-width: 220px; line-height: 1.5;
   pointer-events: none; opacity: 0; transition: opacity 0.15s, transform 0.15s;
   transform: translateX(-50%) translateY(4px);
   z-index: 500;
+}
+@media (max-width: 768px) {
+  .btn-tooltip-wrap .btn-tip { display: none; }
 }
 .btn-tooltip-wrap .btn-tip::after {
   content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
@@ -574,10 +591,24 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .audio-play-btn:hover { background: var(--amber-dim); }
 .audio-play-btn.loading { background: var(--bg3); color: var(--text3); cursor: default; animation: pulse 1s infinite; }
 .audio-play-btn.playing { background: var(--amber-dim); }
-.audio-progress-wrap { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.audio-progress { width: 100%; height: 3px; background: var(--bg3); border-radius: 2px; cursor: pointer; appearance: none; accent-color: var(--amber); }
-.audio-progress::-webkit-slider-thumb { width: 10px; height: 10px; }
-.audio-time { font-family: 'DM Mono', monospace; font-size: 0.52rem; color: var(--text3); letter-spacing: 0.04em; }
+.audio-progress-wrap { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.audio-progress {
+  flex: 1; height: 3px; background: var(--bg3); border-radius: 2px;
+  cursor: pointer; appearance: none; -webkit-appearance: none;
+  accent-color: var(--amber); margin: 0; min-width: 0;
+}
+.audio-progress::-webkit-slider-container { align-items: center; }
+.audio-progress::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 2px; background: var(--bg3);
+}
+.audio-progress::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--amber); margin-top: -3.5px; cursor: pointer;
+}
+.audio-progress::-moz-range-track { height: 3px; border-radius: 2px; background: var(--bg3); }
+.audio-progress::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); border: none; cursor: pointer; }
+.audio-time { font-family: 'DM Mono', monospace; font-size: 0.52rem; color: var(--text3); letter-spacing: 0.04em; white-space: nowrap; flex-shrink: 0; }
 .audio-qari {
   font-family: 'DM Mono', monospace; font-size: 0.52rem; color: var(--text3);
   letter-spacing: 0.04em; white-space: nowrap; cursor: pointer;
@@ -769,6 +800,9 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 }
 .panduan-item:hover { background: var(--bg3); }
 .panduan-item:hover .panduan-ref { color: var(--amber); }
+.panduan-item.active { background: var(--amber-glow); border-left-color: var(--amber); }
+.panduan-item.active .panduan-item-text { color: var(--amber); font-weight: 600; }
+.panduan-item.active .panduan-ref { color: var(--amber-dim); }
 .panduan-item-text {
   font-family: 'DM Sans', sans-serif; font-size: 0.74rem;
   color: var(--text2); line-height: 1.45; flex: 1; min-width: 0;
@@ -855,6 +889,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
         <div class="empty-arab">بِسْمِ اللّٰهِ</div>
         <div class="empty-title">Mulai Membaca</div>
         <p class="empty-sub">Pilih surah dari sidebar untuk memulai</p>
+        <button class="empty-open-sidebar" onclick="toggleSidebar()">☰ Pilih Surah</button>
       </div>
       <div id="ayat-container"></div>
       <div id="loading"><div class="loader"></div><span>Memuat ayat...</span></div>
@@ -1305,9 +1340,9 @@ function renderAyat(data, tjByAyah={}) {
             <button class="ayat-check-btn${readAyats.has(ayat.nomorAyat)?' checked':''}" id="chk-${s.n}-${ayat.nomorAyat}" onclick="toggleAyatRead(${s.n},${ayat.nomorAyat},${ayats.length},this)">
               <span class="chk-ripple"></span>
               <span class="chk-icon">${readAyats.has(ayat.nomorAyat)?'✓':'○'}</span>
-              <span>${readAyats.has(ayat.nomorAyat)?'Dibaca':'Tandai'}</span>
+              <span>${readAyats.has(ayat.nomorAyat)?'✓ Sudah Dibaca':'Tandai Dibaca'}</span>
             </button>
-            <div class="btn-tip">Tandai sudah dibaca — otomatis simpan posisi terakhir baca lintas device</div>
+            <div class="btn-tip">Tandai ayat ini sebagai sudah dibaca — dicatat sebagai bookmark posisi terakhir, disinkron lintas device, dan dihitung dalam statistik & pencapaian kamu</div>
           </div>
         </div>
         <div class="audio-bar hidden">
@@ -1880,7 +1915,7 @@ async function authSignOut() {
     const icon = btn.querySelector('.chk-icon');
     const label = btn.querySelector('span:last-child');
     if (icon)  icon.textContent  = '○';
-    if (label) label.textContent = 'Tandai';
+    if (label) label.textContent = 'Tandai Dibaca';
   });
 
   // Reset progress bar surah kalau ada
@@ -2638,11 +2673,11 @@ function renderPanduanList() {
       </div>
       <div class="panduan-items ${panduanOpenCat===cat.id?'open':''}">
         ${cat.items.map((item,i) => `
-          <div class="panduan-item" onclick="panduanGoTo(${item.refs[0].s},${item.refs[0].a})">
+          <div class="panduan-item" onclick="panduanGoTo(${item.refs[0].s},${item.refs[0].a},this)">
             <div style="flex:1;min-width:0">
               <div class="panduan-item-text">${item.text}</div>
               <div class="panduan-multi">
-                ${item.refs.map(r=>`<span class="panduan-ref"><span class="panduan-ref-link" onclick="event.stopPropagation();panduanGoTo(${r.s},${r.a})">QS. ${r.label}</span></span>`).join('')}
+                ${item.refs.map(r=>`<span class="panduan-ref"><span class="panduan-ref-link" onclick="event.stopPropagation();panduanGoTo(${r.s},${r.a},this)">QS. ${r.label}</span></span>`).join('')}
               </div>
             </div>
           </div>`).join('')}
@@ -2655,10 +2690,14 @@ function togglePanduanCat(id) {
   renderPanduanList();
 }
 
-function panduanGoTo(surahNum, ayatNum) {
+function panduanGoTo(surahNum, ayatNum, clickedEl) {
+  // Hapus active dari semua item panduan
+  document.querySelectorAll('.panduan-item').forEach(el => el.classList.remove('active'));
+  // Set active ke item yang diklik
+  const item = clickedEl ? clickedEl.closest('.panduan-item') : null;
+  if (item) item.classList.add('active');
   scrollToAyat = ayatNum;
   loadSurah(surahNum);
-  // Switch back ke surah tab visually tapi jangan ubah currentTab supaya panduan tetap selected
   document.getElementById('surah-list').style.display = 'none';
   document.getElementById('panduan-list').style.display = '';
   if (window.innerWidth<=768) closeSidebar();
@@ -2893,7 +2932,7 @@ function _applyConfirmedToDom(surahNum) {
     if (btn) {
       btn.classList.add('checked');
       btn.querySelector('.chk-icon').textContent = '✓';
-      btn.querySelector('span:last-child').textContent = 'Dibaca';
+      btn.querySelector('span:last-child').textContent = '✓ Sudah Dibaca';
     }
     if (wrap) wrap.classList.add('read');
   });
@@ -2920,7 +2959,7 @@ function toggleAyatRead(surahNum, ayatNum, totalAyat, btn) {
 
   btn.classList.add('checked', 'rippling');
   btn.querySelector('.chk-icon').textContent = '✓';
-  btn.querySelector('span:last-child').textContent = 'Dibaca';
+  btn.querySelector('span:last-child').textContent = '✓ Sudah Dibaca';
   const wrap = document.getElementById(`ayat-${ayatNum}`);
   if (wrap) wrap.classList.add('read');
   setTimeout(() => btn.classList.remove('rippling'), 400);
@@ -3009,7 +3048,7 @@ function resetSurahCheck(surahNum) {
     if (b) {
       b.classList.remove('checked');
       b.querySelector('.chk-icon').textContent = '○';
-      b.querySelector('span:last-child').textContent = 'Tandai';
+      b.querySelector('span:last-child').textContent = 'Tandai Dibaca';
     }
   });
 
