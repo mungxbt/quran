@@ -1474,8 +1474,10 @@ async function authPullSettings() {
     const r = await supaFetch(`/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=*`);
     if (!r.ok) { window._isPullingSettings = false; return; }
     const rows = await r.json();
+    console.log('[pull] rows dari DB:', JSON.stringify(rows));
     if (!rows.length) { window._isPullingSettings = false; return; }
     const d = rows[0];
+    console.log('[pull] last_surah:', d.last_surah, '| last_ayat:', d.last_ayat);
 
     // Apply features
     if (d.features) {
@@ -1521,8 +1523,10 @@ async function authPullSettings() {
       lastProgress.lastSurah = d.last_surah;
       lastProgress.lastAyat  = d.last_ayat || null;
     }
+    console.log('[pull] lastProgress setelah set:', JSON.stringify(lastProgress), '| authUser:', !!authUser);
 
     updateResumeBtn();
+    console.log('[pull] resumeBtn visible:', document.getElementById('resumeBtn')?.classList.contains('visible'));
     document.getElementById('authSyncStatusUser').textContent = '✓ Progress tersinkron';
 
     // Pull selesai — baru boleh push lagi
