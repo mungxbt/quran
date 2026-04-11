@@ -199,21 +199,20 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.04em;
   color: var(--text3); text-transform: uppercase;
 }
-.heatmap-body { display: flex; gap: 4px; }
+.heatmap-body { display: flex; gap: 6px; align-items: flex-start; }
 .heatmap-days {
   display: flex; flex-direction: column; gap: 3px;
   font-family: 'DM Mono', monospace; font-size: 0.5rem;
-  color: var(--text3); padding-top: 1px; flex-shrink: 0;
+  color: var(--text3); flex-shrink: 0;
 }
-.heatmap-days span { height: 11px; line-height: 11px; }
-.heatmap-cols { display: flex; gap: 3px; flex: 1; }
-.heatmap-col { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.heatmap-days span { height: 13px; line-height: 13px; display: flex; align-items: center; }
+.heatmap-cols { display: flex; gap: 3px; flex: 1; overflow: hidden; }
+.heatmap-col { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .heatmap-cell {
   width: 100%; aspect-ratio: 1; border-radius: 2px;
   background: var(--bg3); transition: transform 0.1s;
-  cursor: default; max-width: 18px; max-height: 18px;
+  cursor: default;
 }
-.heatmap-cols { max-width: calc(26 * 22px); }
 .heatmap-cell:hover { transform: scale(1.4); z-index: 10; }
 .heatmap-cell[data-level="1"] { background: rgba(29,158,117,0.25); }
 .heatmap-cell[data-level="2"] { background: rgba(29,158,117,0.5); }
