@@ -1486,6 +1486,9 @@ async function authPullSettings() {
               const offset = target.getBoundingClientRect().top + window.scrollY - 100;
               window.scrollTo({ top: offset, behavior: 'smooth' });
             }, 80);
+          } else {
+            // DOM belum selesai render — biarkan renderAyat() yang handle scroll
+            scrollToAyat = d.last_ayat;
           }
         }
       } else {
@@ -1604,8 +1607,8 @@ async function authSignOut() {
   localStorage.removeItem('q_auth_token');
 
   // Bersihkan semua state ceklist dari DOM dan memory
-  localStorage.removeItem('q_last_surah');
-  localStorage.removeItem('q_last_ayat');
+  // CATATAN: q_last_surah & q_last_ayat SENGAJA tidak dihapus —
+  // dipakai sebagai cache restore posisi saat login ulang
   checkSession   = {};
   checkConfirmed = {};
   lastProgress   = {};
@@ -1698,6 +1701,8 @@ localStorage.removeItem('q_bm');
 // Pre-load posisi terakhir dari cache localStorage — render instan sebelum Supabase
 // (akan di-override oleh authPullSettings jika data DB berbeda)
 (function preloadLastPosition() {
+  // Hanya preload kalau ada token — cegah race condition sebelum authInit selesai
+  if (!localStorage.getItem('q_auth_token')) return;
   const s = parseInt(localStorage.getItem('q_last_surah'));
   const a = parseInt(localStorage.getItem('q_last_ayat'));
   if (!s) return;
