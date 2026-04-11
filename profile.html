@@ -1095,15 +1095,14 @@ function _drawStreakTemplate(ctx, W, H, pad, isStory) {
   ctx.textAlign = 'left';
   ctx.fillText(streakStr, pad - 8, centerY + Math.round(190*fs));
 
-  // Orange accent dot — di atas kanan angka streak, ngikutin lebar teks
-  const dotR = Math.round(22*fs);
-  const numWidth = ctx.measureText(streakStr).width;
-  const dotX = (pad - 8) + numWidth + dotR + Math.round(12*fs);
-  const dotY = centerY + Math.round(190*fs) - numFs + dotR;
-  ctx.fillStyle = '#FC4C02';
-  ctx.beginPath();
-  ctx.arc(dotX, dotY, dotR, 0, Math.PI * 2);
-  ctx.fill();
+  // Orange gradient line accent
+  const lineY = centerY + Math.round(210*fs);
+  const lineW = Math.round(220*fs);
+  const lineGrad = ctx.createLinearGradient(pad - 8, 0, pad - 8 + lineW, 0);
+  lineGrad.addColorStop(0, '#FC4C02');
+  lineGrad.addColorStop(1, 'rgba(252,76,2,0)');
+  ctx.fillStyle = lineGrad;
+  ctx.fillRect(pad - 8, lineY, lineW, Math.round(6*fs));
 
   // Best streak
   ctx.fillStyle = 'rgba(255,255,255,0.4)';
