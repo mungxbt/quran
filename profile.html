@@ -812,13 +812,13 @@ function renderHeatmap(logs) {
     cols.appendChild(col);
   }
 
-  // Render month labels (approximate positions)
+  // Render month labels — posisi presisi berdasarkan pixel (cell 11px + gap 3px = 14px/col)
+  const COL_W = 14; // 11px cell + 3px gap
+  monthsEl.style.position = 'relative';
+  monthsEl.style.height = '14px';
   let html = '';
-  let prevW = 0;
   monthPositions.forEach((mp, i) => {
-    const gap = mp.w - prevW;
-    html += `<span style="flex:${Math.max(gap,1)};padding-left:2px">${mp.label}</span>`;
-    prevW = mp.w;
+    html += `<span style="position:absolute;left:${mp.w * COL_W}px">${mp.label}</span>`;
   });
   monthsEl.innerHTML = html;
 }
