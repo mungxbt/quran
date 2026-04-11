@@ -1084,16 +1084,19 @@ function parseTajweedHtml(raw) {
 function applyTajwid(text) { return text; }
 
 // ── Scroll ke ayat tertentu — retry sampai elemen ada di DOM ──
-function scrollToAyatEl(ayatNum, retries = 15) {
-  const target = document.getElementById('ayat-' + ayatNum);
-  if (target) {
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    // Koreksi offset navbar (sticky header ~100px)
-    setTimeout(() => window.scrollBy({ top: -100, behavior: 'smooth' }), 50);
-    return;
-  }
-  if (retries > 0) {
-    setTimeout(() => scrollToAyatEl(ayatNum, retries - 1), 100);
+async function scrollToAyatEl(ayatNum) {
+  // Tunggu font selesai load — penting untuk surah panjang (Al-Baqarah dll)
+  // supaya offsetTop sudah akurat saat scroll
+  try { await document.fonts.ready; } catch(e) {}
+
+  // Retry sampai elemen ada dan offsetTop stabil (bukan 0)
+  for (let i = 0; i < 40; i++) {
+    const target = document.getElementById('ayat-' + ayatNum);
+    if (target && target.offsetTop > 0) {
+      window.scrollTo({ top: target.offsetTop - 100, behavior: 'smooth' });
+      return;
+    }
+    await new Promise(r => setTimeout(r, 100));
   }
 }
 
