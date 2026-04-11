@@ -192,10 +192,10 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 /* ── Heatmap ─────────────────────────────────────────────── */
 .heatmap-wrap {
   background: var(--card); border: 1px solid var(--border);
-  border-radius: 10px; padding: 1.25rem 1.25rem 1rem; overflow-x: auto;
+  border-radius: 10px; padding: 1.25rem 1.25rem 1rem;
 }
 .heatmap-months {
-  display: flex; gap: 0; margin-bottom: 6px; padding-left: 28px;
+  position: relative; height: 14px; margin-bottom: 6px;
   font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.04em;
   color: var(--text3); text-transform: uppercase;
 }
@@ -203,15 +203,15 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .heatmap-days {
   display: flex; flex-direction: column; gap: 3px;
   font-family: 'DM Mono', monospace; font-size: 0.5rem;
-  color: var(--text3); padding-top: 1px; margin-right: 4px;
+  color: var(--text3); padding-top: 1px; flex-shrink: 0;
 }
 .heatmap-days span { height: 11px; line-height: 11px; }
-.heatmap-cols { display: flex; gap: 3px; }
-.heatmap-col { display: flex; flex-direction: column; gap: 3px; }
+.heatmap-cols { display: flex; gap: 3px; flex: 1; }
+.heatmap-col { display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .heatmap-cell {
-  width: 11px; height: 11px; border-radius: 2px;
+  width: 100%; aspect-ratio: 1; border-radius: 2px;
   background: var(--bg3); transition: transform 0.1s;
-  cursor: default; position: relative;
+  cursor: default;
 }
 .heatmap-cell:hover { transform: scale(1.4); z-index: 10; }
 .heatmap-cell[data-level="1"] { background: rgba(29,158,117,0.25); }
@@ -815,14 +815,17 @@ function renderHeatmap(logs) {
     colsEl.appendChild(col);
   }
 
-  // Label bulan — absolute, diukur setelah DOM terpasang supaya offset days-col ikut
+  // Label bulan — ukur posisi kolom aktual setelah flex stretch
   requestAnimationFrame(() => {
-    const daysCol = document.querySelector('.heatmap-days');
-    const offsetX = daysCol ? daysCol.offsetWidth + 4 : 0; // 4 = gap heatmap-body
-    monthsEl.style.cssText = 'position:relative;height:14px;margin-bottom:6px;';
-    monthsEl.innerHTML = monthPositions.map(mp =>
-      `<span style="position:absolute;left:${offsetX + mp.w * COL_W}px;font-family:var(--font-mono,monospace);font-size:0.55rem;letter-spacing:0.04em;text-transform:uppercase;color:var(--text3)">${mp.label}</span>`
-    ).join('');
+    const allCols = colsEl.querySelectorAll('.heatmap-col');
+    const wrapRect = colsEl.getBoundingClientRect();
+    monthsEl.innerHTML = monthPositions.map(mp => {
+      const col = allCols[mp.w];
+      if (!col) return '';
+      const colRect = col.getBoundingClientRect();
+      const left = colRect.left - wrapRect.left;
+      return `<span style="position:absolute;left:${left}px">${mp.label}</span>`;
+    }).join('');
   });
 }
 
