@@ -1027,7 +1027,7 @@ async function loadSurah(num) {
     renderAyat(mainData.data, tjByAyah);
     // checkLoadSurah hanya dipanggil kalau authUser sudah valid
     // (kalau belum login, dipanggil lagi dari authPullSettings setelah token ready)
-    if (authUser) checkLoadSurah(num);
+    if (authUser) await checkLoadSurah(num);
   } catch(e) {
     document.getElementById('loading').innerHTML = '<p style="font-family:\'DM Mono\',monospace;font-size:0.65rem;color:var(--text3)">Gagal memuat. Cek koneksi.</p>';
   }
@@ -1173,14 +1173,18 @@ function renderAyat(data, tjByAyah={}) {
 
   // Scroll to specific ayat (juz mode / progress restore) or top
   if (scrollToAyat) {
-    const target = document.getElementById('ayat-' + scrollToAyat);
-    if (target) {
-      setTimeout(() => {
-        const offset = target.getBoundingClientRect().top + window.scrollY - 100;
-        window.scrollTo({top: offset, behavior: 'smooth'});
-      }, 80);
-    }
+    const _targetAyat = scrollToAyat;
     scrollToAyat = null;
+    // Pakai requestAnimationFrame + timeout berlapis supaya DOM & layout benar-benar siap
+    // (penting di mobile / surah panjang yang butuh layout lebih lama)
+    const _doScroll = () => {
+      const target = document.getElementById('ayat-' + _targetAyat);
+      if (target) {
+        const offset = target.getBoundingClientRect().top + window.scrollY - 100;
+        window.scrollTo({ top: offset, behavior: 'smooth' });
+      }
+    };
+    requestAnimationFrame(() => setTimeout(_doScroll, 200));
   } else {
     window.scrollTo({top:0,behavior:'smooth'});
   }
@@ -1484,10 +1488,10 @@ async function authPullSettings() {
         if (d.last_ayat) {
           const target = document.getElementById('ayat-' + d.last_ayat);
           if (target) {
-            setTimeout(() => {
+            requestAnimationFrame(() => setTimeout(() => {
               const offset = target.getBoundingClientRect().top + window.scrollY - 100;
               window.scrollTo({ top: offset, behavior: 'smooth' });
-            }, 80);
+            }, 200));
           } else {
             // DOM belum selesai render — biarkan renderAyat() yang handle scroll
             scrollToAyat = d.last_ayat;
