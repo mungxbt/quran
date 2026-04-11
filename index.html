@@ -1085,16 +1085,18 @@ function applyTajwid(text) { return text; }
 
 // ── Scroll ke ayat tertentu — retry sampai elemen ada di DOM ──
 async function scrollToAyatEl(ayatNum) {
-  // Tunggu font selesai load — penting untuk surah panjang (Al-Baqarah dll)
-  // supaya offsetTop sudah akurat saat scroll
+  // Tunggu font selesai load
   try { await document.fonts.ready; } catch(e) {}
 
-  // Retry sampai elemen ada dan offsetTop stabil (bukan 0)
-  for (let i = 0; i < 40; i++) {
+  // Retry 80x (8 detik) sampai elemen ada dan layout stabil
+  for (let i = 0; i < 80; i++) {
     const target = document.getElementById('ayat-' + ayatNum);
-    if (target && target.offsetTop > 0) {
-      window.scrollTo({ top: target.offsetTop - 100, behavior: 'smooth' });
-      return;
+    if (target) {
+      const top = target.getBoundingClientRect().top + window.scrollY - 100;
+      if (top > 0 || ayatNum === 1) {
+        window.scrollTo({ top: Math.max(0, top), behavior: i < 5 ? 'instant' : 'smooth' });
+        return;
+      }
     }
     await new Promise(r => setTimeout(r, 100));
   }
@@ -1516,11 +1518,28 @@ async function restoreLastPosition() {
     updateResumeBtn();
 
     // Set scrollToAyat SEBELUM load — renderAyat akan baca ini
-    // dan tidak akan scroll ke atas (else branch tidak jalan)
     if (ayat_num) scrollToAyat = ayat_num;
 
-    // Load surah — renderAyat di dalamnya akan scroll ke scrollToAyat
+    // Load surah — setelah load selesai, pastikan scroll ke ayat yang benar.
+    // scrollToAyatEl dipanggil di renderAyat, tapi kita tambah fallback
+    // di sini juga untuk handle race condition kalau DOM belum siap.
     await _origLoadSurah(surah_num);
+
+    // Fallback: kalau scrollToAyat sudah di-consume tapi elemen belum siap,
+    // panggil lagi setelah delay untuk memastikan scroll terjadi.
+    if (ayat_num) {
+      // Delay extra untuk font load + layout paint
+      await new Promise(r => setTimeout(r, 600));
+      const target = document.getElementById('ayat-' + ayat_num);
+      if (target) {
+        await document.fonts.ready.catch(() => {});
+        const top = target.getBoundingClientRect().top + window.scrollY - 100;
+        if (Math.abs(window.scrollY - top) > 200) {
+          // User belum di posisi yang benar, scroll paksa
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        }
+      }
+    }
   } catch(e) {
     console.warn('[restore] gagal restore posisi:', e);
   }
@@ -2421,8 +2440,6 @@ function showAchievementToast(ach) {
 let checkSession   = {};  // { surahNum: Set } — diklik sesi ini, belum flush
 let checkConfirmed = {};  // { surahNum: Set } — sudah ada di DB
 let _checkFlushTimer = null;
-const CHECK_FLUSH_INTERVAL = 30000; // 30 detik
-const CHECK_FLUSH_BATCH    = 5;     // flush awal kalau sudah 5 ayat
 
 let _checkSessionStart = Date.now();
 const _checkDebounce   = {};
@@ -2473,7 +2490,7 @@ function toggleAyatRead(surahNum, ayatNum, totalAyat, btn) {
   const session   = checkSession[surahNum]   || (checkSession[surahNum]   = new Set());
   const confirmed = checkConfirmed[surahNum] || (checkConfirmed[surahNum] = new Set());
 
-  // Sudah dibaca — tidak bisa un-check, pakai tombol ↺ Reset untuk baca ulang
+  // Sudah dibaca — tidak bisa un-check
   if (confirmed.has(ayatNum) || session.has(ayatNum)) return;
 
   session.add(ayatNum);
@@ -2485,22 +2502,75 @@ function toggleAyatRead(surahNum, ayatNum, totalAyat, btn) {
   if (wrap) wrap.classList.add('read');
   setTimeout(() => btn.classList.remove('rippling'), 400);
 
-  // Otomatis simpan posisi terakhir baca (menggantikan tombol Simpan)
+  // Otomatis simpan posisi terakhir baca
   lastProgress.lastSurah = surahNum;
   lastProgress.lastAyat  = ayatNum;
   updateResumeBtn();
-  authPushSettings();
 
   updateSurahProgressBar(surahNum, totalAyat);
 
-  const totalPending = Object.values(checkSession).reduce((a, s) => a + s.size, 0);
-  if (totalPending >= CHECK_FLUSH_BATCH) checkFlushAll();
-
-  clearTimeout(_checkFlushTimer);
-  _checkFlushTimer = setTimeout(checkFlushAll, CHECK_FLUSH_INTERVAL);
+  // Langsung flush ke Supabase — tidak perlu tunggu batch/timer
+  checkFlushSingleAyat(surahNum, ayatNum);
 }
 
-// ── Reset ceklist surah — hanya lokal, DB tidak disentuh ─────
+// ── Flush SATU ayat langsung ke Supabase saat di-ceklist ─────
+async function checkFlushSingleAyat(surahNum, ayatNum) {
+  if (!authUser) return;
+  try {
+    // 1. Simpan read ke quran_ayat_log via RPC
+    await supaFetch('/rest/v1/rpc/upsert_ayat_read', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_user_id:   authUser.id,
+        p_surah_num: surahNum,
+        p_ayat_num:  ayatNum
+      })
+    });
+
+    // 2. Pindahkan dari session → confirmed
+    const conf = checkConfirmed[surahNum] || (checkConfirmed[surahNum] = new Set());
+    conf.add(ayatNum);
+    if (checkSession[surahNum]) checkSession[surahNum].delete(ayatNum);
+
+    // 3. Update last_surah + last_ayat di quran_progress sekaligus
+    await supaFetch('/rest/v1/quran_progress', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({
+        user_id:    authUser.id,
+        last_surah: surahNum,
+        last_ayat:  ayatNum,
+        updated_at: new Date().toISOString()
+      })
+    });
+
+    // 4. Update daily log (non-blocking, fire and forget)
+    const today = new Date().toISOString().split('T')[0];
+    const readSeconds = Math.round((Date.now() - _checkSessionStart) / 1000);
+    _checkSessionStart = Date.now();
+    supaFetch('/rest/v1/rpc/upsert_daily_log', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_user_id: authUser.id,
+        p_date:    today,
+        p_ayat:    1,
+        p_seconds: readSeconds,
+        p_surahs:  JSON.stringify([surahNum])
+      })
+    }).catch(e => console.warn('[check] daily log error:', e));
+
+    statsCheckAchievements();
+  } catch(e) {
+    // Rollback: kembalikan ke session supaya bisa di-retry via checkFlushAll saat tab tutup
+    console.warn('[check] flush single error:', e);
+    const session = checkSession[surahNum] || (checkSession[surahNum] = new Set());
+    session.add(ayatNum);
+    const conf = checkConfirmed[surahNum];
+    if (conf) conf.delete(ayatNum);
+  }
+}
+
+
 function resetSurahCheck(surahNum) {
   // Flush dulu biar data sesi ini tersimpan sebelum di-reset
   if (checkSession[surahNum] && checkSession[surahNum].size > 0) checkFlushAll();
@@ -2571,7 +2641,8 @@ function checkShowSurahComplete(surahNum) {
   checkCheckKhatam(surahNum);
 }
 
-// ── Flush session ke Supabase via RPC (increment read_count) ─
+// ── Flush fallback: flush sisa session yang belum masuk DB (error recovery) ──
+// Dipanggil saat beforeunload / tab hidden. Normal flow pakai checkFlushSingleAyat.
 async function checkFlushAll() {
   if (!authUser) return;
   const entries = [];
@@ -2583,7 +2654,6 @@ async function checkFlushAll() {
   if (!entries.length) return;
 
   try {
-    // Setiap ayat increment read_count — baca ulang tetap terhitung
     await Promise.all(entries.map(e =>
       supaFetch('/rest/v1/rpc/upsert_ayat_read', {
         method: 'POST',
@@ -2600,12 +2670,12 @@ async function checkFlushAll() {
       const conf = checkConfirmed[surahNum] || (checkConfirmed[surahNum] = new Set());
       for (const an of ayatSet) conf.add(an);
     }
-    const flushed  = [...entries];
-    checkSession   = {};
+    const flushed = [...entries];
+    checkSession  = {};
 
-    const today         = new Date().toISOString().split('T')[0];
-    const readSeconds   = Math.round((Date.now() - _checkSessionStart) / 1000);
-    _checkSessionStart  = Date.now();
+    const today       = new Date().toISOString().split('T')[0];
+    const readSeconds = Math.round((Date.now() - _checkSessionStart) / 1000);
+    _checkSessionStart = Date.now();
 
     await supaFetch('/rest/v1/rpc/upsert_daily_log', {
       method: 'POST',
