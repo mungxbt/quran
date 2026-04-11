@@ -488,9 +488,28 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       <span class="share-title">📤 Share Statistik</span>
       <button class="share-close" onclick="closeShareModal()">✕</button>
     </div>
-    <div id="share-canvas-wrap">
-      <canvas id="share-canvas"></canvas>
+
+    <!-- Background photo upload -->
+    <div class="share-opt-group">
+      <div class="share-opt-label">Background Foto</div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <label for="shareBgUpload" class="share-opt-btn" style="cursor:pointer;display:inline-block">📷 Pilih Foto</label>
+        <input type="file" id="shareBgUpload" accept="image/*" style="display:none" onchange="handleShareBg(event)">
+        <button class="share-opt-btn" id="shareBgClearBtn" onclick="clearShareBg()" style="display:none">✕ Hapus</button>
+        <span id="shareBgName" style="font-family:'DM Mono',monospace;font-size:0.55rem;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px"></span>
+      </div>
     </div>
+
+    <!-- Template selector -->
+    <div class="share-opt-group">
+      <div class="share-opt-label">Template</div>
+      <div class="share-opt-btns">
+        <button class="share-opt-btn active" onclick="setShareTemplate(this,'streak')">Streak Focus</button>
+        <button class="share-opt-btn" onclick="setShareTemplate(this,'stats')">Stats Minimal</button>
+      </div>
+    </div>
+
+    <!-- Format -->
     <div class="share-opt-group">
       <div class="share-opt-label">Format</div>
       <div class="share-opt-btns">
@@ -498,15 +517,12 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
         <button class="share-opt-btn" onclick="setShareFormat(this,'square')">1:1 Feed</button>
       </div>
     </div>
-    <div class="share-opt-group">
-      <div class="share-opt-label">Tema</div>
-      <div class="share-opt-btns">
-        <button class="share-opt-btn active" onclick="setShareTheme(this,'dark')">Gelap</button>
-        <button class="share-opt-btn" onclick="setShareTheme(this,'light')">Terang</button>
-        <button class="share-opt-btn" onclick="setShareTheme(this,'amber')">Emas</button>
-      </div>
+
+    <div id="share-canvas-wrap">
+      <canvas id="share-canvas"></canvas>
     </div>
-    <button class="share-dl-btn" onclick="downloadShareCard()">⬇ Download Gambar</button>
+
+    <button class="share-dl-btn" onclick="downloadShareCard()">⬇ Download PNG</button>
   </div>
 </div>
 
@@ -903,32 +919,48 @@ function renderAchievements(unlockedRows) {
 }
 
 // ═══════════════════════════════════════════════════════════
-// SHARE CARD — Canvas generator
+// SHARE CARD — Canvas generator (Strava-style transparent)
 // ═══════════════════════════════════════════════════════════
 
-const SHARE_THEMES = {
-  dark:  { bg:'#0e0e0e', card:'#141414', accent:'#EF9F27', text:'#f0ede8', sub:'#9a9690', grid:'rgba(255,255,255,0.04)', green:'#22c55e' },
-  light: { bg:'#faf9f7', card:'#ffffff', accent:'#BA7517', text:'#1a1816', sub:'#6b6762', grid:'rgba(0,0,0,0.04)', green:'#1D9E75' },
-  amber: { bg:'#120900', card:'#1a0e00', accent:'#EF9F27', text:'#f5e6c8', sub:'#c4a06a', grid:'rgba(239,159,39,0.06)', green:'#4ade80' },
-};
-
-let shareFormat = 'story';
-let shareTheme  = 'dark';
+let shareFormat   = 'story';
+let shareTemplate = 'streak';
+let shareBgImage  = null;
 
 function setShareFormat(btn, f) {
   shareFormat = f;
-  document.querySelectorAll('.share-opt-btns .share-opt-btn').forEach(b => {
-    if (b.onclick?.toString().includes('setShareFormat')) b.classList.remove('active');
-  });
+  btn.closest('.share-opt-btns').querySelectorAll('.share-opt-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   renderShareCard();
 }
-function setShareTheme(btn, t) {
-  shareTheme = t;
-  document.querySelectorAll('.share-opt-btns .share-opt-btn').forEach(b => {
-    if (b.onclick?.toString().includes('setShareTheme')) b.classList.remove('active');
-  });
+function setShareTemplate(btn, t) {
+  shareTemplate = t;
+  btn.closest('.share-opt-btns').querySelectorAll('.share-opt-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  renderShareCard();
+}
+
+function handleShareBg(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      shareBgImage = img;
+      document.getElementById('shareBgClearBtn').style.display = 'inline-block';
+      document.getElementById('shareBgName').textContent = file.name;
+      renderShareCard();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearShareBg() {
+  shareBgImage = null;
+  document.getElementById('shareBgUpload').value = '';
+  document.getElementById('shareBgClearBtn').style.display = 'none';
+  document.getElementById('shareBgName').textContent = '';
   renderShareCard();
 }
 
@@ -941,7 +973,6 @@ function shareOverlayClick(e) { if (e.target === document.getElementById('share-
 
 function renderShareCard() {
   if (!statsData || !authUser) return;
-  // Pastikan font Arabic sudah loaded sebelum render ke canvas
   document.fonts.ready.then(() => _drawShareCard());
 }
 
@@ -953,222 +984,240 @@ function _drawShareCard() {
   const H = isStory ? 1920 : 1080;
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
-  const T = SHARE_THEMES[shareTheme];
   const pad = 80;
-  const cx = W / 2;
 
   // ── BACKGROUND ───────────────────────────────────────────────
-  ctx.fillStyle = T.bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle grid
-  ctx.strokeStyle = T.grid;
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= W; x += 90) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-  for (let y = 0; y <= H; y += 90) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-
-  // ── TOP BAR ──────────────────────────────────────────────────
-  // Full-width accent bar
-  const grad = ctx.createLinearGradient(0,0,W,0);
-  grad.addColorStop(0, T.accent);
-  grad.addColorStop(1, T.green);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, 10);
-
-  // ── HEADER SECTION ───────────────────────────────────────────
-  let y = 10;
-  const headerH = isStory ? 220 : 160;
-
-  // Header bg
-  ctx.fillStyle = T.card + (shareTheme === 'light' ? 'ee' : 'cc');
-  ctx.fillRect(0, y, W, headerH);
-
-  // Avatar circle
-  const avR = isStory ? 52 : 40;
-  const avX = pad + avR;
-  const avY = y + headerH / 2;
-  ctx.beginPath();
-  ctx.arc(avX, avY, avR, 0, Math.PI * 2);
-  ctx.fillStyle = T.accent + '22';
-  ctx.fill();
-  ctx.strokeStyle = T.accent;
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  // Avatar initial
-  const initName = (authUser.name || 'U').charAt(0).toUpperCase();
-  ctx.fillStyle = T.accent;
-  ctx.font = `700 ${isStory ? 48 : 36}px sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText(initName, avX, avY + (isStory ? 16 : 12));
-
-  // Name & handle
-  const nameX = avX + avR + 28;
-  ctx.fillStyle = T.text;
-  ctx.textAlign = 'left';
-  ctx.font = `700 ${isStory ? 52 : 40}px sans-serif`;
-  ctx.fillText(authUser.name || 'User', nameX, avY - (isStory ? 10 : 8));
-
-  ctx.fillStyle = T.sub;
-  ctx.font = `400 ${isStory ? 30 : 24}px monospace`;
-  ctx.fillText('quran.mungxbt.site', nameX, avY + (isStory ? 32 : 26));
-
-  // Date badge — top right
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
-  ctx.fillStyle = T.sub;
-  ctx.font = `400 ${isStory ? 26 : 22}px monospace`;
-  ctx.textAlign = 'right';
-  ctx.fillText(dateStr, W - pad, y + (isStory ? 56 : 44));
-
-  y += headerH;
-
-  // ── STREAK HERO ───────────────────────────────────────────────
-  const streakSecH = isStory ? 480 : 340;
-  y += isStory ? 60 : 40;
-
-  // Streak fire + number side by side, centered
-  const streakNumStr = String(statsData.streak);
-  const numFs = isStory ? 260 : 190;
-  ctx.font = `900 ${numFs}px sans-serif`;
-  const numW = ctx.measureText(streakNumStr).width;
-  const fireSize = isStory ? 140 : 100;
-  const totalW = numW + fireSize + 20;
-  const startX = cx - totalW / 2;
-
-  // Number
-  // Gradient on number
-  const numGrad = ctx.createLinearGradient(startX, y, startX, y + numFs);
-  numGrad.addColorStop(0, T.accent);
-  numGrad.addColorStop(1, T.accent + 'aa');
-  ctx.fillStyle = numGrad;
-  ctx.textAlign = 'left';
-  ctx.fillText(streakNumStr, startX, y + numFs * 0.85);
-
-  // Fire emoji
-  ctx.font = `${fireSize}px sans-serif`;
-  ctx.fillText('🔥', startX + numW + 20, y + numFs * 0.85);
-
-  y += numFs * 0.9 + (isStory ? 16 : 10);
-
-  // Label
-  ctx.fillStyle = T.text;
-  ctx.font = `700 ${isStory ? 52 : 40}px sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText('HARI STREAK BERTURUT-TURUT', cx, y);
-  y += isStory ? 46 : 36;
-
-  ctx.fillStyle = T.sub;
-  ctx.font = `400 ${isStory ? 30 : 24}px monospace`;
-  ctx.fillText(`Rekor terbaik: ${statsData.bestStreak} hari`, cx, y);
-  y += isStory ? 70 : 50;
-
-  // ── DIVIDER ───────────────────────────────────────────────────
-  ctx.strokeStyle = T.accent + '40';
-  ctx.lineWidth = 1;
-  ctx.setLineDash([8, 8]);
-  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
-  ctx.setLineDash([]);
-  y += isStory ? 60 : 44;
-
-  // ── 4 STAT CARDS ─────────────────────────────────────────────
-  const stats4 = [
-    { icon: '📖', val: statsData.totalAyat.toLocaleString('id-ID'), label: 'TOTAL AYAT', color: T.accent },
-    { icon: '📅', val: statsData.activeDays.toString(), label: 'HARI AKTIF', color: T.green },
-    { icon: '⚡', val: statsData.weekAyat.toLocaleString('id-ID'), label: 'MINGGU INI', color: T.accent },
-    { icon: '🏆', val: statsData.khatamCount + '×', label: 'KHATAM', color: T.green },
-  ];
-
-  const cardCols = 4;
-  const cardW = (W - pad * 2 - 18 * (cardCols - 1)) / cardCols;
-  const cardH = isStory ? 220 : 160;
-  const cardY = y;
-
-  stats4.forEach((s, i) => {
-    const cx2 = pad + (cardW + 18) * i + cardW / 2;
-    const cy = cardY;
-
-    // Card bg
-    ctx.fillStyle = T.card + (shareTheme === 'light' ? 'ff' : 'dd');
-    roundRect(ctx, pad + (cardW + 18) * i, cy, cardW, cardH, 16);
-    ctx.fill();
-
-    // Top accent line
-    ctx.fillStyle = i % 2 === 0 ? T.accent : T.green;
-    roundRect(ctx, pad + (cardW + 18) * i, cy, cardW, 5, 16);
-    ctx.fill();
-
-    // Icon
-    ctx.font = `${isStory ? 36 : 28}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(s.icon, cx2, cy + (isStory ? 50 : 38));
-
-    // Value
-    ctx.fillStyle = s.color;
-    ctx.font = `800 ${isStory ? 54 : 40}px sans-serif`;
-    ctx.fillText(s.val, cx2, cy + (isStory ? 118 : 88));
-
-    // Label
-    ctx.fillStyle = T.sub;
-    ctx.font = `500 ${isStory ? 22 : 17}px monospace`;
-    ctx.fillText(s.label, cx2, cy + (isStory ? 156 : 118));
-  });
-
-  y += cardH + (isStory ? 60 : 44);
-
-  // ── MINI BAR CHART ────────────────────────────────────────────
-  if (isStory) {
-    y += 10;
-    ctx.fillStyle = T.sub;
-    ctx.font = `500 26px monospace`;
-    ctx.textAlign = 'left';
-    ctx.fillText('AYAT / MINGGU', pad, y);
-    y += 38;
-
-    const bars = shareChartData || [];
-    if (bars.length > 0) {
-      const barsToShow = bars.slice(-8);
-      const maxB = Math.max(...barsToShow.map(b => b.total), 1);
-      const barAreaW = W - pad * 2;
-      const barW = (barAreaW / barsToShow.length) - 12;
-      const barMaxH = 120;
-
-      barsToShow.forEach((b, i) => {
-        const bx = pad + (barW + 12) * i;
-        const bh = Math.max(4, (b.total / maxB) * barMaxH);
-        const by = y + barMaxH - bh;
-
-        // Bar fill
-        ctx.fillStyle = b.current ? T.accent : T.accent + '44';
-        roundRect(ctx, bx, by, barW, bh, 4);
-        ctx.fill();
-
-        // Label
-        ctx.fillStyle = b.current ? T.accent : T.sub;
-        ctx.font = `500 20px monospace`;
-        ctx.textAlign = 'center';
-        ctx.fillText(b.label, bx + barW / 2, y + barMaxH + 28);
-      });
-      y += barMaxH + 50;
-    }
+  ctx.clearRect(0, 0, W, H);
+  if (shareBgImage) {
+    const scale = Math.max(W / shareBgImage.width, H / shareBgImage.height);
+    const sw = shareBgImage.width * scale;
+    const sh = shareBgImage.height * scale;
+    ctx.drawImage(shareBgImage, (W - sw) / 2, (H - sh) / 2, sw, sh);
   }
 
-  // ── BOTTOM SECTION ────────────────────────────────────────────
-  // Arabic quote
-  const bottomY = H - (isStory ? 180 : 130);
-  ctx.strokeStyle = T.accent + '30';
-  ctx.lineWidth = 1;
-  ctx.setLineDash([6, 6]);
-  ctx.beginPath(); ctx.moveTo(pad, bottomY - (isStory ? 40 : 30)); ctx.lineTo(W - pad, bottomY - (isStory ? 40 : 30)); ctx.stroke();
-  ctx.setLineDash([]);
+  if (shareTemplate === 'streak') {
+    _drawStreakTemplate(ctx, W, H, pad, isStory);
+  } else {
+    _drawStatsTemplate(ctx, W, H, pad, isStory);
+  }
+}
 
-  ctx.fillStyle = T.sub;
-  ctx.font = `italic ${isStory ? 32 : 26}px serif`;
+/* ── Template 1: Streak Focus ──────────────────────────────────── */
+function _drawStreakTemplate(ctx, W, H, pad, isStory) {
+  const cx = W / 2;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+
+  // Top gradient (logo area)
+  const topGrad = ctx.createLinearGradient(0, 0, 0, isStory ? 280 : 200);
+  topGrad.addColorStop(0, 'rgba(0,0,0,0.6)');
+  topGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(0, 0, W, isStory ? 280 : 200);
+
+  // Bottom gradient
+  const botGrad = ctx.createLinearGradient(0, H * 0.28, 0, H);
+  botGrad.addColorStop(0, 'rgba(0,0,0,0)');
+  botGrad.addColorStop(0.3, 'rgba(0,0,0,0.55)');
+  botGrad.addColorStop(1, 'rgba(0,0,0,0.93)');
+  ctx.fillStyle = botGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  const fs = isStory ? 1 : 0.72;
+
+  // ── Top: site + date
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.font = `500 ${Math.round(38*fs)}px sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText('quran.mungxbt.site', pad, Math.round(90*fs));
+
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.font = `400 ${Math.round(32*fs)}px monospace`;
+  ctx.textAlign = 'right';
+  ctx.fillText(dateStr, W - pad, Math.round(90*fs));
+
+  // ── Big streak number
+  const centerY = H * 0.52;
+
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = `700 ${Math.round(36*fs)}px sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.letterSpacing = '0.1em';
+  ctx.fillText('STREAK HARI BERTURUT-TURUT', pad, centerY - Math.round(180*fs));
+  ctx.letterSpacing = '0';
+
+  const streakStr = String(statsData.streak);
+  const numFs = Math.round(400*fs);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 ${numFs}px sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText(streakStr, pad - 8, centerY + Math.round(190*fs));
+
+  // Orange accent dot
+  ctx.fillStyle = '#FC4C02';
+  const numW = ctx.measureText(streakStr).width;
+  ctx.beginPath();
+  ctx.arc(pad + numW - 20, centerY - Math.round(145*fs), Math.round(20*fs), 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.font = `400 ${Math.round(34*fs)}px sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText(`Rekor terbaik: ${statsData.bestStreak} hari`, pad, centerY + Math.round(270*fs));
+
+  // ── Bottom 3 stats
+  const statsY = H - Math.round(250*fs);
+  const stat3 = [
+    { val: statsData.totalAyat.toLocaleString('id-ID'), label: 'Total Ayat' },
+    { val: statsData.activeDays, label: 'Hari Aktif' },
+    { val: statsData.khatamCount + '×', label: 'Khatam' },
+  ];
+  const colW = (W - pad * 2) / 3;
+  stat3.forEach((s, i) => {
+    const x = pad + colW * i;
+    if (i > 0) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x, statsY - 20); ctx.lineTo(x, statsY + Math.round(110*fs)); ctx.stroke();
+    }
+    const ox = i > 0 ? 36 : 0;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${Math.round(72*fs)}px sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.fillText(String(s.val), x + ox, statsY + Math.round(68*fs));
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.font = `400 ${Math.round(30*fs)}px sans-serif`;
+    ctx.fillText(s.label, x + ox, statsY + Math.round(112*fs));
+  });
+
+  // ── Branding
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.font = `500 ${Math.round(26*fs)}px sans-serif`;
+  ctx.textAlign = 'right';
+  ctx.fillText('quran.mungxbt.site', W - pad, H - Math.round(70*fs));
+}
+
+/* ── Template 2: Stats Minimal ─────────────────────────────────── */
+function _drawStatsTemplate(ctx, W, H, pad, isStory) {
+  const cx = W / 2;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+
+  // Full overlay — heavier
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, 'rgba(0,0,0,0.15)');
+  grad.addColorStop(0.28, 'rgba(0,0,0,0.65)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.96)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  const fs = isStory ? 1 : 0.72;
+
+  // ── Top logo
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.font = `600 ${Math.round(40*fs)}px sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText('quran.mungxbt.site', pad, Math.round(96*fs));
+
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.font = `400 ${Math.round(32*fs)}px monospace`;
+  ctx.textAlign = 'right';
+  ctx.fillText(dateStr, W - pad, Math.round(96*fs));
+
+  // ── Name + streak badge
+  const heroY = H * 0.38;
+
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.font = `400 ${Math.round(38*fs)}px sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText(authUser.name || 'User', pad, heroY - Math.round(20*fs));
+
+  // Streak pill
+  const badgeTxt = `🔥 ${statsData.streak} hari streak`;
+  ctx.font = `700 ${Math.round(36*fs)}px sans-serif`;
+  const bw = ctx.measureText(badgeTxt).width + Math.round(56*fs);
+  const bh = Math.round(64*fs);
+  const by = heroY + Math.round(20*fs);
+  ctx.fillStyle = '#FC4C02';
+  roundRect(ctx, pad, by, bw, bh, 8);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'left';
+  ctx.fillText(badgeTxt, pad + Math.round(28*fs), by + Math.round(43*fs));
+
+  // ── Divider
+  const divY = heroY + bh + Math.round(80*fs);
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, divY); ctx.lineTo(W - pad, divY); ctx.stroke();
+
+  // ── Stats grid 2×2
+  const gridY = divY + Math.round(60*fs);
+  const stats4 = [
+    { val: statsData.totalAyat.toLocaleString('id-ID'), label: 'Total Ayat Dibaca' },
+    { val: statsData.activeDays, label: 'Hari Aktif' },
+    { val: statsData.weekAyat.toLocaleString('id-ID'), label: 'Ayat Minggu Ini' },
+    { val: statsData.khatamCount + '×', label: 'Khatam Al-Quran' },
+  ];
+  const colW2 = (W - pad * 2) / 2;
+  const rowH = Math.round(280*fs);
+
+  stats4.forEach((s, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = pad + colW2 * col;
+    const y = gridY + rowH * row;
+    if (col === 1) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, y + 20); ctx.lineTo(x, y + rowH - 20); ctx.stroke();
+    }
+    if (row === 0 && col === 0) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad, y + rowH - 20); ctx.lineTo(W - pad, y + rowH - 20); ctx.stroke();
+    }
+    const ccx = x + colW2 / 2;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${Math.round(108*fs)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(String(s.val), ccx, y + Math.round(130*fs));
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = `400 ${Math.round(34*fs)}px sans-serif`;
+    ctx.fillText(s.label, ccx, y + Math.round(180*fs));
+  });
+
+  // ── Divider 2
+  const div2Y = gridY + rowH * 2 + 20;
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, div2Y); ctx.lineTo(W - pad, div2Y); ctx.stroke();
+
+  // ── Quote
+  const quoteY = div2Y + Math.round(80*fs);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.font = `italic 400 ${Math.round(34*fs)}px Georgia, serif`;
   ctx.textAlign = 'center';
-  ctx.fillText('"Sesungguhnya sesudah kesulitan itu ada kemudahan"', cx, bottomY);
-  ctx.font = `500 ${isStory ? 26 : 20}px monospace`;
-  ctx.fillStyle = T.accent + 'aa';
-  ctx.fillText('QS. Al-Insyirah: 6', cx, bottomY + (isStory ? 42 : 32));
+  _wrapText(ctx, '"Sesungguhnya sesudah kesulitan itu ada kemudahan"', cx, quoteY, W - pad * 2, Math.round(52*fs));
+
+  ctx.fillStyle = '#FC4C02';
+  ctx.font = `500 ${Math.round(30*fs)}px sans-serif`;
+  ctx.fillText('QS. Al-Insyirah: 6', cx, quoteY + Math.round(110*fs));
+
+  // ── Branding
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.font = `500 ${Math.round(26*fs)}px sans-serif`;
+  ctx.textAlign = 'right';
+  ctx.fillText('quran.mungxbt.site', W - pad, H - Math.round(70*fs));
+}
+
+function _wrapText(ctx, text, x, y, maxWidth, lineH) {
+  const words = text.split(' ');
+  let line = '', lineY = y;
+  for (let i = 0; i < words.length; i++) {
+    const test = line + words[i] + ' ';
+    if (ctx.measureText(test).width > maxWidth && i > 0) {
+      ctx.fillText(line.trim(), x, lineY);
+      line = words[i] + ' '; lineY += lineH;
+    } else { line = test; }
+  }
+  ctx.fillText(line.trim(), x, lineY);
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -1190,7 +1239,7 @@ function downloadShareCard() {
     _drawShareCard();
     const canvas = document.getElementById('share-canvas');
     const a = document.createElement('a');
-    a.download = `quran-stats-${shareFormat}-${shareTheme}.png`;
+    a.download = `quran-stats-${shareTemplate}-${shareFormat}.png`;
     a.href = canvas.toDataURL('image/png');
     a.click();
   });
