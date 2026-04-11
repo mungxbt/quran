@@ -1488,34 +1488,35 @@ async function authPullSettings() {
   }
 }
 
-// ── Restore posisi terakhir baca — selalu dari quran_ayat_log ──
-// Fetch ayat yang paling terakhir di-ceklist (MAX read_at),
-// load surahnya, lalu scroll ke ayat itu.
+// ── Restore posisi terakhir baca ────────────────────────────
+// Baca last_surah + last_ayat dari quran_progress (di-push tiap ceklist,
+// jadi selalu up-to-date). Load surahnya, scroll ke ayat terakhir.
 async function restoreLastPosition() {
   if (!authUser) return;
   try {
-    // Ambil 1 ayat terakhir yang di-ceklist berdasarkan read_at terbaru
     const r = await supaFetch(
-      `/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&order=read_at.desc&limit=1&select=surah_num,ayat_num`
+      `/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=last_surah,last_ayat`
     );
     if (!r.ok) return;
     const rows = await r.json();
     if (!rows.length) return;
 
-    const { surah_num, ayat_num } = rows[0];
+    const surah_num = rows[0].last_surah;
+    const ayat_num  = rows[0].last_ayat;
+    if (!surah_num) return;
 
-    // Simpan ke lastProgress supaya resume button juga ikut update
+    // Update state lokal + resume button
     lastProgress.lastSurah = surah_num;
-    lastProgress.lastAyat  = ayat_num;
+    lastProgress.lastAyat  = ayat_num || null;
     localStorage.setItem('q_last_surah', surah_num);
-    localStorage.setItem('q_last_ayat', ayat_num);
+    if (ayat_num) localStorage.setItem('q_last_ayat', ayat_num);
     updateResumeBtn();
 
-    // Load surah (selalu fresh — biar checkLoadSurah juga jalan)
+    // Load surah — checkLoadSurah otomatis dipanggil di dalamnya
     await _origLoadSurah(surah_num);
 
-    // Scroll ke ayat — scrollToAyatEl punya retry loop, aman setelah innerHTML selesai
-    scrollToAyatEl(ayat_num);
+    // Scroll ke ayat terakhir — retry loop sampai elemen ada di DOM
+    if (ayat_num) scrollToAyatEl(ayat_num);
   } catch(e) {
     console.warn('[restore] gagal restore posisi:', e);
   }
