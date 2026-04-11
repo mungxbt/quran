@@ -977,6 +977,38 @@ function renderShareCard() {
   document.fonts.ready.then(() => _drawShareCard());
 }
 
+const SHARE_QUOTES = [
+  { text: 'Sesungguhnya sesudah kesulitan itu ada kemudahan', ref: 'QS. Al-Insyirah: 6' },
+  { text: 'Allah tidak membebani seseorang melainkan sesuai kesanggupannya', ref: 'QS. Al-Baqarah: 286' },
+  { text: 'Janganlah kamu berputus asa dari rahmat Allah', ref: 'QS. Az-Zumar: 53' },
+  { text: 'Janganlah kamu bersikap lemah, dan janganlah pula kamu bersedih hati', ref: 'QS. Ali Imran: 139' },
+  { text: 'Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram', ref: "QS. Ar-Ra'd: 28" },
+  { text: 'Sesungguhnya Allah bersama orang-orang yang sabar', ref: 'QS. Al-Baqarah: 153' },
+  { text: 'Dan bacalah Al-Quran dengan perlahan-lahan', ref: 'QS. Al-Muzzammil: 4' },
+  { text: 'Sesungguhnya orang-orang yang selalu membaca Al-Quran mengharapkan perniagaan yang tidak akan merugi', ref: 'QS. Fatir: 29' },
+  { text: 'Sesungguhnya Al-Quran ini memberi petunjuk kepada jalan yang lebih lurus', ref: 'QS. Al-Isra: 9' },
+  { text: 'Jadikanlah sabar dan shalat sebagai penolongmu', ref: 'QS. Al-Baqarah: 45' },
+  { text: 'Orang-orang yang bersungguh-sungguh di jalan Kami, Kami tunjukkan jalan-jalan Kami', ref: 'QS. Al-Ankabut: 69' },
+  { text: 'Allah menghendaki kemudahan bagimu, dan tidak menghendaki kesukaran', ref: 'QS. Al-Baqarah: 185' },
+  { text: 'Hendaklah setiap diri memperhatikan apa yang telah diperbuatnya untuk hari esok', ref: 'QS. Al-Hasyr: 18' },
+  { text: 'Jika Allah menolong kamu, tidak ada yang dapat mengalahkanmu', ref: 'QS. Ali Imran: 160' },
+  { text: 'Sesungguhnya jika kamu bersyukur, niscaya Aku akan menambah nikmat kepadamu', ref: 'QS. Ibrahim: 7' },
+  { text: 'Boleh jadi kamu membenci sesuatu, padahal itu baik bagimu', ref: 'QS. Al-Baqarah: 216' },
+  { text: 'Orang-orang yang bersabar, sesungguhnya Aku akan memberikan balasan kepada mereka dengan pahala yang lebih baik', ref: 'QS. An-Nahl: 96' },
+  { text: 'Tidak ada yang menimpa kami kecuali apa yang telah ditetapkan Allah bagi kami', ref: 'QS. At-Taubah: 51' },
+  { text: 'Barangsiapa mengerjakan kebaikan sebesar zarah pun, niscaya dia akan melihat balasannya', ref: 'QS. Al-Zalzalah: 7' },
+  { text: 'Demi masa. Sungguh manusia berada dalam kerugian, kecuali orang yang beriman dan beramal saleh', ref: 'QS. Al-Ashr: 1-3' },
+  { text: 'Apabila hamba-hamba-Ku bertanya kepadamu tentang Aku, maka sesungguhnya Aku dekat', ref: 'QS. Al-Baqarah: 186' },
+  { text: 'Berdoalah kepada-Ku, niscaya akan Aku perkenankan bagimu', ref: 'QS. Ghafir: 60' },
+  { text: 'Tidak satu pun makhluk bergerak di bumi melainkan Allah-lah yang menanggung rezekinya', ref: 'QS. Hud: 6' },
+];
+
+let _shareQuoteCache = null;
+function _getShareQuote() {
+  if (!_shareQuoteCache) {
+    _shareQuoteCache = SHARE_QUOTES[Math.floor(Math.random() * SHARE_QUOTES.length)];
+  }
+
 function _drawShareCard() {
   if (!statsData || !authUser) return;
   const canvas = document.getElementById('share-canvas');
@@ -1200,7 +1232,7 @@ function _drawStatsTemplate(ctx, W, H, pad, isStory) {
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
   ctx.font = `italic 400 ${Math.round(34*fs)}px Georgia, serif`;
   ctx.textAlign = 'center';
-  _wrapText(ctx, `"${q.text}"`, cx, quoteY, W - pad * 2, Math.round(52*fs));
+  _wrapText(ctx, '\u201c' + q.text + '\u201d', cx, quoteY, W - pad * 2, Math.round(52*fs));
 
   ctx.fillStyle = '#FC4C02';
   ctx.font = `500 ${Math.round(30*fs)}px sans-serif`;
@@ -1213,37 +1245,6 @@ function _drawStatsTemplate(ctx, W, H, pad, isStory) {
   ctx.fillText('quran.mungxbt.site', W - pad, H - Math.round(70*fs));
 }
 
-const SHARE_QUOTES = [
-  { text: 'Sesungguhnya sesudah kesulitan itu ada kemudahan', ref: 'QS. Al-Insyirah: 6' },
-  { text: 'Allah tidak membebani seseorang melainkan sesuai kesanggupannya', ref: 'QS. Al-Baqarah: 286' },
-  { text: 'Janganlah kamu berputus asa dari rahmat Allah', ref: 'QS. Az-Zumar: 53' },
-  { text: 'Janganlah kamu bersikap lemah, dan janganlah pula kamu bersedih hati', ref: 'QS. Ali Imran: 139' },
-  { text: 'Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram', ref: 'QS. Ar-Ra'd: 28' },
-  { text: 'Sesungguhnya Allah bersama orang-orang yang sabar', ref: 'QS. Al-Baqarah: 153' },
-  { text: 'Dan bacalah Al-Quran dengan perlahan-lahan', ref: 'QS. Al-Muzzammil: 4' },
-  { text: 'Sesungguhnya orang-orang yang selalu membaca Al-Quran mengharapkan perniagaan yang tidak akan merugi', ref: 'QS. Fatir: 29' },
-  { text: 'Sesungguhnya Al-Quran ini memberi petunjuk kepada jalan yang lebih lurus', ref: 'QS. Al-Isra: 9' },
-  { text: 'Jadikanlah sabar dan shalat sebagai penolongmu', ref: 'QS. Al-Baqarah: 45' },
-  { text: 'Orang-orang yang bersungguh-sungguh di jalan Kami, Kami tunjukkan jalan-jalan Kami', ref: 'QS. Al-Ankabut: 69' },
-  { text: 'Allah menghendaki kemudahan bagimu, dan tidak menghendaki kesukaran', ref: 'QS. Al-Baqarah: 185' },
-  { text: 'Hendaklah setiap diri memperhatikan apa yang telah diperbuatnya untuk hari esok', ref: 'QS. Al-Hasyr: 18' },
-  { text: 'Jika Allah menolong kamu, tidak ada yang dapat mengalahkanmu', ref: 'QS. Ali Imran: 160' },
-  { text: 'Sesungguhnya jika kamu bersyukur, niscaya Aku akan menambah nikmat kepadamu', ref: 'QS. Ibrahim: 7' },
-  { text: 'Boleh jadi kamu membenci sesuatu, padahal itu baik bagimu', ref: 'QS. Al-Baqarah: 216' },
-  { text: 'Orang-orang yang bersabar, sesungguhnya Aku akan memberikan balasan kepada mereka dengan pahala yang lebih baik', ref: 'QS. An-Nahl: 96' },
-  { text: 'Tidak ada yang menimpa kami kecuali apa yang telah ditetapkan Allah bagi kami', ref: 'QS. At-Taubah: 51' },
-  { text: 'Barangsiapa mengerjakan kebaikan sebesar zarah pun, niscaya dia akan melihat balasannya', ref: 'QS. Al-Zalzalah: 7' },
-  { text: 'Demi masa. Sungguh manusia berada dalam kerugian, kecuali orang yang beriman dan beramal saleh', ref: 'QS. Al-Ashr: 1-3' },
-  { text: 'Apabila hamba-hamba-Ku bertanya kepadamu tentang Aku, maka sesungguhnya Aku dekat', ref: 'QS. Al-Baqarah: 186' },
-  { text: 'Berdoalah kepada-Ku, niscaya akan Aku perkenankan bagimu', ref: 'QS. Ghafir: 60' },
-  { text: 'Tidak satu pun makhluk bergerak di bumi melainkan Allah-lah yang menanggung rezekinya', ref: 'QS. Hud: 6' },
-];
-
-let _shareQuoteCache = null;
-function _getShareQuote() {
-  if (!_shareQuoteCache) {
-    _shareQuoteCache = SHARE_QUOTES[Math.floor(Math.random() * SHARE_QUOTES.length)];
-  }
   return _shareQuoteCache;
 }
 
