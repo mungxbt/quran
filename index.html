@@ -1440,12 +1440,11 @@ async function authLoadUser(accessToken) {
 // ── Sync: push settings ke Supabase ────────────────────────
 async function authPushSettings() {
   if (!authUser) return;
+  if (window._isPullingSettings) return; // jangan push saat sedang pull dari DB
   if (lastProgress.lastSurah) {
     localStorage.setItem('q_last_surah', lastProgress.lastSurah);
     if (lastProgress.lastAyat) localStorage.setItem('q_last_ayat', lastProgress.lastAyat);
   }
-  // Hanya kirim last_surah/last_ayat kalau ada nilainya —
-  // jangan overwrite DB dengan null saat device baru pull settings
   const payload = {
     user_id: authUser.id,
     last_juz: currentJuz || null,
@@ -1470,11 +1469,12 @@ async function authPushSettings() {
 // ── Sync: pull settings dari Supabase ──────────────────────
 async function authPullSettings() {
   if (!authUser) return;
+  window._isPullingSettings = true;
   try {
     const r = await supaFetch(`/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=*`);
-    if (!r.ok) return;
+    if (!r.ok) { window._isPullingSettings = false; return; }
     const rows = await r.json();
-    if (!rows.length) return;
+    if (!rows.length) { window._isPullingSettings = false; return; }
     const d = rows[0];
 
     // Apply features
@@ -1525,11 +1525,15 @@ async function authPullSettings() {
     updateResumeBtn();
     document.getElementById('authSyncStatusUser').textContent = '✓ Progress tersinkron';
 
+    // Pull selesai — baru boleh push lagi
+    window._isPullingSettings = false;
+
     // Restore posisi terakhir — pakai data yang sudah di-fetch, tidak perlu request ulang
     if (d.last_surah) {
       await restoreLastPosition(d.last_surah, d.last_ayat || null);
     }
   } catch (e) {
+    window._isPullingSettings = false;
     console.warn('[auth] Pull settings error:', e);
   }
 }
