@@ -1083,23 +1083,37 @@ function parseTajweedHtml(raw) {
 // Fallback: plain text when tajweed data not available
 function applyTajwid(text) { return text; }
 
-// ── Scroll ke ayat tertentu — retry sampai elemen ada di DOM ──
-async function scrollToAyatEl(ayatNum) {
-  // Tunggu font selesai load
-  try { await document.fonts.ready; } catch(e) {}
+// ── RAF loop scroll helper — tunggu layout stabil sebelum scroll ──
+function _scrollToAyatWhenReady(ayatNum) {
+  return new Promise(resolve => {
+    let attempts = 0;
+    const maxAttempts = 200; // ~3-4 detik di 60fps
 
-  // Retry 80x (8 detik) sampai elemen ada dan layout stabil
-  for (let i = 0; i < 80; i++) {
-    const target = document.getElementById('ayat-' + ayatNum);
-    if (target) {
-      const top = target.getBoundingClientRect().top + window.scrollY - 100;
-      if (top > 0 || ayatNum === 1) {
-        window.scrollTo({ top: Math.max(0, top), behavior: i < 5 ? 'instant' : 'smooth' });
-        return;
+    function tryScroll() {
+      attempts++;
+      const target = document.getElementById('ayat-' + ayatNum);
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        const top  = rect.top + window.scrollY - 100;
+        if (rect.height > 0 && (top > 0 || ayatNum === 1)) {
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+          resolve();
+          return;
+        }
+      }
+      if (attempts < maxAttempts) {
+        requestAnimationFrame(tryScroll);
+      } else {
+        resolve();
       }
     }
-    await new Promise(r => setTimeout(r, 100));
-  }
+    requestAnimationFrame(tryScroll);
+  });
+}
+
+// ── Scroll ke ayat tertentu — wrapper untuk backward compat ──
+async function scrollToAyatEl(ayatNum) {
+  await _scrollToAyatWhenReady(ayatNum);
 }
 
 function renderAyat(data, tjByAyah={}) {
@@ -1486,30 +1500,21 @@ async function authPullSettings() {
     updateResumeBtn();
     document.getElementById('authSyncStatusUser').textContent = '✓ Progress tersinkron';
 
-    // Restore posisi terakhir — selalu dari DB, bukan dari state lokal
-    await restoreLastPosition();
+    // Restore posisi terakhir — pakai data yang sudah di-fetch, tidak perlu request ulang
+    if (d.last_surah) {
+      await restoreLastPosition(d.last_surah, d.last_ayat || null);
+    }
   } catch (e) {
     console.warn('[auth] Pull settings error:', e);
   }
 }
 
 // ── Restore posisi terakhir baca ────────────────────────────
-// Baca last_surah + last_ayat dari quran_progress (di-push tiap ceklist,
-// jadi selalu up-to-date). Load surahnya, scroll ke ayat terakhir.
-async function restoreLastPosition() {
-  if (!authUser) return;
+// Dipanggil dari authPullSettings dengan data yang sudah di-fetch.
+// Load surah lalu scroll ke ayat terakhir.
+async function restoreLastPosition(surah_num, ayat_num) {
+  if (!authUser || !surah_num) return;
   try {
-    const r = await supaFetch(
-      `/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=last_surah,last_ayat`
-    );
-    if (!r.ok) return;
-    const rows = await r.json();
-    if (!rows.length) return;
-
-    const surah_num = rows[0].last_surah;
-    const ayat_num  = rows[0].last_ayat;
-    if (!surah_num) return;
-
     // Update state lokal + resume button
     lastProgress.lastSurah = surah_num;
     lastProgress.lastAyat  = ayat_num || null;
@@ -1517,28 +1522,15 @@ async function restoreLastPosition() {
     if (ayat_num) localStorage.setItem('q_last_ayat', ayat_num);
     updateResumeBtn();
 
-    // Set scrollToAyat SEBELUM load — renderAyat akan baca ini
+    // Set target sebelum load — renderAyat akan consume ini
     if (ayat_num) scrollToAyat = ayat_num;
 
-    // Load surah — setelah load selesai, pastikan scroll ke ayat yang benar.
-    // scrollToAyatEl dipanggil di renderAyat, tapi kita tambah fallback
-    // di sini juga untuk handle race condition kalau DOM belum siap.
+    // Load surah (fetch + render)
     await _origLoadSurah(surah_num);
 
-    // Fallback: kalau scrollToAyat sudah di-consume tapi elemen belum siap,
-    // panggil lagi setelah delay untuk memastikan scroll terjadi.
+    // Scroll paksa setelah load — pakai RAF loop untuk tunggu layout stabil
     if (ayat_num) {
-      // Delay extra untuk font load + layout paint
-      await new Promise(r => setTimeout(r, 600));
-      const target = document.getElementById('ayat-' + ayat_num);
-      if (target) {
-        await document.fonts.ready.catch(() => {});
-        const top = target.getBoundingClientRect().top + window.scrollY - 100;
-        if (Math.abs(window.scrollY - top) > 200) {
-          // User belum di posisi yang benar, scroll paksa
-          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-        }
-      }
+      await _scrollToAyatWhenReady(ayat_num);
     }
   } catch(e) {
     console.warn('[restore] gagal restore posisi:', e);
