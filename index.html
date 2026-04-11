@@ -290,7 +290,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .khatam-close { margin-top:1.2rem; background:var(--amber-glow); border:1px solid var(--amber-border); color:var(--amber); font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.08em; text-transform:uppercase; padding:8px 20px; border-radius:6px; cursor:pointer; }
 @keyframes popIn2 { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
 @keyframes fadeIn2 { from{opacity:0} to{opacity:1} }
-.ayat-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 1.25rem; }
+.ayat-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 1.25rem; flex-wrap: wrap; min-width: 0; }
 .ayat-num {
   font-family: 'Syne', sans-serif; font-size: 0.75rem; font-weight: 700;
   background: var(--amber-glow); border: 1px solid var(--amber-border); color: var(--amber);
@@ -374,7 +374,8 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   #main { margin-left: 0; padding-top: 50px; }
   #toolbar { left: 0; padding: 0 0.5rem; }
   #progress-bar { left: 0; }
-  #content { padding: 1.5rem 1.25rem 5rem; }
+  #content { padding: 1.5rem 1rem 5rem; }
+  #progress-float { right: 12px; bottom: 16px; font-size: 0.58rem; padding: 3px 10px; }
   .legend-grid { grid-template-columns: 1fr; padding: 10px 1.25rem; }
   .ayat-arab { font-size: 24px; }
   .tools { gap: 3px; }
@@ -452,7 +453,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   display: flex; align-items: center; gap: 8px;
   margin-bottom: 10px; padding: 8px 12px;
   background: var(--bg2); border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 8px; overflow: hidden;
 }
 .audio-play-btn {
   width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
@@ -471,7 +472,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   font-family: 'DM Mono', monospace; font-size: 0.52rem; color: var(--text3);
   letter-spacing: 0.04em; white-space: nowrap; cursor: pointer;
   border: 1px solid var(--border); border-radius: 3px; padding: 2px 5px;
-  background: none; transition: all 0.15s;
+  background: none; transition: all 0.15s; flex-shrink: 0;
 }
 .audio-qari:hover { border-color: var(--amber-border); color: var(--amber); }
 
