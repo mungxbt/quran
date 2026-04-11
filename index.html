@@ -54,7 +54,8 @@ body {
   font-family: 'DM Sans', sans-serif;
   background: var(--bg); color: var(--text);
   min-height: 100vh; transition: background 0.3s, color 0.3s;
-  overflow-x: hidden; display: flex; flex-direction: column;
+  overflow-x: hidden;
+  padding-top: 56px;
 }
 body::before {
   content: ''; position: fixed; inset: 0;
@@ -63,7 +64,7 @@ body::before {
 }
 
 nav {
-  position: sticky; top: 0; z-index: 200;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
   background: var(--bg); border-bottom: 1px solid var(--border);
   padding: 0 2rem; height: 56px;
   display: flex; align-items: center; justify-content: space-between;
@@ -81,7 +82,7 @@ nav {
   text-transform: uppercase; color: var(--amber); background: var(--amber-glow);
   border: 1px solid var(--amber-border); padding: 2px 7px; border-radius: 3px;
 }
-.nav-right { display: flex; align-items: center; gap: 12px; }
+.nav-right { display: flex; align-items: center; gap: 8px; min-width: 0; flex-shrink: 0; }
 .nav-back {
   font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.06em;
   text-transform: uppercase; color: var(--text2); text-decoration: none; transition: color 0.2s;
@@ -98,15 +99,15 @@ nav {
 .dark .theme-btn::after { transform: translateX(0); }
 body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
-#progress-bar { position: fixed; top: 56px; left: 0; right: 0; height: 2px; background: var(--border); z-index: 150; }
+#progress-bar { position: fixed; top: 56px; left: 272px; right: 0; height: 2px; background: var(--border); z-index: 150; }
 #progress-fill { height: 100%; background: var(--amber); width: 0%; transition: width 0.1s linear; }
 
-.app-shell { display: flex; flex: 1; position: relative; z-index: 1; }
+.app-shell { display: block; position: relative; z-index: 1; min-height: calc(100vh - 56px); }
 
 #sidebar {
-  width: 272px; min-height: calc(100vh - 56px); background: var(--bg2);
-  border-right: 1px solid var(--border); position: sticky; top: 56px;
-  height: calc(100vh - 56px); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
+  width: 272px; background: var(--bg2);
+  border-right: 1px solid var(--border); position: fixed; top: 56px; left: 0; bottom: 0;
+  display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; z-index: 150;
 }
 .sidebar-header { padding: 18px 20px 20px; border-bottom: 1px solid var(--border); text-align: center; }
 .logo-arab { font-family: 'Amiri Quran', serif; font-size: 26px; color: var(--amber); display: block; text-align: center; line-height: 1.5; margin-bottom: 8px; }
@@ -151,10 +152,10 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .surah-sub { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: var(--text3); margin-top: 1px; }
 .surah-arab { font-family: 'Amiri Quran', serif; font-size: 15px; color: var(--text2); flex-shrink: 0; }
 
-#main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-x: hidden; }
+#main { min-width: 0; overflow-x: hidden; margin-left: 272px; padding-top: 58px; }
 
 #toolbar {
-  position: sticky; top: 58px; z-index: 100;
+  position: fixed; top: 56px; left: 272px; right: 0; z-index: 100;
   background: var(--bg); border-bottom: 1px solid var(--border); padding: 0 1.5rem;
 }
 .toolbar-inner {
@@ -182,8 +183,8 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .toggle-btn:hover { border-color: var(--amber-border); color: var(--text); }
 .toggle-btn.active { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
 
-#tajwid-legend { border-bottom: 1px solid var(--border); background: var(--bg2); overflow: hidden; max-height: 0; transition: max-height 0.3s ease; }
-#tajwid-legend.open { max-height: 600px; }
+#tajwid-legend { border-bottom: 1px solid var(--border); background: var(--bg2); display: none; }
+#tajwid-legend.open { display: block; max-height: 55vh; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; }
 .legend-toggle {
   width: 100%; background: none; border: none; border-top: 1px solid var(--border);
   color: var(--text3); font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.08em;
@@ -365,27 +366,38 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 #progress-float { position: fixed; bottom: 20px; right: 20px; background: var(--card); border: 1px solid var(--border2); border-radius: 20px; padding: 4px 12px; font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 0.08em; color: var(--amber); z-index: 500; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
 #progress-float.visible { opacity: 1; }
 
-#menu-toggle { display: none; position: fixed; top: 12px; left: 12px; z-index: 400; background: var(--card); border: 1px solid var(--border2); border-radius: 5px; padding: 6px 9px; cursor: pointer; color: var(--text); font-size: 14px; }
+#menu-toggle { display: none; position: fixed; top: 65px; left: 8px; z-index: 400; background: var(--card); border: 1px solid var(--border2); border-radius: 5px; padding: 5px 8px; cursor: pointer; color: var(--text); font-size: 14px; }
 
 @media (max-width: 768px) {
   #sidebar { position: fixed; top: 56px; left: 0; bottom: 0; transform: translateX(-100%); transition: transform 0.3s; z-index: 300; width: 85vw; max-width: 300px; }
   #sidebar.open { transform: translateX(0); }
+  #main { margin-left: 0; padding-top: 50px; }
+  #toolbar { left: 0; padding: 0 0.5rem; }
+  #progress-bar { left: 0; }
   #content { padding: 1.5rem 1.25rem 5rem; }
   .legend-grid { grid-template-columns: 1fr; padding: 10px 1.25rem; }
   .ayat-arab { font-size: 24px; }
   .tools { gap: 3px; }
-  .toggle-btn { padding: 4px 8px; font-size: 0.54rem; }
-  #toolbar { padding: 0 0.75rem; }
-  #menu-toggle { display: flex; }
-  .toolbar-inner { padding-left: 36px; height: 40px; }
+  .toggle-btn { padding: 4px 7px; font-size: 0.52rem; }
+  #menu-toggle { display: none !important; }
+  #menu-toggle-inner { display: flex !important; }
+  .toolbar-inner { padding-left: 0; height: 40px; gap: 4px; }
   .bc-sub { display: none; }
   .bc-sep { display: none; }
+  nav { padding: 0 0.75rem; gap: 6px; justify-content: flex-end; }
+  .nav-back { font-size: 0.6rem; }
+  .resume-btn { font-size: 0.58rem; padding: 4px 8px; }
+  .auth-btn { font-size: 0.58rem; padding: 4px 8px; }
+  #bc-name { font-size: 0.75rem; }
+  .breadcrumb { font-size: 0.75rem; }
 }
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
 @media (max-width: 480px) {
   .settings-label { display: none; }
+  .resume-btn { display: none !important; }
+  .nav-back { display: none; }
 }
 
 
@@ -706,6 +718,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   <div id="main">
     <div id="toolbar">
       <div class="toolbar-inner">
+        <button id="menu-toggle-inner" onclick="toggleSidebar()" style="display:none;background:var(--card);border:1px solid var(--border2);border-radius:5px;padding:5px 8px;cursor:pointer;color:var(--text);font-size:14px;flex-shrink:0;line-height:1;">☰</button>
         <div class="breadcrumb">
           <span id="bc-name">Al-Quran</span>
           <span class="bc-sep">·</span>
