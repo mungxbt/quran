@@ -202,7 +202,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .legend-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.7rem; font-weight: 600; display: flex; align-items: center; }
 .legend-desc { font-family: 'DM Sans', sans-serif; font-size: 0.62rem; color: var(--text3); margin-top: 4px; line-height: 1.55; }
 
-#content { padding: 2.5rem 2rem 6rem; max-width: 760px; margin: 0 auto; width: 100%; }
+#content { padding: 2.5rem 2rem 8rem; max-width: 760px; margin: 0 auto; width: 100%; }
 
 #empty-state { padding: 5rem 2rem; text-align: center; }
 .empty-eyebrow {
@@ -454,6 +454,109 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .sp-font-desc { font-family: 'DM Sans', sans-serif; font-size: 0.72rem; color: var(--text3); margin-top: 4px; }
 .sp-select { width: 100%; background: var(--bg2); border: 1px solid var(--border2); border-radius: 8px; padding: 9px 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.82rem; outline: none; cursor: pointer; transition: border-color 0.15s; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a4a0' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 .sp-select:focus { border-color: var(--amber-border); }
+
+/* ── SURAH AUTO-PLAY BAR (inline — tombol trigger di header) ── */
+.surah-play-trigger {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px;
+  padding: 0 14px; border-radius: 20px;
+  background: var(--amber-glow); border: 1px solid var(--amber-border);
+  color: var(--amber); font-family: 'DM Mono', monospace;
+  font-size: 0.6rem; letter-spacing: 0.06em; text-transform: uppercase;
+  cursor: pointer; transition: all 0.15s;
+}
+.surah-play-trigger:hover { background: var(--amber); color: #fff; }
+.surah-play-trigger.playing { background: var(--amber); color: #fff; }
+
+.surah-play-row {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+}
+.surah-qari-select {
+  background: var(--amber-glow); border: 1px solid var(--amber-border);
+  color: var(--amber); font-family: 'DM Mono', monospace;
+  font-size: 0.6rem; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 0 10px; border-radius: 20px; cursor: pointer;
+  outline: none; appearance: none; transition: all 0.15s;
+  height: 30px; line-height: 30px; vertical-align: middle;
+  display: inline-flex; align-items: center;
+}
+.surah-qari-select:hover { background: var(--amber); color: #fff; }
+
+/* ── FLOATING AUTO-PLAY PLAYER ─────────────────────────────── */
+#autoplay-float {
+  position: fixed; bottom: 20px;
+  left: calc(272px + (100vw - 272px) / 2);
+  transform: translateX(-50%) translateY(80px);
+  z-index: 600; width: min(560px, calc(100vw - 272px - 32px));
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: 14px; padding: 12px 16px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  opacity: 0; pointer-events: none;
+  transition: transform 0.3s cubic-bezier(.34,1.2,.64,1), opacity 0.25s;
+}
+#autoplay-float.visible {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1; pointer-events: all;
+}
+@media (max-width: 768px) {
+  #autoplay-float {
+    left: 50%; bottom: 12px;
+    width: calc(100vw - 24px);
+    border-radius: 12px; padding: 10px 12px; gap: 8px;
+  }
+}
+.spb-play-btn {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: var(--amber); border: none; color: #fff;
+  font-size: 13px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+.spb-play-btn:hover { background: var(--amber-dim); }
+.spb-play-btn.playing { background: var(--amber-dim); }
+.spb-stop-btn {
+  width: 28px; height: 28px; border-radius: 5px; flex-shrink: 0;
+  background: none; border: 1px solid var(--border2); color: var(--text3);
+  font-size: 11px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.spb-stop-btn:hover { border-color: var(--amber-border); color: var(--amber); }
+.spb-info { flex: 1; min-width: 0; overflow: hidden; }
+.spb-label {
+  font-family: 'DM Mono', monospace; font-size: 0.52rem;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.spb-ayat {
+  font-family: 'DM Mono', monospace; font-size: 0.65rem;
+  color: var(--amber); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.spb-repeat-btn {
+  width: 28px; height: 28px; border-radius: 5px; flex-shrink: 0;
+  background: none; border: 1px solid var(--border2); color: var(--text3);
+  font-size: 13px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.spb-repeat-btn:hover { border-color: var(--amber-border); color: var(--amber); }
+.spb-repeat-btn.active { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
+.spb-qari-btn {
+  background: none; border: 1px solid var(--border); color: var(--text3);
+  font-family: 'DM Mono', monospace; font-size: 0.52rem; letter-spacing: 0.04em;
+  padding: 3px 8px; border-radius: 3px; cursor: pointer; transition: all 0.15s;
+  white-space: nowrap; flex-shrink: 0;
+}
+.spb-qari-btn:hover { border-color: var(--amber-border); color: var(--amber); }
+.ayat-wrap.autoplay-active {
+  background: var(--amber-glow);
+  border-left: 3px solid var(--amber);
+  padding-left: 12px;
+  border-radius: 0 8px 8px 0;
+  transition: background 0.3s, border-left-color 0.3s;
+}
 
 /* ── AUDIO PLAYER ─────────────────────────────── */
 .audio-bar {
@@ -1174,6 +1277,12 @@ function renderAyat(data, tjByAyah={}) {
         <span class="surah-prog-label" id="surah-prog-label-${s.n}">0%</span>
         <button class="surah-reset-btn" id="surah-reset-btn-${s.n}" onclick="resetSurahCheck(${s.n})" title="Reset ceklist untuk baca ulang">↺ Baca Ulang</button>
       </div>
+      <div class="surah-play-row">
+        <button class="surah-play-trigger" id="surah-play-trigger-${s.n}" onclick="surahPlayToggle(${s.n})">▶ Play Surah</button>
+        <select class="surah-qari-select" id="surah-qari-sel-${s.n}" onchange="surahSetQari(${s.n},+this.value)">
+          ${QARIS.map((q,i)=>`<option value="${i}">${q.name}</option>`).join('')}
+        </select>
+      </div>
     </div>`;
   if (![1,9].includes(s.n)) html += `<div class="bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>`;
 
@@ -1228,6 +1337,8 @@ function renderAyat(data, tjByAyah={}) {
   });
   // Append prev/next nav
   html += renderNavBar();
+  // Stop auto-play jika sedang berjalan di surah berbeda
+  if (_spState && _spState.surahNum !== s.n) surahPlayStop(_spState.surahNum);
   document.getElementById('ayat-container').innerHTML = html;
   applyClasses();
   setupHover();
@@ -1978,7 +2089,6 @@ const QARIS = [
   { name: 'Mishary',   folder: 'Alafasy_128kbps' },
   { name: 'Al-Husary', folder: 'Husary_128kbps' },
   { name: 'Sudais',    folder: 'Abdurrahmaan_As-Sudais_192kbps' },
-  { name: 'Al-Ajamy',  folder: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.com' },
 ];
 
 let currentAudio = null;
@@ -2063,6 +2173,200 @@ function toggleRepeat(sn, an, btn) {
   repeatMode[key] = !repeatMode[key];
   btn.classList.toggle('active', repeatMode[key]);
   btn.title = repeatMode[key] ? 'Ulangi: ON' : 'Ulangi ayat ini';
+}
+
+/* ══════════════════════════════════════════════
+   SURAH AUTO-PLAY ENGINE
+══════════════════════════════════════════════ */
+let _spState = null;
+// _spState = { surahNum, ayatNums:[], idx, audio, paused, repeat, qariIdx }
+
+function _spGetAyatNums(surahNum) {
+  return Array.from(document.querySelectorAll('#ayat-container .ayat-wrap[id^="ayat-"]'))
+    .map(el => parseInt(el.id.replace('ayat-', '')))
+    .filter(n => !isNaN(n))
+    .sort((a,b) => a-b);
+}
+
+function _spShowFloat(visible) {
+  document.getElementById('autoplay-float').classList.toggle('visible', visible);
+}
+function _spSetInfo(surahNum, text) {
+  // Update floating bar
+  const floatAyat = document.getElementById('spb-ayat-float');
+  if (floatAyat) floatAyat.textContent = text;
+  // Update trigger button label
+  const trigger = document.getElementById('surah-play-trigger-' + surahNum);
+  if (trigger && _spState && !_spState.paused) trigger.classList.add('playing');
+  else if (trigger) trigger.classList.remove('playing');
+}
+function _spSetSurahLabel(surahNum) {
+  const surahObj = SURAHS.find(s => s.n === surahNum);
+  const label = document.getElementById('spb-label-float');
+  if (label) label.textContent = surahObj ? surahObj.l : 'Play Otomatis';
+}
+function _spSetPlayBtn(surahNum, playing) {
+  // Floating play btn
+  const floatBtn = document.getElementById('spb-play-float');
+  if (floatBtn) { floatBtn.textContent = playing ? '⏸' : '▶'; floatBtn.classList.toggle('playing', playing); }
+  // Trigger button
+  const trigger = document.getElementById('surah-play-trigger-' + surahNum);
+  if (trigger) { trigger.textContent = playing ? '⏸ Sedang Play' : '▶ Play Surah'; trigger.classList.toggle('playing', playing); }
+  _spShowFloat(playing || (_spState && _spState.paused && _spState.surahNum === surahNum));
+}
+
+function _spHighlight(ayatNum, on) {
+  const el = document.getElementById('ayat-' + ayatNum);
+  if (el) el.classList.toggle('autoplay-active', on);
+}
+
+function _spScrollToAyat(ayatNum) {
+  const el = document.getElementById('ayat-' + ayatNum);
+  if (!el) return;
+  const top = el.getBoundingClientRect().top + window.scrollY - 140;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
+
+function _spPlayIdx(idx) {
+  if (!_spState) return;
+  const { surahNum, ayatNums, qariIdx } = _spState;
+  if (idx >= ayatNums.length) {
+    // Selesai semua ayat
+    if (_spState.repeat) {
+      _spState.idx = 0;
+      _spSetInfo(surahNum, 'Mengulang dari awal...');
+      setTimeout(() => _spPlayIdx(0), 800);
+    } else {
+      _spSetInfo(surahNum, 'Selesai ✓');
+      _spSetPlayBtn(surahNum, false);
+      _spState.paused = true;
+    }
+    return;
+  }
+  _spState.idx = idx;
+  const an = ayatNums[idx];
+  const sn = surahNum;
+
+  // Hapus highlight ayat sebelumnya
+  ayatNums.forEach(n => _spHighlight(n, false));
+  _spHighlight(an, true);
+  _spScrollToAyat(an);
+
+  const surahObj = SURAHS.find(s => s.n === sn);
+  _spSetInfo(sn, `Ayat ${an} / ${ayatNums.length}  ·  ${QARIS[qariIdx].name}`);
+
+  // Stop audio per-ayat yang mungkin sedang jalan
+  stopCurrentAudio();
+
+  const audio = new Audio(getAudioUrl(sn, an, qariIdx));
+  _spState.audio = audio;
+
+  audio.addEventListener('canplay', () => { audio.play(); });
+  audio.addEventListener('ended', () => {
+    _spHighlight(an, false);
+    if (!_spState || _spState.paused) return;
+    _spPlayIdx(idx + 1);
+  });
+  audio.addEventListener('error', () => {
+    _spSetInfo(sn, `Gagal load ayat ${an}, lanjut...`);
+    setTimeout(() => { if (_spState && !_spState.paused) _spPlayIdx(idx + 1); }, 1000);
+  });
+  audio.load();
+}
+
+function surahSetQari(surahNum, qariIdx) {
+  if (_spState && _spState.surahNum === surahNum) {
+    const wasPlaying = !_spState.paused;
+    const curIdx = _spState.idx;
+    if (_spState.audio) { _spState.audio.pause(); _spState.audio = null; }
+    _spState.qariIdx = qariIdx;
+    if (wasPlaying) _spPlayIdx(curIdx);
+  }
+}
+
+function surahPlayToggle(surahNum) {
+  if (_spState && _spState.surahNum === surahNum) {
+    // Already active for this surah — toggle pause/resume
+    if (_spState.paused) {
+      // Resume
+      _spState.paused = false;
+      _spSetPlayBtn(surahNum, true);
+      if (_spState.audio && _spState.audio.src && !_spState.audio.ended) {
+        _spState.audio.play();
+      } else {
+        _spPlayIdx(_spState.idx);
+      }
+    } else {
+      // Pause
+      _spState.paused = true;
+      if (_spState.audio) _spState.audio.pause();
+      _spSetPlayBtn(surahNum, false);
+      _spSetInfo(surahNum, 'Dijeda — tekan ▶ untuk lanjut');
+    }
+    return;
+  }
+  // Start fresh
+  surahPlayStop(_spState?.surahNum); // stop previous if different surah
+  const ayatNums = _spGetAyatNums(surahNum);
+  if (!ayatNums.length) return;
+  const sel = document.getElementById('surah-qari-sel-' + surahNum);
+  const qariIdx = sel ? parseInt(sel.value) : 0;
+  _spState = { surahNum, ayatNums, idx: 0, audio: null, paused: false, repeat: false, qariIdx };
+  _spSetSurahLabel(surahNum);
+  // Sync repeat btn di float
+  const repeatFloat = document.getElementById('spb-repeat-float');
+  if (repeatFloat) repeatFloat.classList.remove('active');
+  _spSetPlayBtn(surahNum, true);
+  _spShowFloat(true);
+  _spPlayIdx(0);
+}
+
+function surahPlayStop(surahNum) {
+  if (!_spState) return;
+  const sn = surahNum || _spState.surahNum;
+  if (_spState.audio) { _spState.audio.pause(); _spState.audio = null; }
+  _spState.ayatNums?.forEach(n => _spHighlight(n, false));
+  // Reset trigger button
+  const trigger = document.getElementById('surah-play-trigger-' + sn);
+  if (trigger) { trigger.textContent = '▶ Play Surah'; trigger.classList.remove('playing'); }
+  _spShowFloat(false);
+  _spState = null;
+}
+// Float controls — proxy ke fungsi utama
+function surahPlayToggleFloat() { if (_spState) surahPlayToggle(_spState.surahNum); }
+function surahPlayStopFloat() { if (_spState) surahPlayStop(_spState.surahNum); }
+function surahPlayToggleRepeatFloat(btn) { if (_spState) surahPlayToggleRepeat(_spState.surahNum, btn); }
+function surahPlayCycleQariFloat() { if (_spState) surahPlayCycleQari(_spState.surahNum); }
+
+function surahPlayToggleRepeat(surahNum, btn) {
+  if (!_spState || _spState.surahNum !== surahNum) {
+    // Buat state sementara untuk menyimpan preferensi repeat sebelum play
+    if (!_spState) _spState = { surahNum, ayatNums: [], idx: 0, audio: null, paused: true, repeat: false, qariIdx: 0 };
+    _spState.repeat = !_spState.repeat;
+  } else {
+    _spState.repeat = !_spState.repeat;
+  }
+  const on = _spState.repeat;
+  btn.classList.toggle('active', on);
+  btn.title = on ? 'Repeat: ON' : 'Ulangi surah';
+  // Sync float repeat btn jika berbeda
+  const floatRepeat = document.getElementById('spb-repeat-float');
+  if (floatRepeat && floatRepeat !== btn) floatRepeat.classList.toggle('active', on);
+}
+
+function surahPlayCycleQari(surahNum) {
+  const qariIdx = _spState?.surahNum === surahNum
+    ? ((_spState.qariIdx + 1) % QARIS.length)
+    : 0;
+  const btn = document.getElementById('spb-qari-' + surahNum);
+  if (btn) btn.textContent = QARIS[qariIdx].name;
+  if (_spState && _spState.surahNum === surahNum) {
+    const wasPlaying = !_spState.paused;
+    const curIdx = _spState.idx;
+    if (_spState.audio) { _spState.audio.pause(); _spState.audio = null; }
+    _spState.qariIdx = qariIdx;
+    if (wasPlaying) _spPlayIdx(curIdx);
+  }
 }
 
 /* ══════════════════════════════════════════════
@@ -2847,6 +3151,17 @@ document.addEventListener('visibilitychange', () => {
 @keyframes toastIn  { from { opacity:0; transform:translateY(12px) scale(0.95); } to { opacity:1; transform:none; } }
 @keyframes toastOut { to   { opacity:0; transform:translateY(12px); } }
 </style>
+
+<!-- Auto-play Floating Player -->
+<div id="autoplay-float">
+  <button class="spb-play-btn" id="spb-play-float" onclick="surahPlayToggleFloat()" title="Play/Pause">▶</button>
+  <button class="spb-stop-btn" id="spb-stop-float" onclick="surahPlayStopFloat()" title="Stop">■</button>
+  <div class="spb-info">
+    <div class="spb-label" id="spb-label-float">Play Otomatis</div>
+    <div class="spb-ayat" id="spb-ayat-float">—</div>
+  </div>
+  <button class="spb-repeat-btn" id="spb-repeat-float" onclick="surahPlayToggleRepeatFloat(this)" title="Ulangi surah">↻</button>
+</div>
 
 <!-- Auth Modal -->
 <div class="auth-overlay" id="authOverlay" onclick="authOverlayClick(event)">
