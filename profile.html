@@ -831,9 +831,21 @@ function renderHeatmap(logs) {
     colsEl.appendChild(col);
   }
 
-  // Label bulan — ukur posisi kolom aktual setelah flex stretch
+  // Sync tinggi label hari + label bulan setelah flex stretch
   requestAnimationFrame(() => {
     const allCols = colsEl.querySelectorAll('.heatmap-col');
+
+    // Ambil tinggi sel aktual dari kolom pertama, sync ke label hari
+    const firstCell = allCols[0]?.querySelector('.heatmap-cell');
+    if (firstCell) {
+      const cellH = firstCell.getBoundingClientRect().height;
+      document.querySelectorAll('.heatmap-days span').forEach(span => {
+        span.style.height = cellH + 'px';
+        span.style.lineHeight = cellH + 'px';
+      });
+    }
+
+    // Label bulan
     const wrapRect = colsEl.getBoundingClientRect();
     monthsEl.innerHTML = monthPositions.map(mp => {
       const col = allCols[mp.w];
