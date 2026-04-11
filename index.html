@@ -223,9 +223,18 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .sh-meta .dot { color: var(--border2); }
 .bismillah { font-family: 'Amiri Quran', serif; font-size: 28px; color: var(--text2); text-align: center; margin-bottom: 2.5rem; direction: rtl; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 
-.ayat-wrap { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); transition: background 0.5s ease, border-left 0.5s ease; border-left: 2px solid transparent; padding-left: 0; margin-left: 0; border-radius: 0; }
+.ayat-wrap { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); transition: background 0.4s ease, border-left-color 0.4s ease, opacity 0.4s ease; border-left: 3px solid transparent; padding-left: 0; margin-left: 0; border-radius: 0; }
 .ayat-wrap:last-child { border-bottom: none; }
-.ayat-wrap.read { background: linear-gradient(135deg,rgba(29,158,117,0.05) 0%,transparent 70%); border-left-color: rgba(29,158,117,0.35); padding-left: 12px; margin-left: -14px; border-radius: 0 6px 6px 0; }
+.ayat-wrap.read {
+  background: rgba(29,158,117,0.08);
+  border-left-color: #1D9E75;
+  padding-left: 16px;
+  margin-left: -19px;
+  border-radius: 0 8px 8px 0;
+  opacity: 0.55;
+}
+.ayat-wrap.read:hover { opacity: 0.8; }
+.dark .ayat-wrap.read { background: rgba(29,158,117,0.12); }
 
 /* ── Check button ─────────────────────────────────────────── */
 .ayat-check-btn {
@@ -237,7 +246,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   user-select: none; position: relative; overflow: hidden;
 }
 .ayat-check-btn:hover:not(.checked):not(.pending) { border-color: rgba(29,158,117,0.5); color: #1D9E75; }
-.ayat-check-btn.checked { background: rgba(29,158,117,0.1); border-color: rgba(29,158,117,0.4); color: #1D9E75; }
+.ayat-check-btn.checked { background: rgba(29,158,117,0.18); border-color: #1D9E75; color: #1D9E75; font-weight: 600; }
 .ayat-check-btn.pending { opacity: 0.5; cursor: not-allowed; }
 .ayat-check-btn .chk-icon { transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); display: inline-block; }
 .ayat-check-btn.checked .chk-icon { transform: scale(1.25); }
