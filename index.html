@@ -1440,15 +1440,14 @@ async function authLoadUser(accessToken) {
 // ── Sync: push settings ke Supabase ────────────────────────
 async function authPushSettings() {
   if (!authUser) return;
-  // Cache posisi terakhir ke localStorage supaya restore instan saat balik dari halaman lain
   if (lastProgress.lastSurah) {
     localStorage.setItem('q_last_surah', lastProgress.lastSurah);
     if (lastProgress.lastAyat) localStorage.setItem('q_last_ayat', lastProgress.lastAyat);
   }
+  // Hanya kirim last_surah/last_ayat kalau ada nilainya —
+  // jangan overwrite DB dengan null saat device baru pull settings
   const payload = {
     user_id: authUser.id,
-    last_surah: lastProgress.lastSurah || null,
-    last_ayat: lastProgress.lastAyat || null,
     last_juz: currentJuz || null,
     features: JSON.stringify(features),
     font_size: arabFontSize,
@@ -1457,6 +1456,10 @@ async function authPushSettings() {
     bookmarks: JSON.stringify(bookmarks),
     updated_at: new Date().toISOString()
   };
+  if (lastProgress.lastSurah) {
+    payload.last_surah = lastProgress.lastSurah;
+    payload.last_ayat  = lastProgress.lastAyat || null;
+  }
   await supaFetch('/rest/v1/quran_progress', {
     method: 'POST',
     headers: { 'Prefer': 'resolution=merge-duplicates' },
