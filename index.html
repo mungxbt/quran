@@ -223,8 +223,52 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .sh-meta .dot { color: var(--border2); }
 .bismillah { font-family: 'Amiri Quran', serif; font-size: 28px; color: var(--text2); text-align: center; margin-bottom: 2.5rem; direction: rtl; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 
-.ayat-wrap { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.ayat-wrap { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); transition: background 0.5s ease, border-left 0.5s ease; border-left: 2px solid transparent; padding-left: 0; margin-left: 0; border-radius: 0; }
 .ayat-wrap:last-child { border-bottom: none; }
+.ayat-wrap.read { background: linear-gradient(135deg,rgba(29,158,117,0.05) 0%,transparent 70%); border-left-color: rgba(29,158,117,0.35); padding-left: 12px; margin-left: -14px; border-radius: 0 6px 6px 0; }
+
+/* ── Check button ─────────────────────────────────────────── */
+.ayat-check-btn {
+  margin-left: 4px; background: none;
+  border: 1px solid var(--border); color: var(--text3);
+  cursor: pointer; font-size: 0.6rem; padding: 3px 8px; border-radius: 3px;
+  font-family: 'DM Mono', monospace; letter-spacing: 0.04em;
+  transition: all 0.2s; display: flex; align-items: center; gap: 4px;
+  user-select: none; position: relative; overflow: hidden;
+}
+.ayat-check-btn:hover:not(.checked):not(.pending) { border-color: rgba(29,158,117,0.5); color: #1D9E75; }
+.ayat-check-btn.checked { background: rgba(29,158,117,0.1); border-color: rgba(29,158,117,0.4); color: #1D9E75; }
+.ayat-check-btn.pending { opacity: 0.5; cursor: not-allowed; }
+.ayat-check-btn .chk-icon { transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); display: inline-block; }
+.ayat-check-btn.checked .chk-icon { transform: scale(1.25); }
+.ayat-check-btn .chk-ripple {
+  position: absolute; inset: 0; background: rgba(29,158,117,0.18);
+  border-radius: inherit; transform: scale(0); opacity: 0;
+  transition: transform 0.4s ease, opacity 0.4s ease;
+}
+.ayat-check-btn.rippling .chk-ripple { transform: scale(1); opacity: 1; }
+
+/* ── Surah progress bar ───────────────────────────────────── */
+.surah-prog-wrap { margin-top: 14px; display: flex; align-items: center; gap: 10px; }
+.surah-prog-track { flex: 1; height: 3px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.surah-prog-fill {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, #1D9E75, #4ade80);
+  transition: width 0.5s cubic-bezier(.4,0,.2,1); width: 0%;
+}
+.surah-prog-label { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.06em; color: var(--text3); white-space: nowrap; min-width: 36px; text-align: right; }
+.surah-prog-wrap.done .surah-prog-fill { background: linear-gradient(90deg,#1D9E75,#22c55e); }
+.surah-prog-wrap.done .surah-prog-label { color: #1D9E75; font-weight: 700; }
+
+/* ── Khatam celebration overlay ──────────────────────────── */
+.khatam-overlay { position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,0.75); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; animation:fadeIn2 0.4s ease; }
+.khatam-card { background:var(--card); border:1px solid var(--amber-border); border-radius:18px; padding:2.5rem 2rem; text-align:center; max-width:300px; animation:popIn2 0.5s cubic-bezier(.34,1.56,.64,1); }
+.khatam-emoji { font-size:52px; display:block; margin-bottom:1rem; }
+.khatam-title { font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:800; color:var(--amber); margin-bottom:6px; }
+.khatam-sub { font-size:0.82rem; color:var(--text2); line-height:1.6; }
+.khatam-close { margin-top:1.2rem; background:var(--amber-glow); border:1px solid var(--amber-border); color:var(--amber); font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.08em; text-transform:uppercase; padding:8px 20px; border-radius:6px; cursor:pointer; }
+@keyframes popIn2 { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
+@keyframes fadeIn2 { from{opacity:0} to{opacity:1} }
 .ayat-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 1.25rem; }
 .ayat-num {
   font-family: 'Syne', sans-serif; font-size: 0.75rem; font-weight: 700;
@@ -942,6 +986,8 @@ async function loadSurah(num) {
     }
     document.getElementById('loading').style.display = 'none';
     renderAyat(mainData.data, tjByAyah);
+    // Load ayat yang sudah pernah dibaca untuk surah ini
+    checkLoadSurah(num);
   } catch(e) {
     document.getElementById('loading').innerHTML = '<p style="font-family:\'DM Mono\',monospace;font-size:0.65rem;color:var(--text3)">Gagal memuat. Cek koneksi.</p>';
   }
@@ -1000,6 +1046,11 @@ function applyTajwid(text) { return text; }
 function renderAyat(data, tjByAyah={}) {
   const s = currentSurah;
   const ayats = data.ayat || [];
+  // Load set of read ayat numbers for this surah from local pending + confirmed
+  const readAyats = new Set([
+    ...(checkPending[s.n] || []),
+    ...(checkConfirmed[s.n] || [])
+  ]);
   let html = `
     <div class="surah-header">
       <span class="sh-tag">Surah ${s.n}</span>
@@ -1009,6 +1060,10 @@ function renderAyat(data, tjByAyah={}) {
         <span>${s.t}</span><span class="dot">·</span>
         <span>${ayats.length} Ayat</span><span class="dot">·</span>
         <span>${data.tempatTurun||'—'}</span>
+      </div>
+      <div class="surah-prog-wrap" id="surah-prog-${s.n}">
+        <div class="surah-prog-track"><div class="surah-prog-fill" id="surah-prog-fill-${s.n}"></div></div>
+        <span class="surah-prog-label" id="surah-prog-label-${s.n}">0%</span>
       </div>
     </div>`;
   if (![1,9].includes(s.n)) html += `<div class="bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>`;
@@ -1020,12 +1075,17 @@ function renderAyat(data, tjByAyah={}) {
     const tw = (ayat.teksIndonesia||'').split(' ');
     shareStore[`${s.n}:${ayat.nomorAyat}`] = { arab: ayat.teksArab, terjemah: terjemah||"", surah: s.l, ayatnum: ayat.nomorAyat, surahnum: s.n };
     html += `
-      <div class="ayat-wrap" id="ayat-${ayat.nomorAyat}">
+      <div class="ayat-wrap${readAyats.has(ayat.nomorAyat)?' read':''}" id="ayat-${ayat.nomorAyat}">
         <div class="ayat-meta">
           <div class="ayat-num">${ayat.nomorAyat}</div>
           <div class="ayat-loc"><span>Juz ${ayat.noJuz||s.j}</span></div>
           <button class="ayat-bookmark${isBm?' saved':''}" onclick="toggleBm('${s.n}:${ayat.nomorAyat}',this)">${isBm?'🔖 Saved':'🏷 Simpan'}</button>
           <button class="ayat-bookmark" onclick="openShareByKey(${s.n},${ayat.nomorAyat})" style="margin-left:2px">📤</button>
+          <button class="ayat-check-btn${readAyats.has(ayat.nomorAyat)?' checked':''}" id="chk-${s.n}-${ayat.nomorAyat}" onclick="toggleAyatRead(${s.n},${ayat.nomorAyat},${ayats.length},this)">
+            <span class="chk-ripple"></span>
+            <span class="chk-icon">${readAyats.has(ayat.nomorAyat)?'✓':'○'}</span>
+            <span>${readAyats.has(ayat.nomorAyat)?'Dibaca':'Tandai'}</span>
+          </button>
         </div>
         <div class="audio-bar hidden">
           <button class="audio-play-btn" id="ap-${s.n}-${ayat.nomorAyat}" onclick="toggleAudio(${s.n},${ayat.nomorAyat},this)">▶</button>
@@ -2286,6 +2346,210 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) statsFlushSession();
   else _sessionStart = Date.now();
 });
+
+// ═══════════════════════════════════════════════════════════
+// AYAT CHECK SYSTEM — hybrid local + Supabase
+// ═══════════════════════════════════════════════════════════
+
+// checkPending: ayat yang sudah diklik tapi belum di-flush ke DB
+// checkConfirmed: ayat yang sudah confirmed di DB (loaded dari Supabase)
+// Format: { surah_num: Set([ayat_num, ...]) }
+let checkPending   = {};  // { surahNum: Set }
+let checkConfirmed = {};  // { surahNum: Set }
+let _checkFlushTimer = null;
+const CHECK_FLUSH_INTERVAL = 30000; // 30 detik
+const CHECK_FLUSH_BATCH    = 5;     // atau kalau sudah 5 ayat baru
+
+// Debounce per ayat (anti-spam double klik)
+const _checkDebounce = {};
+
+// ── Load confirmed reads dari Supabase saat surah dibuka ─────
+async function checkLoadSurah(surahNum) {
+  if (!authUser) return;
+  try {
+    const r = await supaFetch(
+      `/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&surah_num=eq.${surahNum}&select=ayat_num`
+    );
+    const rows = await r.json();
+    checkConfirmed[surahNum] = new Set(rows.map(r => r.ayat_num));
+    updateSurahProgressBar(surahNum);
+  } catch(e) { console.warn('[check] load error:', e); }
+}
+
+// ── Toggle: klik ceklist ayat ─────────────────────────────────
+function toggleAyatRead(surahNum, ayatNum, totalAyat, btn) {
+  if (!authUser) {
+    document.getElementById('authOverlay').classList.add('open');
+    return;
+  }
+  // Anti-spam: 500ms debounce per ayat
+  const key = `${surahNum}:${ayatNum}`;
+  if (_checkDebounce[key]) return;
+  _checkDebounce[key] = true;
+  setTimeout(() => delete _checkDebounce[key], 500);
+
+  const pending   = checkPending[surahNum]   || (checkPending[surahNum]   = new Set());
+  const confirmed = checkConfirmed[surahNum] || (checkConfirmed[surahNum] = new Set());
+  const isRead = pending.has(ayatNum) || confirmed.has(ayatNum);
+
+  if (isRead) {
+    // Un-check: hapus dari pending & confirmed
+    pending.delete(ayatNum);
+    confirmed.delete(ayatNum);
+    checkRemoteDelete(surahNum, ayatNum);
+    btn.classList.remove('checked');
+    btn.querySelector('.chk-icon').textContent = '○';
+    btn.querySelector('span:last-child').textContent = 'Tandai';
+    const wrap = document.getElementById(`ayat-${ayatNum}`);
+    if (wrap) wrap.classList.remove('read');
+  } else {
+    // Check: tambah ke pending
+    pending.add(ayatNum);
+    // Animasi
+    btn.classList.add('checked', 'rippling');
+    btn.querySelector('.chk-icon').textContent = '✓';
+    btn.querySelector('span:last-child').textContent = 'Dibaca';
+    const wrap = document.getElementById(`ayat-${ayatNum}`);
+    if (wrap) wrap.classList.add('read');
+    setTimeout(() => btn.classList.remove('rippling'), 400);
+    // Hitung total pending untuk decide flush early
+    const totalPending = Object.values(checkPending).reduce((a, s) => a + s.size, 0);
+    if (totalPending >= CHECK_FLUSH_BATCH) checkFlushAll();
+  }
+
+  updateSurahProgressBar(surahNum, totalAyat);
+
+  // Reset flush timer
+  clearTimeout(_checkFlushTimer);
+  _checkFlushTimer = setTimeout(checkFlushAll, CHECK_FLUSH_INTERVAL);
+}
+
+// ── Update progress bar di header surah ──────────────────────
+function updateSurahProgressBar(surahNum, totalAyat) {
+  const pending   = checkPending[surahNum]   || new Set();
+  const confirmed = checkConfirmed[surahNum] || new Set();
+  // Union keduanya
+  const allRead = new Set([...pending, ...confirmed]);
+  const total = totalAyat || allRead.size || 1;
+
+  // Hitung dari DOM kalau totalAyat tidak dipass
+  const ayatEls = document.querySelectorAll(`#ayat-container .ayat-wrap[id^="ayat-"]`);
+  const domTotal = ayatEls.length || total;
+
+  const pct = Math.round((allRead.size / domTotal) * 100);
+  const fill  = document.getElementById(`surah-prog-fill-${surahNum}`);
+  const label = document.getElementById(`surah-prog-label-${surahNum}`);
+  const wrap  = document.getElementById(`surah-prog-${surahNum}`);
+  if (!fill || !label) return;
+  fill.style.width  = pct + '%';
+  label.textContent = pct + '%';
+  if (pct >= 100 && wrap) {
+    wrap.classList.add('done');
+    label.textContent = '✓ Selesai';
+    checkShowSurahComplete(surahNum);
+  }
+}
+
+// ── Toast saat surah selesai ─────────────────────────────────
+let _lastCompletedSurah = null;
+function checkShowSurahComplete(surahNum) {
+  if (_lastCompletedSurah === surahNum) return;
+  _lastCompletedSurah = surahNum;
+  const surah = SURAHS.find(s => s.n === surahNum);
+  showAchievementToast({
+    icon: '🌟',
+    title: `${surah?.l || 'Surah'} Selesai!`,
+    desc: 'Semua ayat sudah dibaca. MasyaAllah!'
+  });
+  // Update surah_progress di DB — mark completed
+  if (authUser) {
+    const domTotal = document.querySelectorAll('#ayat-container .ayat-wrap[id^="ayat-"]').length;
+    statsUpdateSurahProgress(surahNum, domTotal, domTotal);
+  }
+  // Cek khatam
+  checkCheckKhatam(surahNum);
+}
+
+// ── Flush pending ke Supabase ─────────────────────────────────
+async function checkFlushAll() {
+  if (!authUser) return;
+  const entries = [];
+  for (const [surahNum, ayatSet] of Object.entries(checkPending)) {
+    for (const ayatNum of ayatSet) {
+      entries.push({ user_id: authUser.id, surah_num: parseInt(surahNum), ayat_num: ayatNum });
+    }
+  }
+  if (!entries.length) return;
+
+  try {
+    await supaFetch('/rest/v1/quran_ayat_log', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify(entries)
+    });
+    // Move pending → confirmed
+    for (const [surahNum, ayatSet] of Object.entries(checkPending)) {
+      const conf = checkConfirmed[surahNum] || (checkConfirmed[surahNum] = new Set());
+      for (const an of ayatSet) conf.add(an);
+    }
+    checkPending = {};
+    // Update daily log juga
+    const today = new Date().toISOString().split('T')[0];
+    const totalFlushed = entries.length;
+    const surahsInBatch = [...new Set(entries.map(e => e.surah_num))];
+    await supaFetch('/rest/v1/rpc/upsert_daily_log', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_user_id: authUser.id,
+        p_date:    today,
+        p_ayat:    totalFlushed,
+        p_seconds: 0,
+        p_surahs:  surahsInBatch
+      })
+    });
+    statsCheckAchievements();
+  } catch(e) { console.warn('[check] flush error:', e); }
+}
+
+// ── Hapus ayat yang di-uncheck dari DB ───────────────────────
+async function checkRemoteDelete(surahNum, ayatNum) {
+  if (!authUser) return;
+  try {
+    await supaFetch(
+      `/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&surah_num=eq.${surahNum}&ayat_num=eq.${ayatNum}`,
+      { method: 'DELETE' }
+    );
+  } catch(e) {}
+}
+
+// ── Cek khatam: apakah semua 114 surah sudah selesai? ────────
+async function checkCheckKhatam(justCompletedSurah) {
+  if (!authUser) return;
+  try {
+    const r = await supaFetch(
+      `/rest/v1/quran_surah_progress?user_id=eq.${authUser.id}&completed=eq.true&select=surah_num`
+    );
+    const rows = await r.json();
+    if (rows.length >= 114) {
+      // Tampilkan khatam overlay!
+      const el = document.createElement('div');
+      el.className = 'khatam-overlay';
+      el.innerHTML = `
+        <div class="khatam-card">
+          <span class="khatam-emoji">🎉</span>
+          <div class="khatam-title">Alhamdulillah, Khatam!</div>
+          <div class="khatam-sub">MasyaAllah — kamu telah menyelesaikan seluruh 30 juz Al-Quran. Semoga menjadi amal jariyah yang terus mengalir.</div>
+          <button class="khatam-close" onclick="this.closest('.khatam-overlay').remove()">Aamiin 🤲</button>
+        </div>`;
+      document.body.appendChild(el);
+      statsCheckAchievements();
+    }
+  } catch(e) {}
+}
+
+// ── Flush saat tab ditutup ────────────────────────────────────
+window.addEventListener('beforeunload', () => checkFlushAll());
+document.addEventListener('visibilitychange', () => { if (document.hidden) checkFlushAll(); });
 </script>
 
 <style>
