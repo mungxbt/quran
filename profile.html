@@ -333,33 +333,17 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 }
 .share-dl-btn:hover { opacity: 0.9; }
 
-/* ── Crop Editor ─────────────────────────────────────────── */
-#crop-editor {
-  display: none; margin-bottom: 12px;
-  border: 1px solid var(--border2); border-radius: 8px; overflow: hidden;
-  background: #111; position: relative;
+/* ── Share canvas crop interaction ───────────────────────── */
+#share-canvas {
+  cursor: grab; touch-action: none;
 }
-#crop-editor.visible { display: block; }
-#crop-canvas {
-  width: 100%; display: block; cursor: grab; touch-action: none;
-}
-#crop-canvas:active { cursor: grabbing; }
+#share-canvas:active { cursor: grabbing; }
 .crop-hint {
   font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.06em;
-  color: var(--text3); text-align: center; padding: 5px 0 8px;
-  background: var(--bg2); border-top: 1px solid var(--border);
+  color: var(--text3); text-align: center; padding: 4px 0 6px;
 }
-.crop-zoom-row {
-  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
-  background: var(--bg2); border-top: 1px solid var(--border);
-}
-.crop-zoom-row span {
-  font-family: 'DM Mono', monospace; font-size: 0.55rem; color: var(--text3);
-  white-space: nowrap;
-}
-.crop-zoom-row input[type=range] {
-  flex: 1; accent-color: var(--amber); height: 3px; cursor: pointer;
-}
+#crop-hint-bar { display: none; }
+#crop-hint-bar.visible { display: block; }
 
 /* ── Loading skeleton ────────────────────────────────────── */
 .skeleton {
@@ -533,16 +517,8 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       </div>
     </div>
 
-    <!-- Crop Editor — muncul setelah foto dipilih -->
-    <div id="crop-editor">
-      <canvas id="crop-canvas"></canvas>
-      <div class="crop-zoom-row">
-        <span>🔍 Zoom</span>
-        <input type="range" id="crop-zoom-slider" min="0.5" max="3" step="0.01" value="1" oninput="cropZoomSlider(this.value)">
-        <span id="crop-zoom-val">1.0×</span>
-      </div>
-      <div class="crop-hint">Drag untuk geser · Scroll/slider untuk zoom</div>
-    </div>
+    <!-- hint muncul saat ada foto -->
+    <div id="crop-hint-bar" class="crop-hint">Drag untuk geser · Scroll/pinch untuk zoom</div>
 
     <!-- Template selector -->
     <div class="share-opt-group">
@@ -1001,157 +977,69 @@ let shareFormat   = 'story';
 let shareTemplate = 'streak';
 let shareBgImage  = null;
 
-// ── Crop state ────────────────────────────────────────────────
-let cropImg     = null;   // Image object asli
-let cropScale   = 1;      // zoom level
-let cropOffX    = 0;      // offset X (pixel di image space)
-let cropOffY    = 0;      // offset Y (pixel di image space)
+// ── Crop state ──────────────────────────────────────────────
+let cropImg      = null;
+let cropScale    = 1;
+let cropOffX     = 0;
+let cropOffY     = 0;
 let cropDragging = false;
-let cropLastX   = 0;
-let cropLastY   = 0;
+let cropLastX    = 0;
+let cropLastY    = 0;
 let cropPinchDist = 0;
-
-function initCropEditor(img) {
-  cropImg   = img;
-  cropScale = 1;
-  cropOffX  = 0;
-  cropOffY  = 0;
-  const editor = document.getElementById('crop-editor');
-  editor.classList.add('visible');
-  const slider = document.getElementById('crop-zoom-slider');
-  slider.value = 1;
-  document.getElementById('crop-zoom-val').textContent = '1.0×';
-  drawCropPreview();
-  bindCropEvents();
-}
-
-function drawCropPreview() {
-  if (!cropImg) return;
-  const canvas = document.getElementById('crop-canvas');
-  // Preview 16:9 ratio dalam modal
-  const W = canvas.offsetWidth || 380;
-  const H = Math.round(W * 9 / 16);
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, W, H);
-
-  // Hitung scale agar image cover canvas di zoom=1
-  const baseScale = Math.max(W / cropImg.width, H / cropImg.height);
-  const totalScale = baseScale * cropScale;
-  const sw = cropImg.width * totalScale;
-  const sh = cropImg.height * totalScale;
-  // cropOffX/Y adalah offset dari center (dalam pixel preview)
-  const dx = (W - sw) / 2 + cropOffX;
-  const dy = (H - sh) / 2 + cropOffY;
-  ctx.drawImage(cropImg, dx, dy, sw, sh);
-
-  // Overlay grid samar
-  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-  ctx.lineWidth = 0.5;
-  ctx.beginPath();
-  ctx.moveTo(W/3, 0); ctx.lineTo(W/3, H);
-  ctx.moveTo(2*W/3, 0); ctx.lineTo(2*W/3, H);
-  ctx.moveTo(0, H/3); ctx.lineTo(W, H/3);
-  ctx.moveTo(0, 2*H/3); ctx.lineTo(W, 2*H/3);
-  ctx.stroke();
-}
-
-function cropZoomSlider(val) {
-  cropScale = parseFloat(val);
-  document.getElementById('crop-zoom-val').textContent = cropScale.toFixed(1) + '×';
-  clampCropOffset();
-  drawCropPreview();
-  applyCropToShareBg();
-}
+let cropBound    = false;  // event sudah di-bind?
 
 function clampCropOffset() {
   if (!cropImg) return;
-  const canvas = document.getElementById('crop-canvas');
-  const W = canvas.width || 380;
-  const H = canvas.height || Math.round(W * 9/16);
-  const baseScale = Math.max(W / cropImg.width, H / cropImg.height);
-  const totalScale = baseScale * cropScale;
-  const sw = cropImg.width * totalScale;
-  const sh = cropImg.height * totalScale;
-  const maxX = (sw - W) / 2;
-  const maxY = (sh - H) / 2;
+  const canvas = document.getElementById('share-canvas');
+  const W = canvas.width, H = canvas.height;
+  const base = Math.max(W / cropImg.width, H / cropImg.height);
+  const total = base * cropScale;
+  const sw = cropImg.width * total;
+  const sh = cropImg.height * total;
+  const maxX = Math.max(0, (sw - W) / 2);
+  const maxY = Math.max(0, (sh - H) / 2);
   cropOffX = Math.max(-maxX, Math.min(maxX, cropOffX));
   cropOffY = Math.max(-maxY, Math.min(maxY, cropOffY));
 }
 
-function applyCropToShareBg() {
-  if (!cropImg) return;
-  // Buat offscreen canvas dengan dimensi final (1080×1920 atau 1080×1080)
-  const isStory = shareFormat === 'story';
-  const FW = 1080, FH = isStory ? 1920 : 1080;
-  const off = document.createElement('canvas');
-  off.width = FW; off.height = FH;
-  const ctx = off.getContext('2d');
+function bindCropToCanvas() {
+  if (cropBound) return;
+  cropBound = true;
+  const canvas = document.getElementById('share-canvas');
 
-  // Hitung base scale untuk cover
-  const baseScale = Math.max(FW / cropImg.width, FH / cropImg.height);
-  const totalScale = baseScale * cropScale;
-  const sw = cropImg.width * totalScale;
-  const sh = cropImg.height * totalScale;
-
-  // Preview canvas ratio
-  const prevW = document.getElementById('crop-canvas').width || 380;
-  const prevH = document.getElementById('crop-canvas').height || Math.round(prevW * 9/16);
-  // Scale offset dari preview ke final
-  const scaleX = FW / prevW;
-  const scaleY = FH / prevH;
-  const dx = (FW - sw) / 2 + cropOffX * scaleX;
-  const dy = (FH - sh) / 2 + cropOffY * scaleY;
-  ctx.drawImage(cropImg, dx, dy, sw, sh);
-
-  // Convert ke Image untuk shareBgImage
-  const finalImg = new Image();
-  finalImg.onload = () => {
-    shareBgImage = finalImg;
-    renderShareCard();
-  };
-  finalImg.src = off.toDataURL();
-}
-
-function bindCropEvents() {
-  const canvas = document.getElementById('crop-canvas');
-  // Hapus listener lama
-  const newCanvas = canvas.cloneNode(true);
-  canvas.parentNode.replaceChild(newCanvas, canvas);
-  // Re-bind zoom slider value (karena canvas baru)
-  const c = document.getElementById('crop-canvas');
-
-  // Mouse drag
-  c.addEventListener('mousedown', e => {
+  // Mouse
+  canvas.addEventListener('mousedown', e => {
+    if (!cropImg) return;
     cropDragging = true;
     cropLastX = e.clientX; cropLastY = e.clientY;
     e.preventDefault();
   });
   window.addEventListener('mousemove', e => {
-    if (!cropDragging) return;
-    cropOffX += e.clientX - cropLastX;
-    cropOffY += e.clientY - cropLastY;
+    if (!cropDragging || !cropImg) return;
+    // Skala mouse delta ke canvas space
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    cropOffX += (e.clientX - cropLastX) * scaleX;
+    cropOffY += (e.clientY - cropLastY) * scaleY;
     cropLastX = e.clientX; cropLastY = e.clientY;
     clampCropOffset();
-    drawCropPreview();
+    _drawShareCard();
   });
-  window.addEventListener('mouseup', () => {
-    if (cropDragging) { cropDragging = false; applyCropToShareBg(); }
-  });
+  window.addEventListener('mouseup', () => { cropDragging = false; });
 
   // Scroll to zoom
-  c.addEventListener('wheel', e => {
+  canvas.addEventListener('wheel', e => {
+    if (!cropImg) return;
     e.preventDefault();
-    cropScale = Math.max(0.5, Math.min(3, cropScale - e.deltaY * 0.001));
-    document.getElementById('crop-zoom-slider').value = cropScale;
-    document.getElementById('crop-zoom-val').textContent = cropScale.toFixed(1) + '×';
+    cropScale = Math.max(0.5, Math.min(4, cropScale - e.deltaY * 0.002));
     clampCropOffset();
-    drawCropPreview();
-    applyCropToShareBg();
+    _drawShareCard();
   }, { passive: false });
 
   // Touch drag + pinch
-  c.addEventListener('touchstart', e => {
+  canvas.addEventListener('touchstart', e => {
+    if (!cropImg) return;
     if (e.touches.length === 1) {
       cropDragging = true;
       cropLastX = e.touches[0].clientX;
@@ -1166,46 +1054,32 @@ function bindCropEvents() {
     e.preventDefault();
   }, { passive: false });
 
-  c.addEventListener('touchmove', e => {
+  canvas.addEventListener('touchmove', e => {
+    if (!cropImg) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
     if (e.touches.length === 1 && cropDragging) {
-      cropOffX += e.touches[0].clientX - cropLastX;
-      cropOffY += e.touches[0].clientY - cropLastY;
+      cropOffX += (e.touches[0].clientX - cropLastX) * scaleX;
+      cropOffY += (e.touches[0].clientY - cropLastY) * scaleY;
       cropLastX = e.touches[0].clientX;
       cropLastY = e.touches[0].clientY;
       clampCropOffset();
-      drawCropPreview();
+      _drawShareCard();
     } else if (e.touches.length === 2) {
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
       );
-      cropScale = Math.max(0.5, Math.min(3, cropScale * (dist / cropPinchDist)));
+      cropScale = Math.max(0.5, Math.min(4, cropScale * (dist / cropPinchDist)));
       cropPinchDist = dist;
-      document.getElementById('crop-zoom-slider').value = cropScale;
-      document.getElementById('crop-zoom-val').textContent = cropScale.toFixed(1) + '×';
       clampCropOffset();
-      drawCropPreview();
+      _drawShareCard();
     }
     e.preventDefault();
   }, { passive: false });
 
-  c.addEventListener('touchend', e => {
-    if (cropDragging) { cropDragging = false; }
-    applyCropToShareBg();
-  });
-}
-
-function setShareFormat(btn, f) {
-  shareFormat = f;
-  btn.closest('.share-opt-btns').querySelectorAll('.share-opt-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  renderShareCard();
-}
-function setShareTemplate(btn, t) {
-  shareTemplate = t;
-  btn.closest('.share-opt-btns').querySelectorAll('.share-opt-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  renderShareCard();
+  canvas.addEventListener('touchend', () => { cropDragging = false; });
 }
 
 function handleShareBg(e) {
@@ -1215,10 +1089,13 @@ function handleShareBg(e) {
   reader.onload = ev => {
     const img = new Image();
     img.onload = () => {
+      cropImg = img;
+      cropScale = 1; cropOffX = 0; cropOffY = 0;
       document.getElementById('shareBgClearBtn').style.display = 'inline-block';
       document.getElementById('shareBgName').textContent = file.name;
-      initCropEditor(img);
-      applyCropToShareBg();
+      document.getElementById('crop-hint-bar').classList.add('visible');
+      bindCropToCanvas();
+      renderShareCard();
     };
     img.src = ev.target.result;
   };
@@ -1227,11 +1104,11 @@ function handleShareBg(e) {
 
 function clearShareBg() {
   shareBgImage = null;
-  cropImg = null;
+  cropImg = null; cropScale = 1; cropOffX = 0; cropOffY = 0;
   document.getElementById('shareBgUpload').value = '';
   document.getElementById('shareBgClearBtn').style.display = 'none';
   document.getElementById('shareBgName').textContent = '';
-  document.getElementById('crop-editor').classList.remove('visible');
+  document.getElementById('crop-hint-bar').classList.remove('visible');
   renderShareCard();
 }
 
@@ -1295,7 +1172,13 @@ function _drawShareCard() {
 
   // ── BACKGROUND ───────────────────────────────────────────────
   ctx.clearRect(0, 0, W, H);
-  if (shareBgImage) {
+  if (cropImg) {
+    const base = Math.max(W / cropImg.width, H / cropImg.height);
+    const total = base * cropScale;
+    const sw = cropImg.width * total;
+    const sh = cropImg.height * total;
+    ctx.drawImage(cropImg, (W - sw) / 2 + cropOffX, (H - sh) / 2 + cropOffY, sw, sh);
+  } else if (shareBgImage) {
     const scale = Math.max(W / shareBgImage.width, H / shareBgImage.height);
     const sw = shareBgImage.width * scale;
     const sh = shareBgImage.height * scale;
