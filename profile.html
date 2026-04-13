@@ -368,6 +368,9 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   pointer-events: none; opacity: 0; transition: opacity 0.15s;
 }
 </style>
+<!-- ffmpeg.wasm — runs entirely in browser, zero server load -->
+<script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
 </head>
 <body>
 
@@ -565,12 +568,16 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
     </div>
 
     <button class="share-dl-btn" id="share-dl-btn" onclick="downloadShareCard()">⬇ Download PNG</button>
+    <!-- ffmpeg loading status -->
+    <div id="ffmpeg-status" style="display:none;margin-top:8px;font-family:'DM Mono',monospace;font-size:0.58rem;color:var(--text3);text-align:center;padding:6px;background:var(--bg2);border-radius:6px;border:1px solid var(--border)">
+      <span id="ffmpeg-status-text">⏳ Memuat FFmpeg (~30MB, sekali saja)...</span>
+    </div>
     <!-- progress bar for video export -->
     <div id="video-export-progress" style="display:none;margin-top:8px">
       <div style="height:4px;background:var(--bg3);border-radius:4px;overflow:hidden">
-        <div id="video-export-bar" style="height:100%;background:var(--amber);width:0%;transition:width 0.2s;border-radius:4px"></div>
+        <div id="video-export-bar" style="height:100%;background:var(--amber);width:0%;transition:width 0.3s;border-radius:4px"></div>
       </div>
-      <div id="video-export-label" style="font-family:'DM Mono',monospace;font-size:0.55rem;color:var(--text3);text-align:center;margin-top:4px">Merender video...</div>
+      <div id="video-export-label" style="font-family:'DM Mono',monospace;font-size:0.55rem;color:var(--text3);text-align:center;margin-top:4px">Memproses...</div>
     </div>
   </div>
 </div>
@@ -1371,10 +1378,91 @@ function toggleTrimPreview() {
   else startTrimPreview();
 }
 
-// ── Video export (MP4 via MediaRecorder) ────────────────────
+// ── FFmpeg.wasm setup ────────────────────────────────────────
+let _ffmpeg = null;
+let _ffmpegLoading = false;
+let _ffmpegLoaded  = false;
+
+async function ensureFFmpeg() {
+  if (_ffmpegLoaded) return _ffmpeg;
+  if (_ffmpegLoading) {
+    // Wait for existing load
+    while (_ffmpegLoading) await new Promise(r => setTimeout(r, 100));
+    return _ffmpeg;
+  }
+  _ffmpegLoading = true;
+
+  const statusEl = document.getElementById('ffmpeg-status');
+  const statusTxt = document.getElementById('ffmpeg-status-text');
+  statusEl.style.display = 'block';
+  statusTxt.textContent = '⏳ Memuat FFmpeg (~30MB, sekali saja)...';
+
+  try {
+    const { FFmpeg } = FFmpegWASM;
+    const { fetchFile, toBlobURL } = FFmpegUtil;
+
+    _ffmpeg = new FFmpeg();
+    _ffmpeg.on('log', ({ message }) => console.log('[ffmpeg]', message));
+    _ffmpeg.on('progress', ({ progress }) => {
+      const bar = document.getElementById('video-export-bar');
+      const lbl = document.getElementById('video-export-label');
+      if (bar) bar.style.width = (progress * 100).toFixed(0) + '%';
+      if (lbl) lbl.textContent = `Memproses... ${Math.round(progress * 100)}%`;
+    });
+
+    const baseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+    await _ffmpeg.load({
+      coreURL:   await toBlobURL(`${baseURL}/ffmpeg-core.js`,   'text/javascript'),
+      wasmURL:   await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+    });
+
+    _ffmpegLoaded = true;
+    statusTxt.textContent = '✅ FFmpeg siap';
+    setTimeout(() => { statusEl.style.display = 'none'; }, 1500);
+  } catch(err) {
+    console.error('FFmpeg load error:', err);
+    document.getElementById('ffmpeg-status-text').textContent = '❌ Gagal load FFmpeg: ' + err.message;
+  }
+  _ffmpegLoading = false;
+  return _ffmpeg;
+}
+
+// Pre-load ffmpeg when share modal opens
+function openShareModal() {
+  _shareQuoteCache = null;
+  document.getElementById('share-overlay').classList.add('open');
+  setTimeout(renderShareCard, 100);
+  setTimeout(renderShareCard, 400);
+  // Kick off ffmpeg load in background (so it's ready when user clicks export)
+  ensureFFmpeg().catch(() => {});
+}
+
+// ── Render overlay PNG from canvas (stats only, no video bg) ──
+function renderOverlayPNG() {
+  return new Promise(resolve => {
+    document.fonts.ready.then(() => {
+      const isStory = shareFormat === 'story';
+      const W = 1080, H = isStory ? 1920 : 1080;
+
+      // Temp off-screen canvas — draw stats WITHOUT video background
+      const oc = document.createElement('canvas');
+      oc.width = W; oc.height = H;
+      const ctx = oc.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+
+      // Draw just the template overlay (transparent bg)
+      const pad = 80;
+      if (shareTemplate === 'streak') _drawStreakTemplate(ctx, W, H, pad, isStory);
+      else _drawStatsTemplate(ctx, W, H, pad, isStory);
+
+      oc.toBlob(blob => resolve(blob), 'image/png');
+    });
+  });
+}
+
+// ── Video export via FFmpeg.wasm (original quality) ──────────
 async function exportVideoCard() {
   if (!bgVideo || !statsData) return;
-
   stopTrimPreview();
 
   const btn = document.getElementById('share-dl-btn');
@@ -1383,73 +1471,103 @@ async function exportVideoCard() {
   const progressLbl  = document.getElementById('video-export-label');
 
   btn.disabled = true;
-  btn.textContent = '⏳ Merender...';
+  btn.textContent = '⏳ Memproses...';
   progressWrap.style.display = 'block';
   progressBar.style.width = '0%';
+  progressLbl.textContent = 'Menyiapkan...';
 
-  const canvas = document.getElementById('share-canvas');
-  const isStory = shareFormat === 'story';
-  canvas.width  = 1080;
-  canvas.height = isStory ? 1920 : 1080;
+  try {
+    const ffmpeg = await ensureFFmpeg();
+    if (!ffmpeg) throw new Error('FFmpeg tidak tersedia');
+    const { fetchFile } = FFmpegUtil;
 
-  const segDur = trimEnd - trimStart;
+    progressLbl.textContent = 'Menyiapkan overlay...';
 
-  const mimeTypes = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
-  const mime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+    // 1. Write source video to ffmpeg FS
+    const videoBlob = await fetch(bgVideoURL).then(r => r.blob());
+    const videoExt  = videoBlob.type.includes('mp4') ? 'mp4'
+                    : videoBlob.type.includes('quicktime') ? 'mov'
+                    : videoBlob.type.includes('webm') ? 'webm' : 'mp4';
+    await ffmpeg.writeFile('input.' + videoExt, await fetchFile(videoBlob));
 
-  const stream = canvas.captureStream(30);
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
-  const chunks = [];
-  recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    // 2. Render stats overlay PNG (transparent, no video bg)
+    progressLbl.textContent = 'Render overlay stats...';
+    const overlayBlob = await renderOverlayPNG();
+    await ffmpeg.writeFile('overlay.png', await fetchFile(overlayBlob));
 
-  return new Promise(resolve => {
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: mime });
-      const url  = URL.createObjectURL(blob);
-      const a    = document.createElement('a');
-      a.download = `quran-stats-${shareTemplate}-${shareFormat}.webm`;
-      a.href = url;
-      a.click();
-      URL.revokeObjectURL(url);
+    // 3. Build ffmpeg filter
+    // crop position & scale from user drag
+    const isStory  = shareFormat === 'story';
+    const outW = 1080, outH = isStory ? 1920 : 1080;
 
-      btn.disabled = false;
-      btn.textContent = '⬇ Download Video';
-      progressWrap.style.display = 'none';
-      // Resume preview
-      startTrimPreview();
-      resolve();
-    };
+    const vW = bgVideo.videoWidth;
+    const vH = bgVideo.videoHeight;
+    const base = Math.max(outW / vW, outH / vH) * cropScale;
+    const sw   = vW * base;
+    const sh   = vH * base;
+    // top-left of video on canvas
+    const vx   = (outW - sw) / 2 + cropOffX;
+    const vy   = (outH - sh) / 2 + cropOffY;
+    // crop region in original video coords
+    const cropX = Math.max(0, -vx / base);
+    const cropY = Math.max(0, -vy / base);
+    const cropW = Math.min(vW - cropX, outW / base);
+    const cropH = Math.min(vH - cropY, outH / base);
 
-    recorder.start(100); // collect every 100ms
+    const segDur = trimEnd - trimStart;
 
-    bgVideo.muted = true;
-    bgVideo.currentTime = trimStart;
+    // filter_complex: crop video → scale to output → overlay stats PNG
+    const filter = `[0:v]crop=${cropW.toFixed(2)}:${cropH.toFixed(2)}:${cropX.toFixed(2)}:${cropY.toFixed(2)},scale=${outW}:${outH}:force_original_aspect_ratio=disable[vid];[1:v]scale=${outW}:${outH}[ovr];[vid][ovr]overlay=0:0[out]`;
 
-    bgVideo.addEventListener('seeked', function startRender() {
-      bgVideo.removeEventListener('seeked', startRender);
-      // Let video play naturally — just draw each frame
-      bgVideo.play();
-      const startWall = performance.now();
+    progressLbl.textContent = 'Encoding video...';
+    progressBar.style.width = '5%';
 
-      function renderLoop() {
-        const elapsed = (performance.now() - startWall) / 1000;
-        const fraction = Math.min(elapsed / segDur, 1);
+    // 4. Run ffmpeg — cut segment + apply filter
+    await ffmpeg.exec([
+      '-ss', String(trimStart.toFixed(3)),
+      '-t',  String(segDur.toFixed(3)),
+      '-i',  'input.' + videoExt,
+      '-i',  'overlay.png',
+      '-filter_complex', filter,
+      '-map', '[out]',
+      '-map', '0:a?',          // keep original audio if present
+      '-c:v', 'libx264',
+      '-preset', 'fast',
+      '-crf', '18',            // near-lossless quality
+      '-c:a', 'aac',
+      '-b:a', '192k',
+      '-movflags', '+faststart',
+      '-pix_fmt', 'yuv420p',
+      'output.mp4'
+    ]);
 
-        _drawShareCard();
+    progressLbl.textContent = 'Menyiapkan download...';
+    progressBar.style.width = '100%';
 
-        progressBar.style.width = (fraction * 100).toFixed(1) + '%';
-        progressLbl.textContent = `Merender... ${Math.round(fraction * 100)}%`;
+    // 5. Read output and trigger download
+    const data = await ffmpeg.readFile('output.mp4');
+    const blob = new Blob([data.buffer], { type: 'video/mp4' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.download = `quran-stats-${shareTemplate}-${shareFormat}.mp4`;
+    a.href = url;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
 
-        if (fraction < 1) {
-          requestAnimationFrame(renderLoop);
-        } else {
-          bgVideo.pause();
-          recorder.stop();
-        }
-      }
-      requestAnimationFrame(renderLoop);
-    }, { once: true });
-  });
+    // Cleanup ffmpeg FS
+    await ffmpeg.deleteFile('input.' + videoExt).catch(() => {});
+    await ffmpeg.deleteFile('overlay.png').catch(() => {});
+    await ffmpeg.deleteFile('output.mp4').catch(() => {});
+
+  } catch(err) {
+    console.error('Export error:', err);
+    alert('Export gagal: ' + err.message);
+  }
+
+  btn.disabled = false;
+  btn.textContent = '⬇ Download Video';
+  progressWrap.style.display = 'none';
+  startTrimPreview();
 }
 
 function setShareTemplate(btn, val) {
@@ -1466,12 +1584,6 @@ function setShareFormat(btn, val) {
   renderShareCard();
 }
 
-function openShareModal() {
-  _shareQuoteCache = null;
-  document.getElementById('share-overlay').classList.add('open');
-  setTimeout(renderShareCard, 100);
-  setTimeout(renderShareCard, 400);
-}
 function closeShareModal() { document.getElementById('share-overlay').classList.remove('open'); }
 function shareOverlayClick(e) { if (e.target === document.getElementById('share-overlay')) closeShareModal(); }
 
