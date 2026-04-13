@@ -7,7 +7,14 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+@font-face {
+  font-family: 'LPMQ Isep Misbah';
+  src: url('/font/LPMQ IsepMisbah.ttf') format('truetype');
+  font-display: swap;
+}
+</style>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { overflow-x: hidden; }
@@ -110,7 +117,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; z-index: 150;
 }
 .sidebar-header { padding: 18px 20px 20px; border-bottom: 1px solid var(--border); text-align: center; }
-.logo-arab { font-family: 'Amiri Quran', serif; font-size: 26px; color: var(--amber); display: block; text-align: center; line-height: 1.5; margin-bottom: 8px; }
+.logo-arab { font-family: 'LPMQ Isep Misbah', serif; font-size: 26px; color: var(--amber); display: block; text-align: center; line-height: 1.5; margin-bottom: 8px; }
 .logo-latin { font-family: 'DM Mono', monospace; font-size: 0.57rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); display: block; text-align: center; }
 
 .tab-row { display: flex; gap: 4px; padding: 10px 14px 0; }
@@ -150,7 +157,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .surah-info { flex: 1; min-width: 0; }
 .surah-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.8rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .surah-sub { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: var(--text3); margin-top: 1px; }
-.surah-arab { font-family: 'Amiri Quran', serif; font-size: 15px; color: var(--text2); flex-shrink: 0; }
+.surah-arab { font-family: 'LPMQ Isep Misbah', serif; font-size: 15px; color: var(--text2); flex-shrink: 0; }
 
 #main { min-width: 0; overflow-x: hidden; margin-left: 272px; padding-top: 58px; }
 
@@ -213,7 +220,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 }
 .empty-eyebrow::before { content: ''; width: 6px; height: 6px; background: var(--amber); border-radius: 50%; animation: pulse 2s infinite; }
 @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
-.empty-arab { font-family: 'Amiri Quran', serif; font-size: 40px; color: var(--amber); margin-bottom: 1rem; opacity: 0.7; }
+.empty-arab { font-family: 'LPMQ Isep Misbah', serif; font-size: 40px; color: var(--amber); margin-bottom: 1rem; opacity: 0.7; }
 .empty-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); margin-bottom: 0.5rem; }
 .empty-sub { font-size: 0.85rem; color: var(--text2); }
 @media (max-width: 768px) { .empty-sub-desktop { display: none; } }
@@ -233,11 +240,11 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
 .surah-header { text-align: center; margin-bottom: 2.5rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
 .sh-tag { display: inline-block; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); background: var(--amber-glow); border: 1px solid var(--amber-border); padding: 3px 8px; border-radius: 3px; margin-bottom: 1rem; }
-.sh-arab { font-family: 'Amiri Quran', serif; font-size: 36px; color: var(--amber); margin-bottom: 6px; line-height: 1.5; }
+.sh-arab { font-family: 'LPMQ Isep Misbah', serif; font-size: 36px; color: var(--amber); margin-bottom: 6px; line-height: 1.5; }
 .sh-latin { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); margin-bottom: 4px; }
 .sh-meta { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-top: 10px; flex-wrap: wrap; }
 .sh-meta .dot { color: var(--border2); }
-.bismillah { font-family: 'Amiri Quran', serif; font-size: 28px; color: var(--text2); text-align: center; margin-bottom: 2.5rem; direction: rtl; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.bismillah { font-family: 'LPMQ Isep Misbah', serif; font-size: 28px; color: var(--text2); text-align: center; margin-bottom: 2.5rem; direction: rtl; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 
 .ayat-wrap { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); transition: background 0.4s ease, border-left-color 0.4s ease, opacity 0.4s ease; border-left: 3px solid transparent; padding-left: 0; margin-left: 0; border-radius: 0; }
 .ayat-wrap:last-child { border-bottom: none; }
@@ -343,7 +350,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .btn-tooltip-wrap:hover .btn-tip {
   opacity: 1; transform: translateX(-50%) translateY(0);
 }
-.ayat-arab { font-family: 'Amiri Quran', serif; font-size: 30px; direction: rtl; text-align: right; line-height: 2.4; color: var(--text); margin-bottom: 1rem; word-spacing: 4px; }
+.ayat-arab { font-family: 'LPMQ Isep Misbah', serif; font-size: 30px; direction: rtl; text-align: right; line-height: 2.6; color: var(--text); margin-bottom: 1rem; word-spacing: 4px; }
 
 .tj { cursor: default; transition: opacity 0.15s; border-radius: 2px; padding: 0 1px; }
 .tj-ghunnah { color: var(--tj-ghunnah); }
@@ -367,7 +374,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .audio-bar.hidden { display: none; }
 .kata-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 5px; direction: ltr; text-align: center; transition: border-color 0.15s; min-width: 48px; }
 .kata-item:hover { border-color: var(--amber-border); background: var(--amber-glow); }
-.kata-arab { font-family: 'Amiri Quran', serif; font-size: 19px; direction: rtl; color: var(--text); line-height: 1.6; }
+.kata-arab { font-family: 'LPMQ Isep Misbah', serif; font-size: 19px; direction: rtl; color: var(--text); line-height: 1.6; }
 .kata-trans { font-family: 'DM Mono', monospace; font-size: 0.56rem; letter-spacing: 0.04em; color: var(--text3); }
 
 .tafsir-wrap { margin-top: 6px; }
@@ -463,7 +470,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 .sp-font-row input[type=range] { flex: 1; accent-color: var(--amber); height: 4px; cursor: pointer; }
 .sp-inc { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
 .sp-inc:hover { background: var(--amber-glow); border-color: var(--amber-border); color: var(--amber); }
-.sp-preview { font-family: 'Amiri Quran', serif; font-size: 1.875rem; direction: rtl; text-align: center; background: var(--bg2); border-radius: 8px; padding: 14px 16px; color: var(--text); line-height: 2; margin-bottom: 6px; transition: font-size 0.1s; }
+.sp-preview { font-family: 'LPMQ Isep Misbah', serif; font-size: 1.875rem; direction: rtl; text-align: center; background: var(--bg2); border-radius: 8px; padding: 14px 16px; color: var(--text); line-height: 2; margin-bottom: 6px; transition: font-size 0.1s; }
 .sp-val { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--text3); text-align: right; letter-spacing: 0.06em; }
 .sp-font-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .sp-font-opt { flex: 1; padding: 8px 12px; border: 1px solid var(--border2); border-radius: 8px; background: var(--bg2); color: var(--text2); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.78rem; font-weight: 500; cursor: pointer; transition: all 0.15s; }
@@ -1016,7 +1023,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   <div class="sp-section">
     <div class="sp-label">𝐓 Gaya Font Arab</div>
     <div class="sp-font-btns">
-      <button class="sp-font-opt active" data-font="Amiri Quran" onclick="setArabFont(this,'Amiri Quran')">Uthmani</button>
+      <button class="sp-font-opt active" data-font="LPMQ Isep Misbah" onclick="setArabFont(this,'LPMQ Isep Misbah')">Mushaf Indo</button>
       <button class="sp-font-opt" data-font="Noto Naskh Arabic" onclick="setArabFont(this,'Noto Naskh Arabic')">Naskh</button>
       <button class="sp-font-opt" data-font="Scheherazade New" onclick="setArabFont(this,'Scheherazade New')">Scheherazade</button>
     </div>
@@ -2092,11 +2099,11 @@ document.addEventListener('click', () => {
 
 // SETTINGS
 let arabFontSize = parseFloat(localStorage.getItem('q_fontsize') || '1.875');
-let arabFont = localStorage.getItem('q_font') || 'Amiri Quran';
+let arabFont = localStorage.getItem('q_font') || 'LPMQ Isep Misbah';
 let tafsirSource = localStorage.getItem('q_tafsir') || 'short';
 
 const FONT_DESCS = {
-  'Amiri Quran': 'Gaya Mushaf Madinah standar',
+  'LPMQ Isep Misbah': 'Font mushaf standar Indonesia (Kemenag)',
   'Noto Naskh Arabic': 'Font Naskh modern, bersih dan jelas',
   'Scheherazade New': 'Gaya klasik kaligrafi Arab'
 };
