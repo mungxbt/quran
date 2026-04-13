@@ -1007,16 +1007,15 @@ function bindCropToCanvas() {
   cropBound = true;
   const canvas = document.getElementById('share-canvas');
 
-  // Mouse
+  // Mouse — semua event di canvas, bukan window
   canvas.addEventListener('mousedown', e => {
     if (!cropImg) return;
     cropDragging = true;
     cropLastX = e.clientX; cropLastY = e.clientY;
     e.preventDefault();
   });
-  window.addEventListener('mousemove', e => {
+  canvas.addEventListener('mousemove', e => {
     if (!cropDragging || !cropImg) return;
-    // Skala mouse delta ke canvas space
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
@@ -1026,7 +1025,8 @@ function bindCropToCanvas() {
     clampCropOffset();
     _drawShareCard();
   });
-  window.addEventListener('mouseup', () => { cropDragging = false; });
+  canvas.addEventListener('mouseleave', () => { cropDragging = false; });
+  canvas.addEventListener('mouseup', () => { cropDragging = false; });
 
   // Scroll to zoom
   canvas.addEventListener('wheel', e => {
@@ -1037,7 +1037,7 @@ function bindCropToCanvas() {
     _drawShareCard();
   }, { passive: false });
 
-  // Touch drag + pinch
+  // Touch drag + pinch — hanya di canvas
   canvas.addEventListener('touchstart', e => {
     if (!cropImg) return;
     if (e.touches.length === 1) {
@@ -1051,6 +1051,7 @@ function bindCropToCanvas() {
         e.touches[0].clientY - e.touches[1].clientY
       );
     }
+    e.stopPropagation();
     e.preventDefault();
   }, { passive: false });
 
@@ -1076,10 +1077,14 @@ function bindCropToCanvas() {
       clampCropOffset();
       _drawShareCard();
     }
+    e.stopPropagation();
     e.preventDefault();
   }, { passive: false });
 
-  canvas.addEventListener('touchend', () => { cropDragging = false; });
+  canvas.addEventListener('touchend', e => {
+    cropDragging = false;
+    e.stopPropagation();
+  });
 }
 
 function handleShareBg(e) {
