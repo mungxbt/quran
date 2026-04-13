@@ -1133,7 +1133,7 @@ function clearShareBg() {
   document.getElementById('shareBgClearBtn').style.display = 'none';
   document.getElementById('shareBgName').textContent = '';
   document.getElementById('crop-hint-bar').classList.remove('visible');
-  if (shareTemplate === 'video') _drawVideoPreviewFrame(VIDEO_DURATION * 0.35);
+  if (shareTemplate === 'video') _drawVideoPreviewFrame(0);
   else renderShareCard();
 }
 
@@ -1148,7 +1148,7 @@ function setShareTemplate(btn, val) {
   document.getElementById('share-dl-video-btn').style.display = isVideo ? 'block' : 'none';
 
   if (isVideo) {
-    _drawVideoPreviewFrame(VIDEO_DURATION * 0.35);
+    _drawVideoPreviewFrame(0);
   } else {
     renderShareCard();
   }
@@ -1164,7 +1164,7 @@ function setShareFormat(btn, val) {
 // ═══════════════════════════════════════════════════════════
 // VIDEO TEMPLATE — Cinematic Reveal (redesigned)
 // ═══════════════════════════════════════════════════════════
-const VIDEO_DURATION = 10000;
+const VIDEO_DURATION = 30000;
 const VIDEO_FPS      = 30;
 const VIDEO_W        = 1080;
 const VIDEO_H        = 1920;
@@ -1174,29 +1174,30 @@ function easeOutExpo(t)  { return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }
 function easeInOutQuad(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2; }
 function easeOutBack(t)  { const c = 1.70158; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); }
 
+// Timeline 30 detik — tiap section punya breathing room
 const VT = {
-  // Intro
-  bgRevealStart:0,    bgRevealEnd:600,
-  nameStart:400,      nameEnd:1200,
-  dateStart:700,      dateEnd:1400,
-  // Streak hero (full center)
-  streakStart:1500,   streakEnd:2600,
-  streakNumStart:1700,streakNumEnd:2800,
-  streakSubStart:2400,streakSubEnd:3000,
-  // Stats slide-in rows
-  stat0Start:3000,    stat0End:3600,
-  stat1Start:3300,    stat1End:3900,
-  stat2Start:3600,    stat2End:4200,
-  stat3Start:3900,    stat3End:4500,
-  statsOutStart:5000, statsOutEnd:5400,
-  // Heatmap hero
-  heatLabelStart:5400,heatLabelEnd:5800,
-  heatRevStart:5800,  heatRevEnd:7800,
-  heatOutStart:7600,  heatOutEnd:8000,
-  // Quote typewriter
-  quoteStart:8000,    quoteEnd:9200,
-  // Outro
-  outroStart:9200,    outroEnd:10000,
+  // 0–3s: Intro bg + nama + tanggal
+  bgRevealStart:0,     bgRevealEnd:1200,
+  nameStart:800,       nameEnd:2200,
+  dateStart:1400,      dateEnd:2800,
+  // 3–9s: Streak hero (gede, berdiri lama biar kebaca)
+  streakStart:3000,    streakEnd:5000,
+  streakNumStart:3400, streakNumEnd:5500,
+  streakSubStart:5000, streakSubEnd:6500,
+  // 7–16s: Stats slide-in, tiap row punya jeda 1s
+  stat0Start:7000,     stat0End:8200,
+  stat1Start:8500,     stat1End:9700,
+  stat2Start:10000,    stat2End:11200,
+  stat3Start:11500,    stat3End:12700,
+  statsOutStart:13800, statsOutEnd:14400,
+  // 14–23s: Heatmap hero (5s reveal, 3s diam biar bisa dilihat)
+  heatLabelStart:14400,heatLabelEnd:15200,
+  heatRevStart:15200,  heatRevEnd:20000,
+  heatOutStart:21500,  heatOutEnd:22500,
+  // 22–27s: Quote typewriter
+  quoteStart:22500,    quoteEnd:26500,
+  // 27–30s: Outro
+  outroStart:27000,    outroEnd:30000,
 };
 
 function _vprog(t, start, end) {
@@ -1490,7 +1491,7 @@ async function downloadShareVideo() {
     progressWrap.style.display='none';
     progressBar.style.width='0%';
     dlBtn.disabled=false; dlBtn.textContent='🎬 Download Video (MP4)';
-    _drawVideoPreviewFrame(VIDEO_DURATION*0.4);
+    _drawVideoPreviewFrame(0);
   };
 
   await document.fonts.ready;
