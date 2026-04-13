@@ -526,11 +526,12 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       <div class="share-opt-btns">
         <button class="share-opt-btn active" onclick="setShareTemplate(this,'streak')">Streak Focus</button>
         <button class="share-opt-btn" onclick="setShareTemplate(this,'stats')">Stats Minimal</button>
+        <button class="share-opt-btn" onclick="setShareTemplate(this,'video')">🎬 Video</button>
       </div>
     </div>
 
-    <!-- Format -->
-    <div class="share-opt-group">
+    <!-- Format — disembunyikan saat template video -->
+    <div class="share-opt-group" id="share-format-group">
       <div class="share-opt-label">Format</div>
       <div class="share-opt-btns">
         <button class="share-opt-btn active" onclick="setShareFormat(this,'story')">9:16 Story</button>
@@ -538,7 +539,16 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       </div>
     </div>
 
-    <button class="share-dl-btn" onclick="downloadShareCard()">⬇ Download PNG</button>
+    <!-- Video progress — hanya muncul saat rendering -->
+    <div id="video-progress-wrap" style="display:none;margin-bottom:10px">
+      <div style="font-family:'DM Mono',monospace;font-size:0.58rem;color:var(--text3);margin-bottom:6px;letter-spacing:0.06em;text-transform:uppercase" id="video-progress-label">Merender video...</div>
+      <div style="height:4px;background:var(--bg3);border-radius:4px;overflow:hidden">
+        <div id="video-progress-bar" style="height:100%;width:0%;background:var(--amber);border-radius:4px;transition:width 0.2s"></div>
+      </div>
+    </div>
+
+    <button class="share-dl-btn" id="share-dl-png-btn" onclick="downloadShareCard()">⬇ Download PNG</button>
+    <button class="share-dl-btn" id="share-dl-video-btn" onclick="downloadShareVideo()" style="display:none;margin-top:6px;background:linear-gradient(135deg,#FC4C02,#e63900)">🎬 Download Video (MP4)</button>
   </div>
 </div>
 
@@ -753,10 +763,18 @@ function computeStats(logs, surahProg, progress) {
   const monthAyat = logs.filter(l => new Date(l.log_date) >= oneMonthAgo)
     .reduce((a, b) => a + (b.ayat_count || 0), 0);
 
+  // Build heatmap raw map for video template
+  const _heatRaw = {};
+  logs.forEach(l => {
+    const ayat = l.ayat_count || 0;
+    _heatRaw[l.log_date] = ayat === 0 ? 0 : ayat < 5 ? 1 : ayat < 15 ? 2 : ayat < 30 ? 3 : 4;
+  });
+
   return {
     streak, bestStreak, totalAyat, totalSeconds, activeDays, avgDay,
     weekAyat, monthAyat,
-    khatamCount: progress.khatam_count || 0
+    khatamCount: progress.khatam_count || 0,
+    _heatRaw
   };
 }
 
@@ -1115,14 +1133,25 @@ function clearShareBg() {
   document.getElementById('shareBgClearBtn').style.display = 'none';
   document.getElementById('shareBgName').textContent = '';
   document.getElementById('crop-hint-bar').classList.remove('visible');
-  renderShareCard();
+  if (shareTemplate === 'video') _drawVideoPreviewFrame(VIDEO_DURATION * 0.35);
+  else renderShareCard();
 }
 
 function setShareTemplate(btn, val) {
   shareTemplate = val;
   btn.closest('.share-opt-btns').querySelectorAll('.share-opt-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  renderShareCard();
+
+  const isVideo = val === 'video';
+  document.getElementById('share-format-group').style.display = isVideo ? 'none' : '';
+  document.getElementById('share-dl-png-btn').style.display = isVideo ? 'none' : '';
+  document.getElementById('share-dl-video-btn').style.display = isVideo ? 'block' : 'none';
+
+  if (isVideo) {
+    _drawVideoPreviewFrame(VIDEO_DURATION * 0.35);
+  } else {
+    renderShareCard();
+  }
 }
 
 function setShareFormat(btn, val) {
@@ -1132,7 +1161,298 @@ function setShareFormat(btn, val) {
   renderShareCard();
 }
 
-function openShareModal() {
+// ═══════════════════════════════════════════════════════════
+// VIDEO TEMPLATE — Canvas animation + MediaRecorder
+// ═══════════════════════════════════════════════════════════
+const VIDEO_DURATION = 10000;
+const VIDEO_FPS      = 30;
+const VIDEO_W        = 1080;
+const VIDEO_H        = 1920;
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeOutExpo(t)  { return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }
+function easeInOutQuad(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2; }
+
+const VT = {
+  bgStart:0,    bgEnd:1000,
+  nameStart:800, nameEnd:1600,
+  streakStart:1400, streakEnd:2800,
+  stats0Start:2600, stats0End:3600,
+  stats1Start:3000, stats1End:4000,
+  stats2Start:3400, stats2End:4400,
+  stats3Start:3800, stats3End:4800,
+  heatStart:4600, heatEnd:7000,
+  quoteStart:7000, quoteEnd:9000,
+  brandStart:8800, brandEnd:9500,
+  outStart:9200, outEnd:10000,
+};
+
+function _vprog(t, start, end) {
+  return Math.max(0, Math.min(1, (t - start) / (end - start)));
+}
+
+function _drawVideoFrame(ctx, t) {
+  if (!statsData || !authUser) return;
+  const W = VIDEO_W, H = VIDEO_H, pad = 90, fs = 1;
+  ctx.clearRect(0, 0, W, H);
+
+  // Background + zoom
+  const bgP = easeOutCubic(_vprog(t, VT.bgStart, VT.bgEnd));
+  if (cropImg) {
+    const base = Math.max(W / cropImg.width, H / cropImg.height);
+    const zoomScale = 1.08 - bgP * 0.08;
+    const total = base * cropScale * zoomScale;
+    const sw = cropImg.width * total, sh = cropImg.height * total;
+    ctx.drawImage(cropImg, (W-sw)/2 + cropOffX, (H-sh)/2 + cropOffY, sw, sh);
+  } else {
+    const grd = ctx.createLinearGradient(0, 0, W, H);
+    grd.addColorStop(0, '#0d0d0d'); grd.addColorStop(1, '#1a1410');
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.025)'; ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 80) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  }
+
+  // Overlay
+  const ov = ctx.createLinearGradient(0, 0, 0, H);
+  const oa = 0.3 + bgP * 0.5;
+  ov.addColorStop(0, `rgba(0,0,0,${oa*0.4})`);
+  ov.addColorStop(0.3, `rgba(0,0,0,${oa*0.85})`);
+  ov.addColorStop(1, `rgba(0,0,0,${oa})`);
+  ctx.fillStyle = ov; ctx.fillRect(0, 0, W, H);
+
+  // Logo
+  const logoA = Math.min(1, _vprog(t, 300, VT.nameStart));
+  if (logoA > 0) {
+    ctx.globalAlpha = logoA;
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.font = `600 ${Math.round(38*fs)}px sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.fillText('quran.mungxbt.site', pad, Math.round(96*fs));
+    ctx.globalAlpha = 1;
+  }
+
+  // Nama
+  const nameP = easeOutCubic(_vprog(t, VT.nameStart, VT.nameEnd));
+  if (nameP > 0) {
+    ctx.globalAlpha = nameP;
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.font = `400 ${Math.round(40*fs)}px sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.fillText(authUser.name || 'User', pad, H * 0.28 + (1-nameP)*40);
+    ctx.globalAlpha = 1;
+  }
+
+  // Streak count up
+  const streakP = easeOutExpo(_vprog(t, VT.streakStart, VT.streakEnd));
+  if (streakP > 0) {
+    const cur = Math.round(statsData.streak * streakP);
+    const txt = `🔥 ${cur} hari streak`;
+    ctx.font = `700 ${Math.round(52*fs)}px sans-serif`;
+    const bw = ctx.measureText(txt).width + 56, bh = 88;
+    const by = H * 0.28 + 40;
+    const sc = easeOutCubic(Math.min(1, streakP * 2));
+    ctx.save();
+    ctx.translate(pad + bw/2, by + bh/2);
+    ctx.scale(sc, sc);
+    ctx.translate(-(pad + bw/2), -(by + bh/2));
+    ctx.globalAlpha = streakP;
+    ctx.fillStyle = '#FC4C02'; roundRect(ctx, pad, by, bw, bh, 10); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.fillText(txt, pad + 28, by + 58);
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+
+  // Divider expand
+  const divA = _vprog(t, VT.streakEnd - 200, VT.streakEnd + 400);
+  if (divA > 0) {
+    const divY = H * 0.28 + 168;
+    const half = (W - pad*2)/2 * Math.min(1, divA*2);
+    ctx.globalAlpha = divA * 0.25;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W/2-half, divY); ctx.lineTo(W/2+half, divY); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // Stats grid
+  const stats4 = [
+    { val: statsData.totalAyat, label:'Total Ayat Dibaca', fmt: v=>Math.round(v).toLocaleString('id-ID') },
+    { val: statsData.activeDays, label:'Hari Aktif', fmt: v=>String(Math.round(v)) },
+    { val: statsData.weekAyat, label:'Ayat Minggu Ini', fmt: v=>Math.round(v).toLocaleString('id-ID') },
+    { val: statsData.khatamCount, label:'Khatam Al-Quran', fmt: v=>Math.round(v)+'×' },
+  ];
+  const sStarts = [VT.stats0Start,VT.stats1Start,VT.stats2Start,VT.stats3Start];
+  const sEnds   = [VT.stats0End,  VT.stats1End,  VT.stats2End,  VT.stats3End];
+  const gridY   = H * 0.28 + 210;
+  const colW2   = (W - pad*2) / 2;
+  const rowH    = 250;
+
+  stats4.forEach((s, i) => {
+    const p = easeOutCubic(_vprog(t, sStarts[i], sEnds[i]));
+    if (p <= 0) return;
+    const col = i%2, row = Math.floor(i/2);
+    const cx = pad + colW2*col + colW2/2;
+    const y  = gridY + rowH*row;
+    ctx.globalAlpha = p;
+    if (col===1) {
+      ctx.strokeStyle='rgba(255,255,255,0.1)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(pad+colW2,y+20); ctx.lineTo(pad+colW2,y+rowH-20); ctx.stroke();
+    }
+    if (row===0 && col===0 && p>0.9) {
+      ctx.strokeStyle='rgba(255,255,255,0.1)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(pad,y+rowH-20); ctx.lineTo(W-pad,y+rowH-20); ctx.stroke();
+    }
+    ctx.fillStyle='#fff';
+    ctx.font=`800 ${Math.round(108*fs)}px sans-serif`;
+    ctx.textAlign='center';
+    ctx.fillText(s.fmt(s.val * p), cx, y+(1-p)*20+120);
+    ctx.fillStyle='rgba(255,255,255,0.4)';
+    ctx.font=`400 ${Math.round(32*fs)}px sans-serif`;
+    ctx.fillText(s.label, cx, y+(1-p)*20+165);
+    ctx.globalAlpha=1;
+  });
+
+  // Heatmap
+  const heatP = _vprog(t, VT.heatStart, VT.heatEnd);
+  if (heatP > 0) {
+    const heatY = gridY + rowH*2 + 50;
+    const cs=17, cg=4, cols=26, rows=7;
+    const total = cols*rows;
+    const revealed = Math.floor(total * easeOutCubic(heatP));
+    ctx.globalAlpha = Math.min(1, heatP*3);
+    ctx.fillStyle='rgba(255,255,255,0.28)';
+    ctx.font=`400 ${Math.round(28*fs)}px monospace`;
+    ctx.textAlign='left';
+    ctx.fillText('Konsistensi 26 Minggu', pad, heatY-22);
+    ctx.globalAlpha=1;
+    const hdata = _buildHeatmapForVideo();
+    for (let c=0;c<cols;c++) for (let r=0;r<rows;r++) {
+      if (c*rows+r >= revealed) continue;
+      const lv = hdata[c]?.[r]||0;
+      const clrs=['rgba(255,255,255,0.07)','rgba(29,158,117,0.3)','rgba(29,158,117,0.55)','rgba(29,158,117,0.8)','#22c55e'];
+      ctx.fillStyle=clrs[Math.min(lv,4)];
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(pad+c*(cs+cg), heatY+r*(cs+cg), cs, cs, 2);
+      else ctx.rect(pad+c*(cs+cg), heatY+r*(cs+cg), cs, cs);
+      ctx.fill();
+    }
+  }
+
+  // Quote word by word
+  const quoteP = _vprog(t, VT.quoteStart, VT.quoteEnd);
+  if (quoteP > 0) {
+    const q = _getShareQuote();
+    const words = ('"'+q.text+'"').split(' ');
+    const vis = Math.floor(words.length * easeOutCubic(quoteP));
+    const quoteY = gridY + rowH*2 + 310;
+    ctx.globalAlpha = Math.min(1, quoteP*2);
+    ctx.fillStyle='rgba(255,255,255,0.7)';
+    ctx.font=`italic 400 ${Math.round(36*fs)}px Georgia,serif`;
+    ctx.textAlign='center';
+    _wrapText(ctx, words.slice(0,vis).join(' '), W/2, quoteY, W-pad*2, 54);
+    if (quoteP > 0.85) {
+      ctx.fillStyle='#FC4C02';
+      ctx.font=`500 ${Math.round(30*fs)}px sans-serif`;
+      ctx.globalAlpha=(quoteP-0.85)/0.15;
+      ctx.fillText(q.ref, W/2, quoteY+180);
+    }
+    ctx.globalAlpha=1;
+  }
+
+  // Branding
+  const brandP = easeOutCubic(_vprog(t, VT.brandStart, VT.brandEnd));
+  if (brandP > 0) {
+    ctx.globalAlpha = brandP*0.28;
+    ctx.fillStyle='#fff';
+    ctx.font=`500 ${Math.round(28*fs)}px sans-serif`;
+    ctx.textAlign='right';
+    ctx.fillText('quran.mungxbt.site', W-pad, H-80);
+    ctx.globalAlpha=1;
+  }
+
+  // Fade out
+  const outP = _vprog(t, VT.outStart, VT.outEnd);
+  if (outP > 0) {
+    ctx.fillStyle=`rgba(0,0,0,${easeInOutQuad(outP)})`;
+    ctx.fillRect(0,0,W,H);
+  }
+}
+
+function _buildHeatmapForVideo() {
+  const today = new Date(), grid = [];
+  for (let c=0;c<26;c++) {
+    grid[c]=[];
+    for (let r=0;r<7;r++) {
+      const d=new Date(today);
+      d.setDate(d.getDate()-((25-c)*7+(6-r)));
+      const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      grid[c][r]=(statsData._heatRaw&&statsData._heatRaw[key])||0;
+    }
+  }
+  return grid;
+}
+
+function _drawVideoPreviewFrame(t) {
+  if (!statsData || !authUser) return;
+  const canvas = document.getElementById('share-canvas');
+  canvas.width = VIDEO_W; canvas.height = VIDEO_H;
+  document.fonts.ready.then(() => _drawVideoFrame(canvas.getContext('2d'), t));
+}
+
+async function downloadShareVideo() {
+  if (!statsData || !authUser) return;
+  const canvas = document.getElementById('share-canvas');
+  canvas.width = VIDEO_W; canvas.height = VIDEO_H;
+  const ctx = canvas.getContext('2d');
+
+  const mimeType = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')
+    ? 'video/mp4;codecs=avc1'
+    : MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+    ? 'video/webm;codecs=vp9' : 'video/webm';
+  const ext = mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+
+  const progressWrap = document.getElementById('video-progress-wrap');
+  const progressBar  = document.getElementById('video-progress-bar');
+  const progressLbl  = document.getElementById('video-progress-label');
+  const dlBtn        = document.getElementById('share-dl-video-btn');
+
+  progressWrap.style.display='block';
+  dlBtn.disabled=true; dlBtn.textContent='⏳ Merender...';
+
+  const stream   = canvas.captureStream(VIDEO_FPS);
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000 });
+  const chunks   = [];
+  recorder.ondataavailable = e => { if (e.data.size>0) chunks.push(e.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(chunks,{type:mimeType});
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href=url; a.download=`quran-stats-video.${ext}`; a.click();
+    URL.revokeObjectURL(url);
+    progressWrap.style.display='none';
+    progressBar.style.width='0%';
+    dlBtn.disabled=false; dlBtn.textContent='🎬 Download Video (MP4)';
+    _drawVideoPreviewFrame(VIDEO_DURATION*0.4);
+  };
+
+  await document.fonts.ready;
+  recorder.start();
+
+  const totalFrames = Math.ceil(VIDEO_DURATION/1000*VIDEO_FPS);
+  let frame=0;
+  function renderNext() {
+    if (frame>totalFrames) { recorder.stop(); return; }
+    _drawVideoFrame(ctx, (frame/VIDEO_FPS)*1000);
+    const pct=Math.round((frame/totalFrames)*100);
+    progressBar.style.width=pct+'%';
+    progressLbl.textContent=`Merender video... ${pct}%`;
+    frame++;
+    requestAnimationFrame(renderNext);
+  }
+  renderNext();
+}
+
+
   _shareQuoteCache = null;
   document.getElementById('share-overlay').classList.add('open');
   setTimeout(renderShareCard, 100);
