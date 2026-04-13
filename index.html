@@ -1980,6 +1980,8 @@ async function authSignOut() {
   }
   authUser = null;
   localStorage.removeItem('q_auth_token');
+  localStorage.removeItem('q_auth_refresh');
+  localStorage.removeItem('q_auth_time');
 
   // Bersihkan semua state ceklist dari DOM dan memory
   // CATATAN: q_last_surah & q_last_ayat SENGAJA tidak dihapus —
@@ -2010,12 +2012,35 @@ async function authSignOut() {
   authUserCloseModal();
 }
 
+// ── Refresh access token pakai refresh_token ─────────────────
+async function authRefreshToken() {
+  const refreshToken = localStorage.getItem('q_auth_refresh');
+  if (!refreshToken) return null;
+  try {
+    const r = await fetch(SUPA_URL + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { 'apikey': SUPA_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refreshToken })
+    });
+    if (!r.ok) return null;
+    const data = await r.json();
+    if (!data.access_token) return null;
+    localStorage.setItem('q_auth_token', data.access_token);
+    localStorage.setItem('q_auth_refresh', data.refresh_token);
+    localStorage.setItem('q_auth_time', Date.now().toString());
+    return data.access_token;
+  } catch(e) {
+    return null;
+  }
+}
+
 // ── Check callback hash (dari Supabase OAuth redirect) ──────
 async function authCheckCallback() {
   const hash = window.location.hash;
   if (!hash.includes('access_token')) return false;
   const params = new URLSearchParams(hash.slice(1));
   const token = params.get('access_token');
+  const refresh = params.get('refresh_token');
   if (!token) return false;
 
   window.history.replaceState({}, '', window.location.pathname);
@@ -2024,6 +2049,8 @@ async function authCheckCallback() {
 
   authUser = user;
   localStorage.setItem('q_auth_token', token);
+  if (refresh) localStorage.setItem('q_auth_refresh', refresh);
+  localStorage.setItem('q_auth_time', Date.now().toString());
   authUpdateUI();
   await authPullSettings();
   document.getElementById('authSyncStatus').textContent = '✓ Login berhasil!';
@@ -2042,7 +2069,29 @@ async function authInit() {
         authUpdateUI();
         await authPullSettings();
       } else {
-        localStorage.removeItem('q_auth_token');
+        // Access token expired, coba refresh dulu
+        const newToken = await authRefreshToken();
+        if (newToken) {
+          const refreshedUser = await authLoadUser(newToken);
+          if (refreshedUser) {
+            authUser = refreshedUser;
+            authUpdateUI();
+            await authPullSettings();
+          } else {
+            localStorage.removeItem('q_auth_token');
+            localStorage.removeItem('q_auth_refresh');
+            localStorage.removeItem('q_auth_time');
+          }
+        } else {
+          // Refresh gagal — hapus session hanya kalau sudah > 7 hari
+          const loginTime = parseInt(localStorage.getItem('q_auth_time') || '0');
+          const sevenDays = 7 * 24 * 60 * 60 * 1000;
+          if (Date.now() - loginTime > sevenDays) {
+            localStorage.removeItem('q_auth_token');
+            localStorage.removeItem('q_auth_refresh');
+            localStorage.removeItem('q_auth_time');
+          }
+        }
       }
     }
   }
