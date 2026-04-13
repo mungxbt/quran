@@ -1110,10 +1110,25 @@ function handleShareBg(e) {
 function clearShareBg() {
   shareBgImage = null;
   cropImg = null; cropScale = 1; cropOffX = 0; cropOffY = 0;
+  cropBound = false;
   document.getElementById('shareBgUpload').value = '';
   document.getElementById('shareBgClearBtn').style.display = 'none';
   document.getElementById('shareBgName').textContent = '';
   document.getElementById('crop-hint-bar').classList.remove('visible');
+  renderShareCard();
+}
+
+function setShareTemplate(btn, val) {
+  shareTemplate = val;
+  btn.closest('.share-opt-btns').querySelectorAll('.share-opt-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderShareCard();
+}
+
+function setShareFormat(btn, val) {
+  shareFormat = val;
+  btn.closest('.share-opt-btns').querySelectorAll('.share-opt-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
   renderShareCard();
 }
 
