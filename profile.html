@@ -526,12 +526,11 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       <div class="share-opt-btns">
         <button class="share-opt-btn active" onclick="setShareTemplate(this,'streak')">Streak Focus</button>
         <button class="share-opt-btn" onclick="setShareTemplate(this,'stats')">Stats Minimal</button>
-        <button class="share-opt-btn" onclick="setShareTemplate(this,'video')">🎬 Video</button>
       </div>
     </div>
 
-    <!-- Format — disembunyikan saat template video -->
-    <div class="share-opt-group" id="share-format-group">
+    <!-- Format -->
+    <div class="share-opt-group">
       <div class="share-opt-label">Format</div>
       <div class="share-opt-btns">
         <button class="share-opt-btn active" onclick="setShareFormat(this,'story')">9:16 Story</button>
@@ -539,16 +538,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       </div>
     </div>
 
-    <!-- Video progress — hanya muncul saat rendering -->
-    <div id="video-progress-wrap" style="display:none;margin-bottom:10px">
-      <div style="font-family:'DM Mono',monospace;font-size:0.58rem;color:var(--text3);margin-bottom:6px;letter-spacing:0.06em;text-transform:uppercase" id="video-progress-label">Merender video...</div>
-      <div style="height:4px;background:var(--bg3);border-radius:4px;overflow:hidden">
-        <div id="video-progress-bar" style="height:100%;width:0%;background:var(--amber);border-radius:4px;transition:width 0.2s"></div>
-      </div>
-    </div>
-
-    <button class="share-dl-btn" id="share-dl-png-btn" onclick="downloadShareCard()">⬇ Download PNG</button>
-    <button class="share-dl-btn" id="share-dl-video-btn" onclick="downloadShareVideo()" style="display:none;margin-top:6px;background:linear-gradient(135deg,#FC4C02,#e63900)">🎬 Download Video (MP4)</button>
+    <button class="share-dl-btn" onclick="downloadShareCard()">⬇ Download PNG</button>
   </div>
 </div>
 
@@ -763,18 +753,10 @@ function computeStats(logs, surahProg, progress) {
   const monthAyat = logs.filter(l => new Date(l.log_date) >= oneMonthAgo)
     .reduce((a, b) => a + (b.ayat_count || 0), 0);
 
-  // Build heatmap raw map for video template
-  const _heatRaw = {};
-  logs.forEach(l => {
-    const ayat = l.ayat_count || 0;
-    _heatRaw[l.log_date] = ayat === 0 ? 0 : ayat < 5 ? 1 : ayat < 15 ? 2 : ayat < 30 ? 3 : 4;
-  });
-
   return {
     streak, bestStreak, totalAyat, totalSeconds, activeDays, avgDay,
     weekAyat, monthAyat,
-    khatamCount: progress.khatam_count || 0,
-    _heatRaw
+    khatamCount: progress.khatam_count || 0
   };
 }
 
@@ -1118,8 +1100,7 @@ function handleShareBg(e) {
       document.getElementById('shareBgName').textContent = file.name;
       document.getElementById('crop-hint-bar').classList.add('visible');
       bindCropToCanvas();
-      if (shareTemplate === 'video') _drawVideoPreviewFrame(0);
-      else renderShareCard();
+      renderShareCard();
     };
     img.src = ev.target.result;
   };
@@ -1134,25 +1115,14 @@ function clearShareBg() {
   document.getElementById('shareBgClearBtn').style.display = 'none';
   document.getElementById('shareBgName').textContent = '';
   document.getElementById('crop-hint-bar').classList.remove('visible');
-  if (shareTemplate === 'video') _drawVideoPreviewFrame(0);
-  else renderShareCard();
+  renderShareCard();
 }
 
 function setShareTemplate(btn, val) {
   shareTemplate = val;
   btn.closest('.share-opt-btns').querySelectorAll('.share-opt-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-
-  const isVideo = val === 'video';
-  document.getElementById('share-format-group').style.display = isVideo ? 'none' : '';
-  document.getElementById('share-dl-png-btn').style.display = isVideo ? 'none' : '';
-  document.getElementById('share-dl-video-btn').style.display = isVideo ? 'block' : 'none';
-
-  if (isVideo) {
-    _drawVideoPreviewFrame(0);
-  } else {
-    renderShareCard();
-  }
+  renderShareCard();
 }
 
 function setShareFormat(btn, val) {
@@ -1162,368 +1132,11 @@ function setShareFormat(btn, val) {
   renderShareCard();
 }
 
-// ═══════════════════════════════════════════════════════════
-// VIDEO TEMPLATE — Cinematic Reveal (redesigned)
-// ═══════════════════════════════════════════════════════════
-const VIDEO_DURATION = 30000;
-const VIDEO_FPS      = 30;
-const VIDEO_W        = 1080;
-const VIDEO_H        = 1920;
-
-function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-function easeOutExpo(t)  { return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }
-function easeInOutQuad(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2; }
-function easeOutBack(t)  { const c = 1.70158; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); }
-
-// Timeline 30 detik — tiap section punya breathing room
-const VT = {
-  // 0–3s: Intro bg + nama + tanggal
-  bgRevealStart:0,     bgRevealEnd:1200,
-  nameStart:800,       nameEnd:2200,
-  dateStart:1400,      dateEnd:2800,
-  // 3–9s: Streak hero (gede, berdiri lama biar kebaca)
-  streakStart:3000,    streakEnd:5000,
-  streakNumStart:3400, streakNumEnd:5500,
-  streakSubStart:5000, streakSubEnd:6500,
-  // 7–16s: Stats slide-in, tiap row punya jeda 1s
-  stat0Start:7000,     stat0End:8200,
-  stat1Start:8500,     stat1End:9700,
-  stat2Start:10000,    stat2End:11200,
-  stat3Start:11500,    stat3End:12700,
-  statsOutStart:13800, statsOutEnd:14400,
-  // 14–23s: Heatmap hero (5s reveal, 3s diam biar bisa dilihat)
-  heatLabelStart:14400,heatLabelEnd:15200,
-  heatRevStart:15200,  heatRevEnd:20000,
-  heatOutStart:21500,  heatOutEnd:22500,
-  // 22–27s: Quote typewriter
-  quoteStart:22500,    quoteEnd:26500,
-  // 27–30s: Outro
-  outroStart:27000,    outroEnd:30000,
-};
-
-function _vprog(t, start, end) {
-  return Math.max(0, Math.min(1, (t - start) / (end - start)));
-}
-
-function _drawVideoFrame(ctx, t) {
-  if (!statsData || !authUser) return;
-  const W = VIDEO_W, H = VIDEO_H, pad = 90;
-  ctx.clearRect(0, 0, W, H);
-
-  // ── BACKGROUND ─────────────────────────────────────────────
-  if (cropImg) {
-    const kbP = t / VIDEO_DURATION;
-    const base = Math.max(W / cropImg.width, H / cropImg.height);
-    const total = base * cropScale * (1.06 - kbP * 0.06);
-    const sw = cropImg.width * total, sh = cropImg.height * total;
-    ctx.drawImage(cropImg, (W-sw)/2 + cropOffX, (H-sh)/2 + cropOffY, sw, sh);
-    const ov = ctx.createRadialGradient(W/2, H/2, H*0.15, W/2, H/2, H*0.75);
-    ov.addColorStop(0, 'rgba(0,0,0,0.1)');
-    ov.addColorStop(1, 'rgba(0,0,0,0.82)');
-    ctx.fillStyle = ov; ctx.fillRect(0, 0, W, H);
-  } else {
-    // Green-tinted gradient — distinct from Stats Minimal (orange)
-    const grd = ctx.createLinearGradient(0, 0, W*0.6, H);
-    grd.addColorStop(0, '#040c08'); grd.addColorStop(0.5, '#06140c'); grd.addColorStop(1, '#080c08');
-    ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(29,158,117,0.06)'; ctx.lineWidth = 1;
-    for (let x=0;x<W;x+=72){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
-    for (let y=0;y<H;y+=72){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-    const bgP = easeOutCubic(_vprog(t, VT.bgRevealStart, VT.bgRevealEnd));
-    if (bgP > 0) {
-      const orb = ctx.createRadialGradient(W*0.15,H*0.12,0, W*0.15,H*0.12, W*0.55*bgP);
-      orb.addColorStop(0,'rgba(29,158,117,0.18)'); orb.addColorStop(1,'rgba(29,158,117,0)');
-      ctx.fillStyle=orb; ctx.fillRect(0,0,W,H);
-    }
-  }
-
-  // ── SECTION 1: INTRO — Nama + Tanggal ──────────────────────
-  const nameP = easeOutCubic(_vprog(t, VT.nameStart, VT.nameEnd));
-  const dateP = easeOutCubic(_vprog(t, VT.dateStart, VT.dateEnd));
-  const introOut = 1 - easeInOutQuad(_vprog(t, VT.streakNumEnd, VT.streakNumEnd + 400));
-
-  if (nameP > 0 && introOut > 0) {
-    const yOff = (1-nameP)*50;
-    ctx.globalAlpha = nameP * introOut;
-    ctx.fillStyle = '#1D9E75';
-    ctx.fillRect(pad, H*0.12 - 4 + yOff, 4, 48);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `300 68px sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.fillText(authUser.name || 'User', pad+22, H*0.12+38+yOff);
-    ctx.globalAlpha = 1;
-  }
-  if (dateP > 0 && introOut > 0) {
-    const now = new Date();
-    const ds = now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();
-    ctx.globalAlpha = dateP * 0.5 * introOut;
-    ctx.fillStyle = '#22c55e';
-    ctx.font = `400 30px monospace`;
-    ctx.textAlign = 'left';
-    ctx.fillText(ds, pad+26, H*0.12+80+(1-dateP)*30);
-    ctx.globalAlpha = 1;
-  }
-
-  // ── SECTION 2: STREAK HERO — angka gede di tengah ──────────
-  const streakBgP  = easeOutCubic(_vprog(t, VT.streakStart, VT.streakEnd));
-  const streakNumP = easeOutBack(Math.min(1, _vprog(t, VT.streakNumStart, VT.streakNumEnd)));
-  const streakSubP = easeOutCubic(_vprog(t, VT.streakSubStart, VT.streakSubEnd));
-  const streakOut  = 1 - easeInOutQuad(_vprog(t, VT.statsOutStart-800, VT.statsOutStart));
-
-  if (streakBgP > 0 && streakOut > 0) {
-    ctx.globalAlpha = streakBgP * 0.32 * streakOut;
-    const sg = ctx.createRadialGradient(W/2,H*0.42,0, W/2,H*0.42, W*0.55);
-    sg.addColorStop(0,'#FC4C02'); sg.addColorStop(1,'rgba(252,76,2,0)');
-    ctx.fillStyle=sg; ctx.fillRect(0,0,W,H);
-    ctx.globalAlpha=1;
-  }
-  if (streakNumP > 0 && streakOut > 0) {
-    const cur = Math.round(statsData.streak * Math.min(1, _vprog(t, VT.streakNumStart, VT.streakNumEnd)*1.2));
-    ctx.globalAlpha = Math.min(1, streakNumP*1.5) * streakOut;
-    ctx.fillStyle='#ffffff';
-    ctx.font=`800 240px sans-serif`;
-    ctx.textAlign='center';
-    ctx.fillText(String(cur), W/2, H*0.42+80);
-    ctx.fillStyle='rgba(255,255,255,0.5)';
-    ctx.font=`300 52px sans-serif`;
-    ctx.fillText('hari berturut-turut', W/2, H*0.42+160);
-    ctx.globalAlpha=1;
-  }
-  if (streakSubP > 0 && streakOut > 0) {
-    ctx.globalAlpha = streakSubP * streakOut;
-    ctx.font=`500 44px sans-serif`; ctx.textAlign='center'; ctx.fillStyle='#FC4C02';
-    ctx.fillText('🔥  STREAK', W/2, H*0.42-130);
-    if (statsData.bestStreak > 0) {
-      ctx.fillStyle='rgba(255,255,255,0.28)'; ctx.font=`400 30px monospace`;
-      ctx.fillText(`TERBAIK: ${statsData.bestStreak} HARI`, W/2, H*0.42+220);
-    }
-    ctx.globalAlpha=1;
-  }
-
-  // ── SECTION 3: STATS — slide dari kiri, row per row ────────
-  const stats4 = [
-    {val:statsData.totalAyat, label:'Total Ayat Dibaca',  fmt:v=>Math.round(v).toLocaleString('id-ID'), color:'#22c55e'},
-    {val:statsData.activeDays,label:'Hari Aktif',          fmt:v=>String(Math.round(v)),                 color:'#34d399'},
-    {val:statsData.weekAyat,  label:'Ayat Minggu Ini',     fmt:v=>Math.round(v).toLocaleString('id-ID'), color:'#6ee7b7'},
-    {val:statsData.khatamCount,label:'Khatam Al-Quran',    fmt:v=>Math.round(v)+'×',                    color:'#a7f3d0'},
-  ];
-  const sStarts=[VT.stat0Start,VT.stat1Start,VT.stat2Start,VT.stat3Start];
-  const sEnds  =[VT.stat0End,  VT.stat1End,  VT.stat2End,  VT.stat3End];
-  const statsOut = 1 - easeInOutQuad(_vprog(t, VT.statsOutStart, VT.statsOutEnd));
-
-  stats4.forEach((s,i) => {
-    const p = easeOutCubic(_vprog(t, sStarts[i], sEnds[i]));
-    if (p<=0 || statsOut<=0) return;
-    const rowY = H*0.18 + i*195;
-    ctx.save();
-    ctx.globalAlpha = p * statsOut;
-    ctx.translate((1-easeOutCubic(p))*-120, 0);
-    ctx.fillStyle=s.color; ctx.fillRect(pad, rowY, 4, 110);
-    ctx.fillStyle='#ffffff'; ctx.font=`700 96px sans-serif`; ctx.textAlign='left';
-    ctx.fillText(s.fmt(s.val*p), pad+28, rowY+80);
-    ctx.fillStyle='rgba(255,255,255,0.42)'; ctx.font=`400 32px sans-serif`;
-    ctx.fillText(s.label, pad+28, rowY+115);
-    if (i<3) {
-      ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
-      ctx.beginPath(); ctx.moveTo(pad+4, rowY+130); ctx.lineTo(W-pad, rowY+130); ctx.stroke();
-    }
-    ctx.restore();
-  });
-
-  // ── SECTION 4: HEATMAP HERO ─────────────────────────────────
-  const heatLabelP = easeOutCubic(_vprog(t, VT.heatLabelStart, VT.heatLabelEnd));
-  const heatRevP   = _vprog(t, VT.heatRevStart, VT.heatRevEnd);
-  const heatOut    = 1 - easeInOutQuad(_vprog(t, VT.heatOutStart, VT.heatOutEnd));
-
-  if (heatLabelP > 0) {
-    ctx.globalAlpha = heatLabelP * heatOut;
-    ctx.fillStyle='#1D9E75'; ctx.font=`500 32px monospace`; ctx.textAlign='left';
-    ctx.fillText('KONSISTENSI BACA — 26 MINGGU', pad, H*0.14);
-    ctx.strokeStyle='rgba(29,158,117,0.4)'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(pad,H*0.14+14); ctx.lineTo(pad+(W-pad*2)*heatLabelP,H*0.14+14); ctx.stroke();
-    ctx.globalAlpha=1;
-  }
-
-  if (heatRevP > 0) {
-    const hdata = _buildHeatmapForVideo();
-    const cols=26, rows=7;
-    const totalW = W - pad*2 - 60; // 60 for day labels
-    const cs = Math.floor(totalW/cols) - 3;
-    const cg = Math.floor((totalW - cs*cols)/(cols-1));
-    const heatTopY = H*0.18;
-    const revealedCols = Math.floor(cols * easeOutCubic(heatRevP));
-    const dayLabels=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
-
-    ctx.globalAlpha = Math.min(1, heatRevP*3) * heatOut;
-    ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.font=`400 24px monospace`; ctx.textAlign='right';
-    dayLabels.forEach((d,r) => ctx.fillText(d, pad+48, heatTopY+r*(cs+cg)+cs*0.75));
-
-    for (let c=0;c<cols;c++) {
-      if (c>=revealedCols) break;
-      const colA = c<revealedCols-1 ? 1 : easeOutCubic(_vprog(t,
-        VT.heatRevStart+(c/cols)*(VT.heatRevEnd-VT.heatRevStart),
-        VT.heatRevStart+((c+1)/cols)*(VT.heatRevEnd-VT.heatRevStart)
-      ));
-      for (let r=0;r<rows;r++) {
-        const lv = hdata[c]?.[r]||0;
-        const clrs=['rgba(255,255,255,0.05)','rgba(29,158,117,0.28)','rgba(29,158,117,0.52)','rgba(29,158,117,0.78)','#22c55e'];
-        ctx.globalAlpha = colA * heatOut;
-        ctx.fillStyle = clrs[Math.min(lv,4)];
-        const cx2 = pad+60+c*(cs+cg), ry = heatTopY+r*(cs+cg);
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(cx2,ry,cs,cs,3); else ctx.rect(cx2,ry,cs,cs);
-        ctx.fill();
-        if (lv>=3) {
-          ctx.globalAlpha=colA*0.2*heatOut;
-          const glow=ctx.createRadialGradient(cx2+cs/2,ry+cs/2,0, cx2+cs/2,ry+cs/2,cs);
-          glow.addColorStop(0,'#22c55e'); glow.addColorStop(1,'rgba(34,197,94,0)');
-          ctx.fillStyle=glow; ctx.fillRect(cx2-cs,ry-cs,cs*3,cs*3);
-        }
-      }
-    }
-    ctx.globalAlpha=1;
-
-    if (heatRevP > 0.75) {
-      const showP = easeOutCubic(_vprog(t,
-        VT.heatRevStart+0.75*(VT.heatRevEnd-VT.heatRevStart), VT.heatRevEnd));
-      const botY = heatTopY+rows*(cs+cg)+28;
-      ctx.globalAlpha = showP * heatOut;
-      ctx.fillStyle='#22c55e'; ctx.font=`600 36px sans-serif`; ctx.textAlign='right';
-      ctx.fillText(`${statsData.activeDays} hari aktif`, W-pad, botY+30);
-      ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.font=`400 26px monospace`;
-      ctx.fillText('dari 182 hari terakhir', W-pad, botY+64);
-      ctx.globalAlpha=1;
-    }
-  }
-
-  // ── SECTION 5: QUOTE TYPEWRITER ────────────────────────────
-  const quoteP   = _vprog(t, VT.quoteStart, VT.quoteEnd);
-  const quoteOut = 1 - easeInOutQuad(_vprog(t, VT.outroStart, VT.outroStart+400));
-
-  if (quoteP > 0) {
-    const q = _getShareQuote();
-    const words = ('"'+q.text+'"').split(' ');
-    const vis = Math.floor(words.length * easeOutCubic(quoteP*1.15));
-
-    ctx.globalAlpha = Math.min(1,quoteP*3)*0.4*quoteOut;
-    const qg=ctx.createLinearGradient(0,H*0.3,0,H*0.75);
-    qg.addColorStop(0,'rgba(0,0,0,0)'); qg.addColorStop(0.3,'rgba(0,0,0,0.7)'); qg.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=qg; ctx.fillRect(0,0,W,H);
-
-    ctx.globalAlpha=Math.min(1,quoteP*2)*quoteOut;
-    ctx.fillStyle='rgba(29,158,117,0.15)'; ctx.font=`900 260px Georgia,serif`; ctx.textAlign='left';
-    ctx.fillText('\u201c', pad-20, H*0.46);
-    ctx.fillStyle='rgba(255,255,255,0.88)'; ctx.font=`300 46px Georgia,serif`; ctx.textAlign='center';
-    const lastY = _wrapText(ctx, words.slice(0,vis).join(' '), W/2, H*0.38, W-pad*2.5, 66);
-
-    if (quoteP > 0.78) {
-      const refP=easeOutCubic(_vprog(t, VT.quoteStart+0.78*(VT.quoteEnd-VT.quoteStart), VT.quoteEnd));
-      ctx.globalAlpha=refP*quoteOut;
-      ctx.fillStyle='#1D9E75'; ctx.font=`500 32px sans-serif`; ctx.textAlign='center';
-      ctx.fillText(q.ref, W/2, lastY+64);
-    }
-    ctx.globalAlpha=1;
-  }
-
-  // ── WATERMARK (persisten) ───────────────────────────────────
-  if (t > VT.nameStart) {
-    ctx.globalAlpha=0.2; ctx.fillStyle='#ffffff';
-    ctx.font=`500 28px sans-serif`; ctx.textAlign='right';
-    ctx.fillText('quran.mungxbt.site', W-pad, H-72);
-    ctx.globalAlpha=1;
-  }
-
-  // ── OUTRO FADE ──────────────────────────────────────────────
-  const outroP=_vprog(t, VT.outroStart+200, VT.outroEnd);
-  if (outroP>0) { ctx.fillStyle=`rgba(0,0,0,${easeInOutQuad(outroP)})`; ctx.fillRect(0,0,W,H); }
-}
-
-function _buildHeatmapForVideo() {
-  const today = new Date(), grid = [];
-  for (let c=0;c<26;c++) {
-    grid[c]=[];
-    for (let r=0;r<7;r++) {
-      const d=new Date(today);
-      d.setDate(d.getDate()-((25-c)*7+(6-r)));
-      const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-      grid[c][r]=(statsData._heatRaw&&statsData._heatRaw[key])||0;
-    }
-  }
-  return grid;
-}
-
-function _drawVideoPreviewFrame(t) {
-  if (!statsData || !authUser) return;
-  const canvas = document.getElementById('share-canvas');
-  canvas.width = VIDEO_W; canvas.height = VIDEO_H;
-  document.fonts.ready.then(() => _drawVideoFrame(canvas.getContext('2d'), t));
-}
-
-async function downloadShareVideo() {
-  if (!statsData || !authUser) return;
-  const canvas = document.getElementById('share-canvas');
-  canvas.width = VIDEO_W; canvas.height = VIDEO_H;
-  const ctx = canvas.getContext('2d');
-
-  const mimeType = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')
-    ? 'video/mp4;codecs=avc1'
-    : MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-    ? 'video/webm;codecs=vp9' : 'video/webm';
-  const ext = mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
-
-  const progressWrap = document.getElementById('video-progress-wrap');
-  const progressBar  = document.getElementById('video-progress-bar');
-  const progressLbl  = document.getElementById('video-progress-label');
-  const dlBtn        = document.getElementById('share-dl-video-btn');
-
-  progressWrap.style.display='block';
-  dlBtn.disabled=true; dlBtn.textContent='⏳ Merender...';
-
-  const stream   = canvas.captureStream(VIDEO_FPS);
-  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000 });
-  const chunks   = [];
-  recorder.ondataavailable = e => { if (e.data.size>0) chunks.push(e.data); };
-  recorder.onstop = () => {
-    const blob = new Blob(chunks,{type:mimeType});
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    a.href=url; a.download=`quran-stats-video.${ext}`; a.click();
-    URL.revokeObjectURL(url);
-    progressWrap.style.display='none';
-    progressBar.style.width='0%';
-    dlBtn.disabled=false; dlBtn.textContent='🎬 Download Video (MP4)';
-    _drawVideoPreviewFrame(0);
-  };
-
-  await document.fonts.ready;
-  recorder.start();
-
-  const totalFrames = Math.ceil(VIDEO_DURATION / 1000 * VIDEO_FPS);
-  // Pakai setTimeout agar tiap frame dikasih waktu ~1/fps detik ke stream
-  // Ini penting supaya MediaRecorder capture durasi yang bener (30 detik)
-  const msPerFrame = 1000 / VIDEO_FPS;
-  let frame = 0;
-  function renderNext() {
-    if (frame > totalFrames) { recorder.stop(); return; }
-    _drawVideoFrame(ctx, (frame / VIDEO_FPS) * 1000);
-    const pct = Math.round((frame / totalFrames) * 100);
-    progressBar.style.width = pct + '%';
-    progressLbl.textContent = `Merender video... ${pct}%`;
-    frame++;
-    setTimeout(renderNext, msPerFrame);
-  }
-  renderNext();
-}
-
 function openShareModal() {
   _shareQuoteCache = null;
   document.getElementById('share-overlay').classList.add('open');
-  if (shareTemplate === 'video') {
-    setTimeout(() => _drawVideoPreviewFrame(0), 100);
-  } else {
-    setTimeout(renderShareCard, 100);
-    setTimeout(renderShareCard, 400);
-  }
+  setTimeout(renderShareCard, 100);
+  setTimeout(renderShareCard, 400);
 }
 function closeShareModal() { document.getElementById('share-overlay').classList.remove('open'); }
 function shareOverlayClick(e) { if (e.target === document.getElementById('share-overlay')) closeShareModal(); }
