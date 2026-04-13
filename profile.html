@@ -1118,7 +1118,8 @@ function handleShareBg(e) {
       document.getElementById('shareBgName').textContent = file.name;
       document.getElementById('crop-hint-bar').classList.add('visible');
       bindCropToCanvas();
-      renderShareCard();
+      if (shareTemplate === 'video') _drawVideoPreviewFrame(0);
+      else renderShareCard();
     };
     img.src = ev.target.result;
   };
@@ -1497,16 +1498,19 @@ async function downloadShareVideo() {
   await document.fonts.ready;
   recorder.start();
 
-  const totalFrames = Math.ceil(VIDEO_DURATION/1000*VIDEO_FPS);
-  let frame=0;
+  const totalFrames = Math.ceil(VIDEO_DURATION / 1000 * VIDEO_FPS);
+  // Pakai setTimeout agar tiap frame dikasih waktu ~1/fps detik ke stream
+  // Ini penting supaya MediaRecorder capture durasi yang bener (30 detik)
+  const msPerFrame = 1000 / VIDEO_FPS;
+  let frame = 0;
   function renderNext() {
-    if (frame>totalFrames) { recorder.stop(); return; }
-    _drawVideoFrame(ctx, (frame/VIDEO_FPS)*1000);
-    const pct=Math.round((frame/totalFrames)*100);
-    progressBar.style.width=pct+'%';
-    progressLbl.textContent=`Merender video... ${pct}%`;
+    if (frame > totalFrames) { recorder.stop(); return; }
+    _drawVideoFrame(ctx, (frame / VIDEO_FPS) * 1000);
+    const pct = Math.round((frame / totalFrames) * 100);
+    progressBar.style.width = pct + '%';
+    progressLbl.textContent = `Merender video... ${pct}%`;
     frame++;
-    requestAnimationFrame(renderNext);
+    setTimeout(renderNext, msPerFrame);
   }
   renderNext();
 }
@@ -1514,8 +1518,12 @@ async function downloadShareVideo() {
 function openShareModal() {
   _shareQuoteCache = null;
   document.getElementById('share-overlay').classList.add('open');
-  setTimeout(renderShareCard, 100);
-  setTimeout(renderShareCard, 400);
+  if (shareTemplate === 'video') {
+    setTimeout(() => _drawVideoPreviewFrame(0), 100);
+  } else {
+    setTimeout(renderShareCard, 100);
+    setTimeout(renderShareCard, 400);
+  }
 }
 function closeShareModal() { document.getElementById('share-overlay').classList.remove('open'); }
 function shareOverlayClick(e) { if (e.target === document.getElementById('share-overlay')) closeShareModal(); }
