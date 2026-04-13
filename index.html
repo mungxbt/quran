@@ -932,6 +932,84 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   color: var(--text2); line-height: 1.6;
 }
 .help-tip strong { color: var(--amber); font-weight: 700; }
+
+/* ══════════════════════════════════════════════════
+   ULTRAWIDE PATCH — 3-panel layout
+   ══════════════════════════════════════════════════ */
+
+#info-panel { display: none; }
+
+@media (min-width: 1440px) {
+  #sidebar { width: 300px; }
+  #main { margin-left: 300px; display: flex; align-items: flex-start; }
+  #progress-bar { left: 300px; }
+  #toolbar { left: 300px; }
+  #content { max-width: 820px; padding: 2.5rem 2.5rem 8rem; }
+  #info-panel {
+    display: flex !important;
+    flex-direction: column;
+    width: 300px;
+    flex-shrink: 0;
+    position: sticky;
+    top: calc(56px + 44px + 8px);
+    height: calc(100vh - 56px - 44px - 16px);
+    overflow-y: auto;
+    padding: 20px 16px;
+    gap: 14px;
+    border-left: 1px solid var(--border);
+    background: var(--bg2);
+    scrollbar-width: thin;
+    scrollbar-color: var(--bg3) transparent;
+  }
+}
+@media (min-width: 2000px) {
+  #sidebar { width: 320px; }
+  #main { margin-left: 320px; }
+  #progress-bar { left: 320px; }
+  #toolbar { left: 320px; }
+  #content { max-width: 960px; padding: 2.5rem 3rem 8rem; }
+  #info-panel { width: 360px; padding: 24px 20px; }
+}
+@media (min-width: 3000px) {
+  #sidebar { width: 360px; }
+  #main { margin-left: 360px; }
+  #progress-bar { left: 360px; }
+  #toolbar { left: 360px; }
+  #content { max-width: 1100px; padding: 3rem 4rem 8rem; }
+  #info-panel { width: 400px; padding: 28px 24px; }
+}
+
+.ip-section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.ip-section-title { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); padding: 10px 14px 8px; border-bottom: 1px solid var(--border); background: var(--amber-glow); }
+.ip-surah-card { padding: 14px; text-align: center; }
+.ip-surah-arab { font-family: 'LPMQ Isep Misbah', serif; font-size: 28px; color: var(--amber); display: block; line-height: 1.6; margin-bottom: 4px; }
+.ip-surah-latin { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+.ip-surah-terjemah { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.06em; color: var(--text3); text-transform: uppercase; margin-top: 2px; }
+.ip-meta-row { display: flex; justify-content: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.ip-meta-chip { font-family: 'DM Mono', monospace; font-size: 0.56rem; letter-spacing: 0.06em; text-transform: uppercase; background: var(--bg2); border: 1px solid var(--border); color: var(--text3); padding: 3px 8px; border-radius: 20px; }
+.ip-progress-wrap { padding: 14px; display: flex; align-items: center; gap: 14px; }
+.ip-ring-wrap { position: relative; width: 60px; height: 60px; flex-shrink: 0; }
+.ip-ring-svg { transform: rotate(-90deg); }
+.ip-ring-track { fill: none; stroke: var(--bg3); stroke-width: 5; }
+.ip-ring-fill { fill: none; stroke: var(--amber); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 163.36; stroke-dashoffset: 163.36; transition: stroke-dashoffset 0.6s cubic-bezier(.4,0,.2,1); }
+.ip-ring-fill.done { stroke: var(--green); }
+.ip-ring-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace; font-size: 0.62rem; font-weight: 600; color: var(--text); }
+.ip-prog-info { flex: 1; min-width: 0; }
+.ip-prog-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.75rem; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.ip-prog-sub { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.04em; color: var(--text3); }
+.ip-nav-row { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px 14px; }
+.ip-nav-btn { flex: 1; background: var(--bg2); border: 1px solid var(--border2); border-radius: 7px; padding: 8px 10px; cursor: pointer; transition: all 0.15s; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.ip-nav-btn:hover { border-color: var(--amber-border); background: var(--amber-glow); }
+.ip-nav-dir { font-family: 'DM Mono', monospace; font-size: 0.5rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); }
+.ip-nav-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.7rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ip-nav-btn:hover .ip-nav-name { color: var(--amber); }
+.ip-nav-btn:hover .ip-nav-dir { color: var(--amber); }
+.ip-bm-list { padding: 8px 0; max-height: 200px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bg3) transparent; }
+.ip-bm-item { display: flex; align-items: center; gap: 8px; padding: 7px 14px; cursor: pointer; transition: background 0.1s; }
+.ip-bm-item:hover { background: var(--bg3); }
+.ip-bm-num { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.04em; color: var(--amber); background: var(--amber-glow); border: 1px solid var(--amber-border); border-radius: 3px; padding: 1px 5px; flex-shrink: 0; }
+.ip-bm-text { font-family: 'DM Sans', sans-serif; font-size: 0.72rem; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.ip-bm-empty { padding: 14px; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.06em; color: var(--text3); text-align: center; text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -972,6 +1050,60 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
   </div>
 
   <div id="main">
+
+    <!-- INFO PANEL KANAN — hanya muncul di ultrawide ≥1440px -->
+    <div id="info-panel">
+      <div class="ip-section">
+        <div class="ip-section-title">◈ Surah Aktif</div>
+        <div class="ip-surah-card">
+          <span class="ip-surah-arab" id="ip-arab">القرآن الكريم</span>
+          <div class="ip-surah-latin" id="ip-latin">Pilih Surah</div>
+          <div class="ip-surah-terjemah" id="ip-terjemah">—</div>
+          <div class="ip-meta-row">
+            <span class="ip-meta-chip" id="ip-chip-ayat">— ayat</span>
+            <span class="ip-meta-chip" id="ip-chip-juz">Juz —</span>
+            <span class="ip-meta-chip" id="ip-chip-type">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="ip-section">
+        <div class="ip-section-title">✅ Progress Baca</div>
+        <div class="ip-progress-wrap">
+          <div class="ip-ring-wrap">
+            <svg class="ip-ring-svg" width="60" height="60" viewBox="0 0 60 60">
+              <circle class="ip-ring-track" cx="30" cy="30" r="26"/>
+              <circle class="ip-ring-fill" id="ip-ring-fill" cx="30" cy="30" r="26"/>
+            </svg>
+            <div class="ip-ring-pct" id="ip-ring-pct">0%</div>
+          </div>
+          <div class="ip-prog-info">
+            <div class="ip-prog-label" id="ip-prog-label">Belum ada surah</div>
+            <div class="ip-prog-sub" id="ip-prog-sub">Pilih surah untuk mulai</div>
+          </div>
+        </div>
+      </div>
+      <div class="ip-section" id="ip-nav-section" style="display:none">
+        <div class="ip-section-title">⟵ Navigasi Surah</div>
+        <div class="ip-nav-row">
+          <button class="ip-nav-btn" id="ip-prev-btn" style="display:none" onclick="ipNavSurah('prev')">
+            <span class="ip-nav-dir">← Sebelumnya</span>
+            <span class="ip-nav-name" id="ip-prev-name">—</span>
+          </button>
+          <button class="ip-nav-btn" id="ip-next-btn" style="display:none" onclick="ipNavSurah('next')">
+            <span class="ip-nav-dir">Selanjutnya →</span>
+            <span class="ip-nav-name" id="ip-next-name">—</span>
+          </button>
+        </div>
+      </div>
+      <div class="ip-section">
+        <div class="ip-section-title">🔖 Bookmark</div>
+        <div class="ip-bm-list" id="ip-bm-list">
+          <div class="ip-bm-empty">Belum ada bookmark</div>
+        </div>
+      </div>
+    </div>
+    <!-- END INFO PANEL -->
+
     <div id="toolbar">
       <div class="toolbar-inner">
         <button id="menu-toggle-inner" onclick="toggleSidebar()" style="display:none;background:var(--card);border:1px solid var(--border2);border-radius:5px;padding:5px 8px;cursor:pointer;color:var(--text);font-size:14px;flex-shrink:0;line-height:1;">☰</button>
@@ -3551,6 +3683,103 @@ document.addEventListener('visibilitychange', () => {
 function openHelp() { document.getElementById('help-overlay').classList.add('open'); }
 function closeHelp() { document.getElementById('help-overlay').classList.remove('open'); }
 function helpOverlayClick(e) { if (e.target === document.getElementById('help-overlay')) closeHelp(); }
+
+/* ══════════════════════════════════════════════════
+   ULTRAWIDE INFO PANEL — JS
+   ══════════════════════════════════════════════════ */
+
+const _IP_MAKKIYAH = new Set([1,6,7,10,11,12,13,14,15,16,17,18,19,20,21,23,25,26,27,28,29,30,31,32,34,35,36,37,38,39,40,41,42,43,44,45,46,50,51,52,53,54,55,56,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,100,101,102,103,104,105,106,107,108,109,111,112,113,114]);
+
+function ipUpdateSurah(s) {
+  if (!s) return;
+  document.getElementById('ip-arab').textContent = s.a || '—';
+  document.getElementById('ip-latin').textContent = s.l || '—';
+  document.getElementById('ip-terjemah').textContent = s.t || '—';
+  document.getElementById('ip-chip-ayat').textContent = (s.v || '—') + ' ayat';
+  document.getElementById('ip-chip-juz').textContent = 'Juz ' + (s.j || '—');
+  document.getElementById('ip-chip-type').textContent = _IP_MAKKIYAH.has(s.n) ? 'Makkiyah' : 'Madaniyah';
+
+  const nav = document.getElementById('ip-nav-section');
+  const prevBtn = document.getElementById('ip-prev-btn');
+  const nextBtn = document.getElementById('ip-next-btn');
+  nav.style.display = '';
+  if (s.n > 1) {
+    const prev = SURAHS[s.n - 2];
+    document.getElementById('ip-prev-name').textContent = prev.l;
+    prevBtn.style.display = '';
+    prevBtn._n = prev.n;
+  } else { prevBtn.style.display = 'none'; }
+  if (s.n < 114) {
+    const next = SURAHS[s.n];
+    document.getElementById('ip-next-name').textContent = next.l;
+    nextBtn.style.display = '';
+    nextBtn._n = next.n;
+  } else { nextBtn.style.display = 'none'; }
+
+  ipUpdateProgress(s.n, s.v);
+}
+
+function ipUpdateProgress(surahNum, totalAyat) {
+  let readCount = 0;
+  try {
+    for (let i = 1; i <= totalAyat; i++) {
+      if (typeof readSet !== 'undefined' && readSet.has(surahNum + ':' + i)) readCount++;
+    }
+  } catch(e) {}
+  const pct = totalAyat > 0 ? Math.round((readCount / totalAyat) * 100) : 0;
+  const offset = 163.36 - (pct / 100) * 163.36;
+  const fill = document.getElementById('ip-ring-fill');
+  if (fill) { fill.style.strokeDashoffset = offset; fill.classList.toggle('done', pct === 100); }
+  const pctEl = document.getElementById('ip-ring-pct');
+  if (pctEl) pctEl.textContent = pct + '%';
+  const lbl = document.getElementById('ip-prog-label');
+  const sub = document.getElementById('ip-prog-sub');
+  if (lbl) lbl.textContent = pct === 100 ? '🎉 Selesai!' : pct === 0 ? 'Belum dimulai' : 'Sedang dibaca';
+  if (sub) sub.textContent = readCount + ' / ' + totalAyat + ' ayat';
+}
+
+function ipNavSurah(dir) {
+  const btn = dir === 'prev' ? document.getElementById('ip-prev-btn') : document.getElementById('ip-next-btn');
+  if (btn && btn._n && typeof loadSurah === 'function') loadSurah(btn._n);
+}
+
+function ipUpdateBookmarks() {
+  const list = document.getElementById('ip-bm-list');
+  if (!list) return;
+  const bms = (typeof bookmarks !== 'undefined' && Array.isArray(bookmarks)) ? bookmarks : [];
+  if (!bms.length) { list.innerHTML = '<div class="ip-bm-empty">Belum ada bookmark</div>'; return; }
+  list.innerHTML = bms.slice(0, 8).map(b => {
+    const s = SURAHS.find(x => x.n === b.surah);
+    const label = s ? s.l + ' : ' + b.ayat : 'Surah ' + b.surah + ':' + b.ayat;
+    return '<div class="ip-bm-item" onclick="loadSurah(' + b.surah + ',' + b.ayat + ')"><span class="ip-bm-num">' + b.surah + ':' + b.ayat + '</span><span class="ip-bm-text">' + label + '</span></div>';
+  }).join('');
+}
+
+// Hook ke loadSurah yang sudah ada
+(function() {
+  window.addEventListener('DOMContentLoaded', function() {
+    const orig = window.loadSurah;
+    if (typeof orig === 'function') {
+      window.loadSurah = function(n, scrollTo) {
+        orig.apply(this, arguments);
+        setTimeout(function() {
+          const s = SURAHS.find(x => x.n === n);
+          if (s) ipUpdateSurah(s);
+          ipUpdateBookmarks();
+        }, 400);
+      };
+    }
+    ipUpdateBookmarks();
+    setInterval(function() {
+      if (typeof currentSurah !== 'undefined' && currentSurah) {
+        const n = typeof currentSurah === 'object' ? currentSurah.nomor : currentSurah;
+        const s = SURAHS.find(x => x.n === n);
+        if (s) ipUpdateProgress(s.n, s.v);
+      }
+      ipUpdateBookmarks();
+    }, 4000);
+  });
+})();
 </script>
 
 </body>
