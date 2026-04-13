@@ -1155,7 +1155,7 @@ function handleShareBg(e) {
 
       // Show trimmer
       document.getElementById('video-trimmer').style.display = 'block';
-      document.getElementById('share-dl-btn').textContent = '⬇ Download MP4';
+      document.getElementById('share-dl-btn').textContent = '⬇ Download Video';
 
       // Set video to trimStart frame for preview
       bgVideo.currentTime = trimStart;
@@ -1308,7 +1308,12 @@ function bindTrimmer() {
     renderShareCard();
   }
 
-  function onUp() { trimDragging = null; }
+  function onUp() {
+    if (!trimDragging) return;
+    trimDragging = null;
+    // Auto-start live preview after trimming
+    startTrimPreview();
+  }
 
   track.addEventListener('mousedown', onDown);
   window.addEventListener('mousemove', onMove);
@@ -1318,24 +1323,31 @@ function bindTrimmer() {
   window.addEventListener('touchend', onUp);
 }
 
-// ── Trim preview (plays bg video in canvas loop) ─────────────
-function toggleTrimPreview() {
+// ── Trim preview helpers ────────────────────────────────────
+function stopTrimPreview() {
+  if (!trimPreviewing) return;
+  trimPreviewing = false;
+  if (bgVideo) bgVideo.pause();
+  if (trimRafId) { cancelAnimationFrame(trimRafId); trimRafId = null; }
+  const btn = document.getElementById('trim-play-btn');
+  if (btn) btn.textContent = '▶ Preview';
+}
+
+function startTrimPreview() {
   if (!bgVideo) return;
-  if (trimPreviewing) {
-    // Stop
-    trimPreviewing = false;
-    bgVideo.pause();
-    if (trimRafId) { cancelAnimationFrame(trimRafId); trimRafId = null; }
-    document.getElementById('trim-play-btn').textContent = '▶ Preview';
-  } else {
-    // Play
-    trimPreviewing = true;
-    bgVideo.currentTime = trimStart;
+  stopTrimPreview();
+  trimPreviewing = true;
+  document.getElementById('trim-play-btn').textContent = '⏸ Stop';
+
+  bgVideo.currentTime = trimStart;
+  bgVideo.addEventListener('seeked', function onSeeked() {
+    bgVideo.removeEventListener('seeked', onSeeked);
+    if (!trimPreviewing) return;
     bgVideo.play();
-    document.getElementById('trim-play-btn').textContent = '⏸ Stop';
 
     function loop() {
       if (!trimPreviewing) return;
+      // Loop back to trimStart when we hit trimEnd
       if (bgVideo.currentTime >= trimEnd) {
         bgVideo.currentTime = trimStart;
         bgVideo.play();
@@ -1344,23 +1356,26 @@ function toggleTrimPreview() {
       const track = document.getElementById('trim-track');
       const W = track.offsetWidth || 300;
       const ph = document.getElementById('trim-playhead');
-      const pct = (bgVideo.currentTime / trimDuration);
-      ph.style.left = (pct * W) + 'px';
+      ph.style.left = ((bgVideo.currentTime / trimDuration) * W) + 'px';
       ph.style.opacity = '0.8';
 
       _drawShareCard();
       trimRafId = requestAnimationFrame(loop);
     }
     trimRafId = requestAnimationFrame(loop);
-  }
+  }, { once: true });
+}
+
+function toggleTrimPreview() {
+  if (trimPreviewing) stopTrimPreview();
+  else startTrimPreview();
 }
 
 // ── Video export (MP4 via MediaRecorder) ────────────────────
 async function exportVideoCard() {
   if (!bgVideo || !statsData) return;
 
-  // Stop any preview
-  if (trimPreviewing) toggleTrimPreview();
+  stopTrimPreview();
 
   const btn = document.getElementById('share-dl-btn');
   const progressWrap = document.getElementById('video-export-progress');
@@ -1372,16 +1387,14 @@ async function exportVideoCard() {
   progressWrap.style.display = 'block';
   progressBar.style.width = '0%';
 
-  // Build the canvas at proper resolution
   const canvas = document.getElementById('share-canvas');
   const isStory = shareFormat === 'story';
   canvas.width  = 1080;
   canvas.height = isStory ? 1920 : 1080;
 
-  const segDur = trimEnd - trimStart; // seconds
+  const segDur = trimEnd - trimStart;
 
-  // Check MediaRecorder support
-  const mimeTypes = ['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9','video/webm'];
+  const mimeTypes = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
   const mime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
 
   const stream = canvas.captureStream(30);
@@ -1392,40 +1405,35 @@ async function exportVideoCard() {
   return new Promise(resolve => {
     recorder.onstop = () => {
       const blob = new Blob(chunks, { type: mime });
-      const ext  = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement('a');
-      a.download = `quran-stats-${shareTemplate}-${shareFormat}.${ext}`;
+      a.download = `quran-stats-${shareTemplate}-${shareFormat}.webm`;
       a.href = url;
       a.click();
       URL.revokeObjectURL(url);
 
       btn.disabled = false;
-      btn.textContent = '⬇ Download MP4';
+      btn.textContent = '⬇ Download Video';
       progressWrap.style.display = 'none';
+      // Resume preview
+      startTrimPreview();
       resolve();
     };
 
-    recorder.start();
+    recorder.start(100); // collect every 100ms
 
-    bgVideo.currentTime = trimStart;
     bgVideo.muted = true;
-
-    const startWall = performance.now();
+    bgVideo.currentTime = trimStart;
 
     bgVideo.addEventListener('seeked', function startRender() {
       bgVideo.removeEventListener('seeked', startRender);
+      // Let video play naturally — just draw each frame
       bgVideo.play();
+      const startWall = performance.now();
 
       function renderLoop() {
         const elapsed = (performance.now() - startWall) / 1000;
         const fraction = Math.min(elapsed / segDur, 1);
-
-        // Keep video in sync
-        const expectedVT = trimStart + elapsed;
-        if (expectedVT < trimEnd) {
-          bgVideo.currentTime = Math.min(expectedVT, trimEnd - 0.033);
-        }
 
         _drawShareCard();
 
