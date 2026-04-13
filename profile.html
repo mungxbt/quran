@@ -1452,7 +1452,7 @@ async function downloadShareVideo() {
   renderNext();
 }
 
-
+function openShareModal() {
   _shareQuoteCache = null;
   document.getElementById('share-overlay').classList.add('open');
   setTimeout(renderShareCard, 100);
