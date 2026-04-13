@@ -4,6 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Al-Quran · mungxbt.site</title>
+<meta name="description" content="Baca Al-Quran online lengkap dengan terjemahan, latin, tajwid berwarna, audio murottal, dan tracking progress baca. 114 surah · 30 juz.">
+<meta name="keywords" content="al quran online, quran digital, baca quran, terjemahan quran, tajwid, murottal, quran indonesia">
+<meta name="author" content="mungxbt.site">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://mungxbt.site/">
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mungxbt.site/">
+<meta property="og:title" content="Al-Quran Digital · mungxbt.site">
+<meta property="og:description" content="Baca Al-Quran online lengkap dengan terjemahan, latin, tajwid berwarna, audio murottal, dan tracking progress baca. 114 surah · 30 juz.">
+<meta property="og:image" content="https://mungxbt.site/og-image.png">
+<meta property="og:locale" content="id_ID">
+<meta property="og:site_name" content="mungxbt.site">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://mungxbt.site/">
+<meta name="twitter:title" content="Al-Quran Digital · mungxbt.site">
+<meta name="twitter:description" content="Baca Al-Quran online lengkap dengan terjemahan, latin, tajwid berwarna, audio murottal, dan tracking progress baca.">
+<meta name="twitter:image" content="https://mungxbt.site/og-image.png">
+
+<!-- PWA / Mobile -->
+<meta name="theme-color" content="#BA7517">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Al-Quran">
+
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1582,13 +1611,49 @@ function applyClasses() {
   if (!features.audio) { stopCurrentAudio(); }
 }
 
+// ── Toggle fitur dengan anchor scroll — fix iOS layout-shift scroll bug ──
+// iOS/Brave di iPhone melakukan scroll adjustment otomatis saat tinggi halaman
+// berubah (misal latin muncul/hilang). Fix: pakai anchor element di dekat
+// viewport saat toggle, lalu restore posisi relatifnya setelah layout selesai.
+function _toggleWithScrollLock(applyFn) {
+  // Cari ayat yang paling dekat dengan bagian atas viewport sebagai anchor
+  const ayatEls = document.querySelectorAll('.ayat-wrap[id^="ayat-"]');
+  let anchorEl = null;
+  let anchorOffsetBefore = 0;
+
+  for (const el of ayatEls) {
+    const rect = el.getBoundingClientRect();
+    if (rect.top >= 0) {
+      anchorEl = el;
+      anchorOffsetBefore = rect.top;
+      break;
+    }
+  }
+
+  // Terapkan perubahan (show/hide latin, dsb)
+  applyFn();
+
+  // Setelah layout selesai, kembalikan posisi scroll relatif ke anchor
+  if (anchorEl) {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const rectAfter = anchorEl.getBoundingClientRect();
+        const drift = rectAfter.top - anchorOffsetBefore;
+        if (Math.abs(drift) > 1) {
+          window.scrollBy({ top: drift, behavior: 'instant' });
+        }
+      });
+    });
+  }
+}
+
 function toggleFeature(n) {
   features[n] = !features[n];
   const tb = document.getElementById('btn-' + n);
   if (tb) tb.classList.toggle('active', features[n]);
   const pill = document.getElementById('sp-btn-' + n);
   if (pill) pill.classList.toggle('active', features[n]);
-  applyClasses();
+  _toggleWithScrollLock(() => applyClasses());
 }
 
 function spToggle(n, btn) {
@@ -1596,7 +1661,7 @@ function spToggle(n, btn) {
   if (btn) btn.classList.toggle('active', features[n]);
   const tb = document.getElementById('btn-' + n);
   if (tb) tb.classList.toggle('active', features[n]);
-  applyClasses();
+  _toggleWithScrollLock(() => applyClasses());
 }
 
 function switchLang(l) {
