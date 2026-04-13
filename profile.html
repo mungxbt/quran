@@ -1162,7 +1162,7 @@ function setShareFormat(btn, val) {
 }
 
 // ═══════════════════════════════════════════════════════════
-// VIDEO TEMPLATE — Canvas animation + MediaRecorder
+// VIDEO TEMPLATE — Cinematic Reveal (redesigned)
 // ═══════════════════════════════════════════════════════════
 const VIDEO_DURATION = 10000;
 const VIDEO_FPS      = 30;
@@ -1172,19 +1172,31 @@ const VIDEO_H        = 1920;
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeOutExpo(t)  { return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }
 function easeInOutQuad(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2; }
+function easeOutBack(t)  { const c = 1.70158; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); }
 
 const VT = {
-  bgStart:0,    bgEnd:1000,
-  nameStart:800, nameEnd:1600,
-  streakStart:1400, streakEnd:2800,
-  stats0Start:2600, stats0End:3600,
-  stats1Start:3000, stats1End:4000,
-  stats2Start:3400, stats2End:4400,
-  stats3Start:3800, stats3End:4800,
-  heatStart:4600, heatEnd:7000,
-  quoteStart:7000, quoteEnd:9000,
-  brandStart:8800, brandEnd:9500,
-  outStart:9200, outEnd:10000,
+  // Intro
+  bgRevealStart:0,    bgRevealEnd:600,
+  nameStart:400,      nameEnd:1200,
+  dateStart:700,      dateEnd:1400,
+  // Streak hero (full center)
+  streakStart:1500,   streakEnd:2600,
+  streakNumStart:1700,streakNumEnd:2800,
+  streakSubStart:2400,streakSubEnd:3000,
+  // Stats slide-in rows
+  stat0Start:3000,    stat0End:3600,
+  stat1Start:3300,    stat1End:3900,
+  stat2Start:3600,    stat2End:4200,
+  stat3Start:3900,    stat3End:4500,
+  statsOutStart:5000, statsOutEnd:5400,
+  // Heatmap hero
+  heatLabelStart:5400,heatLabelEnd:5800,
+  heatRevStart:5800,  heatRevEnd:7800,
+  heatOutStart:7600,  heatOutEnd:8000,
+  // Quote typewriter
+  quoteStart:8000,    quoteEnd:9200,
+  // Outro
+  outroStart:9200,    outroEnd:10000,
 };
 
 function _vprog(t, start, end) {
@@ -1193,189 +1205,235 @@ function _vprog(t, start, end) {
 
 function _drawVideoFrame(ctx, t) {
   if (!statsData || !authUser) return;
-  const W = VIDEO_W, H = VIDEO_H, pad = 90, fs = 1;
+  const W = VIDEO_W, H = VIDEO_H, pad = 90;
   ctx.clearRect(0, 0, W, H);
 
-  // Background + zoom
-  const bgP = easeOutCubic(_vprog(t, VT.bgStart, VT.bgEnd));
+  // ── BACKGROUND ─────────────────────────────────────────────
   if (cropImg) {
+    const kbP = t / VIDEO_DURATION;
     const base = Math.max(W / cropImg.width, H / cropImg.height);
-    const zoomScale = 1.08 - bgP * 0.08;
-    const total = base * cropScale * zoomScale;
+    const total = base * cropScale * (1.06 - kbP * 0.06);
     const sw = cropImg.width * total, sh = cropImg.height * total;
     ctx.drawImage(cropImg, (W-sw)/2 + cropOffX, (H-sh)/2 + cropOffY, sw, sh);
+    const ov = ctx.createRadialGradient(W/2, H/2, H*0.15, W/2, H/2, H*0.75);
+    ov.addColorStop(0, 'rgba(0,0,0,0.1)');
+    ov.addColorStop(1, 'rgba(0,0,0,0.82)');
+    ctx.fillStyle = ov; ctx.fillRect(0, 0, W, H);
   } else {
-    const grd = ctx.createLinearGradient(0, 0, W, H);
-    grd.addColorStop(0, '#0d0d0d'); grd.addColorStop(1, '#1a1410');
+    // Green-tinted gradient — distinct from Stats Minimal (orange)
+    const grd = ctx.createLinearGradient(0, 0, W*0.6, H);
+    grd.addColorStop(0, '#040c08'); grd.addColorStop(0.5, '#06140c'); grd.addColorStop(1, '#080c08');
     ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(255,255,255,0.025)'; ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-    for (let y = 0; y < H; y += 80) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(29,158,117,0.06)'; ctx.lineWidth = 1;
+    for (let x=0;x<W;x+=72){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for (let y=0;y<H;y+=72){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    const bgP = easeOutCubic(_vprog(t, VT.bgRevealStart, VT.bgRevealEnd));
+    if (bgP > 0) {
+      const orb = ctx.createRadialGradient(W*0.15,H*0.12,0, W*0.15,H*0.12, W*0.55*bgP);
+      orb.addColorStop(0,'rgba(29,158,117,0.18)'); orb.addColorStop(1,'rgba(29,158,117,0)');
+      ctx.fillStyle=orb; ctx.fillRect(0,0,W,H);
+    }
   }
 
-  // Overlay
-  const ov = ctx.createLinearGradient(0, 0, 0, H);
-  const oa = 0.3 + bgP * 0.5;
-  ov.addColorStop(0, `rgba(0,0,0,${oa*0.4})`);
-  ov.addColorStop(0.3, `rgba(0,0,0,${oa*0.85})`);
-  ov.addColorStop(1, `rgba(0,0,0,${oa})`);
-  ctx.fillStyle = ov; ctx.fillRect(0, 0, W, H);
-
-  // Logo
-  const logoA = Math.min(1, _vprog(t, 300, VT.nameStart));
-  if (logoA > 0) {
-    ctx.globalAlpha = logoA;
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ctx.font = `600 ${Math.round(38*fs)}px sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.fillText('quran.mungxbt.site', pad, Math.round(96*fs));
-    ctx.globalAlpha = 1;
-  }
-
-  // Nama
+  // ── SECTION 1: INTRO — Nama + Tanggal ──────────────────────
   const nameP = easeOutCubic(_vprog(t, VT.nameStart, VT.nameEnd));
-  if (nameP > 0) {
-    ctx.globalAlpha = nameP;
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.font = `400 ${Math.round(40*fs)}px sans-serif`;
+  const dateP = easeOutCubic(_vprog(t, VT.dateStart, VT.dateEnd));
+  const introOut = 1 - easeInOutQuad(_vprog(t, VT.streakNumEnd, VT.streakNumEnd + 400));
+
+  if (nameP > 0 && introOut > 0) {
+    const yOff = (1-nameP)*50;
+    ctx.globalAlpha = nameP * introOut;
+    ctx.fillStyle = '#1D9E75';
+    ctx.fillRect(pad, H*0.12 - 4 + yOff, 4, 48);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `300 68px sans-serif`;
     ctx.textAlign = 'left';
-    ctx.fillText(authUser.name || 'User', pad, H * 0.28 + (1-nameP)*40);
+    ctx.fillText(authUser.name || 'User', pad+22, H*0.12+38+yOff);
+    ctx.globalAlpha = 1;
+  }
+  if (dateP > 0 && introOut > 0) {
+    const now = new Date();
+    const ds = now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+    ctx.globalAlpha = dateP * 0.5 * introOut;
+    ctx.fillStyle = '#22c55e';
+    ctx.font = `400 30px monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText(ds, pad+26, H*0.12+80+(1-dateP)*30);
     ctx.globalAlpha = 1;
   }
 
-  // Streak count up
-  const streakP = easeOutExpo(_vprog(t, VT.streakStart, VT.streakEnd));
-  if (streakP > 0) {
-    const cur = Math.round(statsData.streak * streakP);
-    const txt = `🔥 ${cur} hari streak`;
-    ctx.font = `700 ${Math.round(52*fs)}px sans-serif`;
-    const bw = ctx.measureText(txt).width + 56, bh = 88;
-    const by = H * 0.28 + 40;
-    const sc = easeOutCubic(Math.min(1, streakP * 2));
-    ctx.save();
-    ctx.translate(pad + bw/2, by + bh/2);
-    ctx.scale(sc, sc);
-    ctx.translate(-(pad + bw/2), -(by + bh/2));
-    ctx.globalAlpha = streakP;
-    ctx.fillStyle = '#FC4C02'; roundRect(ctx, pad, by, bw, bh, 10); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
-    ctx.fillText(txt, pad + 28, by + 58);
-    ctx.restore(); ctx.globalAlpha = 1;
-  }
+  // ── SECTION 2: STREAK HERO — angka gede di tengah ──────────
+  const streakBgP  = easeOutCubic(_vprog(t, VT.streakStart, VT.streakEnd));
+  const streakNumP = easeOutBack(Math.min(1, _vprog(t, VT.streakNumStart, VT.streakNumEnd)));
+  const streakSubP = easeOutCubic(_vprog(t, VT.streakSubStart, VT.streakSubEnd));
+  const streakOut  = 1 - easeInOutQuad(_vprog(t, VT.statsOutStart-800, VT.statsOutStart));
 
-  // Divider expand
-  const divA = _vprog(t, VT.streakEnd - 200, VT.streakEnd + 400);
-  if (divA > 0) {
-    const divY = H * 0.28 + 168;
-    const half = (W - pad*2)/2 * Math.min(1, divA*2);
-    ctx.globalAlpha = divA * 0.25;
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(W/2-half, divY); ctx.lineTo(W/2+half, divY); ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-
-  // Stats grid
-  const stats4 = [
-    { val: statsData.totalAyat, label:'Total Ayat Dibaca', fmt: v=>Math.round(v).toLocaleString('id-ID') },
-    { val: statsData.activeDays, label:'Hari Aktif', fmt: v=>String(Math.round(v)) },
-    { val: statsData.weekAyat, label:'Ayat Minggu Ini', fmt: v=>Math.round(v).toLocaleString('id-ID') },
-    { val: statsData.khatamCount, label:'Khatam Al-Quran', fmt: v=>Math.round(v)+'×' },
-  ];
-  const sStarts = [VT.stats0Start,VT.stats1Start,VT.stats2Start,VT.stats3Start];
-  const sEnds   = [VT.stats0End,  VT.stats1End,  VT.stats2End,  VT.stats3End];
-  const gridY   = H * 0.28 + 210;
-  const colW2   = (W - pad*2) / 2;
-  const rowH    = 250;
-
-  stats4.forEach((s, i) => {
-    const p = easeOutCubic(_vprog(t, sStarts[i], sEnds[i]));
-    if (p <= 0) return;
-    const col = i%2, row = Math.floor(i/2);
-    const cx = pad + colW2*col + colW2/2;
-    const y  = gridY + rowH*row;
-    ctx.globalAlpha = p;
-    if (col===1) {
-      ctx.strokeStyle='rgba(255,255,255,0.1)'; ctx.lineWidth=1;
-      ctx.beginPath(); ctx.moveTo(pad+colW2,y+20); ctx.lineTo(pad+colW2,y+rowH-20); ctx.stroke();
-    }
-    if (row===0 && col===0 && p>0.9) {
-      ctx.strokeStyle='rgba(255,255,255,0.1)'; ctx.lineWidth=1;
-      ctx.beginPath(); ctx.moveTo(pad,y+rowH-20); ctx.lineTo(W-pad,y+rowH-20); ctx.stroke();
-    }
-    ctx.fillStyle='#fff';
-    ctx.font=`800 ${Math.round(108*fs)}px sans-serif`;
-    ctx.textAlign='center';
-    ctx.fillText(s.fmt(s.val * p), cx, y+(1-p)*20+120);
-    ctx.fillStyle='rgba(255,255,255,0.4)';
-    ctx.font=`400 ${Math.round(32*fs)}px sans-serif`;
-    ctx.fillText(s.label, cx, y+(1-p)*20+165);
+  if (streakBgP > 0 && streakOut > 0) {
+    ctx.globalAlpha = streakBgP * 0.32 * streakOut;
+    const sg = ctx.createRadialGradient(W/2,H*0.42,0, W/2,H*0.42, W*0.55);
+    sg.addColorStop(0,'#FC4C02'); sg.addColorStop(1,'rgba(252,76,2,0)');
+    ctx.fillStyle=sg; ctx.fillRect(0,0,W,H);
     ctx.globalAlpha=1;
+  }
+  if (streakNumP > 0 && streakOut > 0) {
+    const cur = Math.round(statsData.streak * Math.min(1, _vprog(t, VT.streakNumStart, VT.streakNumEnd)*1.2));
+    ctx.globalAlpha = Math.min(1, streakNumP*1.5) * streakOut;
+    ctx.fillStyle='#ffffff';
+    ctx.font=`800 240px sans-serif`;
+    ctx.textAlign='center';
+    ctx.fillText(String(cur), W/2, H*0.42+80);
+    ctx.fillStyle='rgba(255,255,255,0.5)';
+    ctx.font=`300 52px sans-serif`;
+    ctx.fillText('hari berturut-turut', W/2, H*0.42+160);
+    ctx.globalAlpha=1;
+  }
+  if (streakSubP > 0 && streakOut > 0) {
+    ctx.globalAlpha = streakSubP * streakOut;
+    ctx.font=`500 44px sans-serif`; ctx.textAlign='center'; ctx.fillStyle='#FC4C02';
+    ctx.fillText('🔥  STREAK', W/2, H*0.42-130);
+    if (statsData.bestStreak > 0) {
+      ctx.fillStyle='rgba(255,255,255,0.28)'; ctx.font=`400 30px monospace`;
+      ctx.fillText(`TERBAIK: ${statsData.bestStreak} HARI`, W/2, H*0.42+220);
+    }
+    ctx.globalAlpha=1;
+  }
+
+  // ── SECTION 3: STATS — slide dari kiri, row per row ────────
+  const stats4 = [
+    {val:statsData.totalAyat, label:'Total Ayat Dibaca',  fmt:v=>Math.round(v).toLocaleString('id-ID'), color:'#22c55e'},
+    {val:statsData.activeDays,label:'Hari Aktif',          fmt:v=>String(Math.round(v)),                 color:'#34d399'},
+    {val:statsData.weekAyat,  label:'Ayat Minggu Ini',     fmt:v=>Math.round(v).toLocaleString('id-ID'), color:'#6ee7b7'},
+    {val:statsData.khatamCount,label:'Khatam Al-Quran',    fmt:v=>Math.round(v)+'×',                    color:'#a7f3d0'},
+  ];
+  const sStarts=[VT.stat0Start,VT.stat1Start,VT.stat2Start,VT.stat3Start];
+  const sEnds  =[VT.stat0End,  VT.stat1End,  VT.stat2End,  VT.stat3End];
+  const statsOut = 1 - easeInOutQuad(_vprog(t, VT.statsOutStart, VT.statsOutEnd));
+
+  stats4.forEach((s,i) => {
+    const p = easeOutCubic(_vprog(t, sStarts[i], sEnds[i]));
+    if (p<=0 || statsOut<=0) return;
+    const rowY = H*0.18 + i*195;
+    ctx.save();
+    ctx.globalAlpha = p * statsOut;
+    ctx.translate((1-easeOutCubic(p))*-120, 0);
+    ctx.fillStyle=s.color; ctx.fillRect(pad, rowY, 4, 110);
+    ctx.fillStyle='#ffffff'; ctx.font=`700 96px sans-serif`; ctx.textAlign='left';
+    ctx.fillText(s.fmt(s.val*p), pad+28, rowY+80);
+    ctx.fillStyle='rgba(255,255,255,0.42)'; ctx.font=`400 32px sans-serif`;
+    ctx.fillText(s.label, pad+28, rowY+115);
+    if (i<3) {
+      ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(pad+4, rowY+130); ctx.lineTo(W-pad, rowY+130); ctx.stroke();
+    }
+    ctx.restore();
   });
 
-  // Heatmap
-  const heatP = _vprog(t, VT.heatStart, VT.heatEnd);
-  if (heatP > 0) {
-    const heatY = gridY + rowH*2 + 50;
-    const cs=17, cg=4, cols=26, rows=7;
-    const total = cols*rows;
-    const revealed = Math.floor(total * easeOutCubic(heatP));
-    ctx.globalAlpha = Math.min(1, heatP*3);
-    ctx.fillStyle='rgba(255,255,255,0.28)';
-    ctx.font=`400 ${Math.round(28*fs)}px monospace`;
-    ctx.textAlign='left';
-    ctx.fillText('Konsistensi 26 Minggu', pad, heatY-22);
+  // ── SECTION 4: HEATMAP HERO ─────────────────────────────────
+  const heatLabelP = easeOutCubic(_vprog(t, VT.heatLabelStart, VT.heatLabelEnd));
+  const heatRevP   = _vprog(t, VT.heatRevStart, VT.heatRevEnd);
+  const heatOut    = 1 - easeInOutQuad(_vprog(t, VT.heatOutStart, VT.heatOutEnd));
+
+  if (heatLabelP > 0) {
+    ctx.globalAlpha = heatLabelP * heatOut;
+    ctx.fillStyle='#1D9E75'; ctx.font=`500 32px monospace`; ctx.textAlign='left';
+    ctx.fillText('KONSISTENSI BACA — 26 MINGGU', pad, H*0.14);
+    ctx.strokeStyle='rgba(29,158,117,0.4)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(pad,H*0.14+14); ctx.lineTo(pad+(W-pad*2)*heatLabelP,H*0.14+14); ctx.stroke();
     ctx.globalAlpha=1;
+  }
+
+  if (heatRevP > 0) {
     const hdata = _buildHeatmapForVideo();
-    for (let c=0;c<cols;c++) for (let r=0;r<rows;r++) {
-      if (c*rows+r >= revealed) continue;
-      const lv = hdata[c]?.[r]||0;
-      const clrs=['rgba(255,255,255,0.07)','rgba(29,158,117,0.3)','rgba(29,158,117,0.55)','rgba(29,158,117,0.8)','#22c55e'];
-      ctx.fillStyle=clrs[Math.min(lv,4)];
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(pad+c*(cs+cg), heatY+r*(cs+cg), cs, cs, 2);
-      else ctx.rect(pad+c*(cs+cg), heatY+r*(cs+cg), cs, cs);
-      ctx.fill();
+    const cols=26, rows=7;
+    const totalW = W - pad*2 - 60; // 60 for day labels
+    const cs = Math.floor(totalW/cols) - 3;
+    const cg = Math.floor((totalW - cs*cols)/(cols-1));
+    const heatTopY = H*0.18;
+    const revealedCols = Math.floor(cols * easeOutCubic(heatRevP));
+    const dayLabels=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+
+    ctx.globalAlpha = Math.min(1, heatRevP*3) * heatOut;
+    ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.font=`400 24px monospace`; ctx.textAlign='right';
+    dayLabels.forEach((d,r) => ctx.fillText(d, pad+48, heatTopY+r*(cs+cg)+cs*0.75));
+
+    for (let c=0;c<cols;c++) {
+      if (c>=revealedCols) break;
+      const colA = c<revealedCols-1 ? 1 : easeOutCubic(_vprog(t,
+        VT.heatRevStart+(c/cols)*(VT.heatRevEnd-VT.heatRevStart),
+        VT.heatRevStart+((c+1)/cols)*(VT.heatRevEnd-VT.heatRevStart)
+      ));
+      for (let r=0;r<rows;r++) {
+        const lv = hdata[c]?.[r]||0;
+        const clrs=['rgba(255,255,255,0.05)','rgba(29,158,117,0.28)','rgba(29,158,117,0.52)','rgba(29,158,117,0.78)','#22c55e'];
+        ctx.globalAlpha = colA * heatOut;
+        ctx.fillStyle = clrs[Math.min(lv,4)];
+        const cx2 = pad+60+c*(cs+cg), ry = heatTopY+r*(cs+cg);
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(cx2,ry,cs,cs,3); else ctx.rect(cx2,ry,cs,cs);
+        ctx.fill();
+        if (lv>=3) {
+          ctx.globalAlpha=colA*0.2*heatOut;
+          const glow=ctx.createRadialGradient(cx2+cs/2,ry+cs/2,0, cx2+cs/2,ry+cs/2,cs);
+          glow.addColorStop(0,'#22c55e'); glow.addColorStop(1,'rgba(34,197,94,0)');
+          ctx.fillStyle=glow; ctx.fillRect(cx2-cs,ry-cs,cs*3,cs*3);
+        }
+      }
+    }
+    ctx.globalAlpha=1;
+
+    if (heatRevP > 0.75) {
+      const showP = easeOutCubic(_vprog(t,
+        VT.heatRevStart+0.75*(VT.heatRevEnd-VT.heatRevStart), VT.heatRevEnd));
+      const botY = heatTopY+rows*(cs+cg)+28;
+      ctx.globalAlpha = showP * heatOut;
+      ctx.fillStyle='#22c55e'; ctx.font=`600 36px sans-serif`; ctx.textAlign='right';
+      ctx.fillText(`${statsData.activeDays} hari aktif`, W-pad, botY+30);
+      ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.font=`400 26px monospace`;
+      ctx.fillText('dari 182 hari terakhir', W-pad, botY+64);
+      ctx.globalAlpha=1;
     }
   }
 
-  // Quote word by word
-  const quoteP = _vprog(t, VT.quoteStart, VT.quoteEnd);
+  // ── SECTION 5: QUOTE TYPEWRITER ────────────────────────────
+  const quoteP   = _vprog(t, VT.quoteStart, VT.quoteEnd);
+  const quoteOut = 1 - easeInOutQuad(_vprog(t, VT.outroStart, VT.outroStart+400));
+
   if (quoteP > 0) {
     const q = _getShareQuote();
     const words = ('"'+q.text+'"').split(' ');
-    const vis = Math.floor(words.length * easeOutCubic(quoteP));
-    const quoteY = gridY + rowH*2 + 310;
-    ctx.globalAlpha = Math.min(1, quoteP*2);
-    ctx.fillStyle='rgba(255,255,255,0.7)';
-    ctx.font=`italic 400 ${Math.round(36*fs)}px Georgia,serif`;
-    ctx.textAlign='center';
-    _wrapText(ctx, words.slice(0,vis).join(' '), W/2, quoteY, W-pad*2, 54);
-    if (quoteP > 0.85) {
-      ctx.fillStyle='#FC4C02';
-      ctx.font=`500 ${Math.round(30*fs)}px sans-serif`;
-      ctx.globalAlpha=(quoteP-0.85)/0.15;
-      ctx.fillText(q.ref, W/2, quoteY+180);
+    const vis = Math.floor(words.length * easeOutCubic(quoteP*1.15));
+
+    ctx.globalAlpha = Math.min(1,quoteP*3)*0.4*quoteOut;
+    const qg=ctx.createLinearGradient(0,H*0.3,0,H*0.75);
+    qg.addColorStop(0,'rgba(0,0,0,0)'); qg.addColorStop(0.3,'rgba(0,0,0,0.7)'); qg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=qg; ctx.fillRect(0,0,W,H);
+
+    ctx.globalAlpha=Math.min(1,quoteP*2)*quoteOut;
+    ctx.fillStyle='rgba(29,158,117,0.15)'; ctx.font=`900 260px Georgia,serif`; ctx.textAlign='left';
+    ctx.fillText('\u201c', pad-20, H*0.46);
+    ctx.fillStyle='rgba(255,255,255,0.88)'; ctx.font=`300 46px Georgia,serif`; ctx.textAlign='center';
+    const lastY = _wrapText(ctx, words.slice(0,vis).join(' '), W/2, H*0.38, W-pad*2.5, 66);
+
+    if (quoteP > 0.78) {
+      const refP=easeOutCubic(_vprog(t, VT.quoteStart+0.78*(VT.quoteEnd-VT.quoteStart), VT.quoteEnd));
+      ctx.globalAlpha=refP*quoteOut;
+      ctx.fillStyle='#1D9E75'; ctx.font=`500 32px sans-serif`; ctx.textAlign='center';
+      ctx.fillText(q.ref, W/2, lastY+64);
     }
     ctx.globalAlpha=1;
   }
 
-  // Branding
-  const brandP = easeOutCubic(_vprog(t, VT.brandStart, VT.brandEnd));
-  if (brandP > 0) {
-    ctx.globalAlpha = brandP*0.28;
-    ctx.fillStyle='#fff';
-    ctx.font=`500 ${Math.round(28*fs)}px sans-serif`;
-    ctx.textAlign='right';
-    ctx.fillText('quran.mungxbt.site', W-pad, H-80);
+  // ── WATERMARK (persisten) ───────────────────────────────────
+  if (t > VT.nameStart) {
+    ctx.globalAlpha=0.2; ctx.fillStyle='#ffffff';
+    ctx.font=`500 28px sans-serif`; ctx.textAlign='right';
+    ctx.fillText('quran.mungxbt.site', W-pad, H-72);
     ctx.globalAlpha=1;
   }
 
-  // Fade out
-  const outP = _vprog(t, VT.outStart, VT.outEnd);
-  if (outP > 0) {
-    ctx.fillStyle=`rgba(0,0,0,${easeInOutQuad(outP)})`;
-    ctx.fillRect(0,0,W,H);
-  }
+  // ── OUTRO FADE ──────────────────────────────────────────────
+  const outroP=_vprog(t, VT.outroStart+200, VT.outroEnd);
+  if (outroP>0) { ctx.fillStyle=`rgba(0,0,0,${easeInOutQuad(outroP)})`; ctx.fillRect(0,0,W,H); }
 }
 
 function _buildHeatmapForVideo() {
