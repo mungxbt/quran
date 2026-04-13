@@ -506,18 +506,44 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       <canvas id="share-canvas"></canvas>
     </div>
 
-    <!-- Background photo upload -->
+    <!-- Background foto/video upload -->
     <div class="share-opt-group">
-      <div class="share-opt-label">Background Foto</div>
+      <div class="share-opt-label">Background Foto / Video</div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-        <label for="shareBgUpload" class="share-opt-btn" style="cursor:pointer;display:inline-block">📷 Pilih Foto</label>
-        <input type="file" id="shareBgUpload" accept="image/*" style="display:none" onchange="handleShareBg(event)">
+        <label for="shareBgUpload" class="share-opt-btn" style="cursor:pointer;display:inline-block">📷 Pilih Foto / Video</label>
+        <input type="file" id="shareBgUpload" accept="image/*,video/*" style="display:none" onchange="handleShareBg(event)">
         <button class="share-opt-btn" id="shareBgClearBtn" onclick="clearShareBg()" style="display:none">✕ Hapus</button>
         <span id="shareBgName" style="font-family:'DM Mono',monospace;font-size:0.55rem;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px"></span>
       </div>
     </div>
 
-    <!-- hint muncul saat ada foto -->
+    <!-- Video trimmer — muncul kalau ada video bg -->
+    <div id="video-trimmer" style="display:none;margin-bottom:10px">
+      <div class="share-opt-label" style="margin-bottom:6px">Pilih Segmen (maks 60 detik)</div>
+      <!-- Waveform / timeline -->
+      <div style="position:relative;height:48px;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;overflow:hidden;cursor:pointer;user-select:none" id="trim-track">
+        <canvas id="trim-wave" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+        <!-- selected range highlight -->
+        <div id="trim-range" style="position:absolute;top:0;bottom:0;background:var(--amber-glow);border-left:2px solid var(--amber);border-right:2px solid var(--amber);pointer-events:none"></div>
+        <!-- handles -->
+        <div id="trim-handle-l" style="position:absolute;top:0;bottom:0;width:14px;background:var(--amber);border-radius:4px 0 0 4px;cursor:ew-resize;display:flex;align-items:center;justify-content:center;z-index:2">
+          <div style="width:2px;height:18px;background:rgba(255,255,255,0.7);border-radius:2px"></div>
+        </div>
+        <div id="trim-handle-r" style="position:absolute;top:0;bottom:0;width:14px;background:var(--amber);border-radius:0 4px 4px 0;cursor:ew-resize;display:flex;align-items:center;justify-content:center;z-index:2;right:0">
+          <div style="width:2px;height:18px;background:rgba(255,255,255,0.7);border-radius:2px"></div>
+        </div>
+        <!-- playhead -->
+        <div id="trim-playhead" style="position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:0.7;pointer-events:none;z-index:3"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+        <span id="trim-time-label" style="font-family:'DM Mono',monospace;font-size:0.58rem;color:var(--text2)">0:00 – 0:00 (0s)</span>
+        <div style="display:flex;gap:6px">
+          <button class="share-opt-btn" id="trim-play-btn" onclick="toggleTrimPreview()" style="padding:4px 10px">▶ Preview</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- hint muncul saat ada foto/video -->
     <div id="crop-hint-bar" class="crop-hint">Drag untuk geser · Scroll/pinch untuk zoom</div>
 
     <!-- Template selector -->
@@ -538,7 +564,14 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       </div>
     </div>
 
-    <button class="share-dl-btn" onclick="downloadShareCard()">⬇ Download PNG</button>
+    <button class="share-dl-btn" id="share-dl-btn" onclick="downloadShareCard()">⬇ Download PNG</button>
+    <!-- progress bar for video export -->
+    <div id="video-export-progress" style="display:none;margin-top:8px">
+      <div style="height:4px;background:var(--bg3);border-radius:4px;overflow:hidden">
+        <div id="video-export-bar" style="height:100%;background:var(--amber);width:0%;transition:width 0.2s;border-radius:4px"></div>
+      </div>
+      <div id="video-export-label" style="font-family:'DM Mono',monospace;font-size:0.55rem;color:var(--text3);text-align:center;margin-top:4px">Merender video...</div>
+    </div>
   </div>
 </div>
 
@@ -988,6 +1021,16 @@ let cropLastY    = 0;
 let cropPinchDist = 0;
 let cropBound    = false;  // event sudah di-bind?
 
+// ── Video BG state ──────────────────────────────────────────
+let bgVideo        = null;   // HTMLVideoElement
+let bgVideoURL     = null;
+let trimStart      = 0;      // seconds
+let trimEnd        = 60;     // seconds
+let trimDuration   = 0;      // total video duration
+let trimPreviewing = false;
+let trimRafId      = null;
+let trimDragging   = null;   // 'l' | 'r' | null
+
 function clampCropOffset() {
   if (!cropImg) return;
   const canvas = document.getElementById('share-canvas');
@@ -1090,32 +1133,315 @@ function bindCropToCanvas() {
 function handleShareBg(e) {
   const file = e.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      cropImg = img;
+
+  if (file.type.startsWith('video/')) {
+    // ── VIDEO path ──────────────────────────────────────────
+    if (bgVideoURL) URL.revokeObjectURL(bgVideoURL);
+    bgVideoURL = URL.createObjectURL(file);
+
+    if (!bgVideo) {
+      bgVideo = document.createElement('video');
+      bgVideo.muted = true;
+      bgVideo.playsInline = true;
+      bgVideo.loop = false;
+    }
+    bgVideo.src = bgVideoURL;
+    bgVideo.load();
+
+    bgVideo.addEventListener('loadedmetadata', () => {
+      trimDuration = bgVideo.duration;
+      trimStart = 0;
+      trimEnd = Math.min(60, trimDuration);
+
+      // Show trimmer
+      document.getElementById('video-trimmer').style.display = 'block';
+      document.getElementById('share-dl-btn').textContent = '⬇ Download MP4';
+
+      // Set video to trimStart frame for preview
+      bgVideo.currentTime = trimStart;
+
+      // Use video as cropImg source (draw current frame)
+      cropImg = bgVideo;
       cropScale = 1; cropOffX = 0; cropOffY = 0;
+
       document.getElementById('shareBgClearBtn').style.display = 'inline-block';
       document.getElementById('shareBgName').textContent = file.name;
       document.getElementById('crop-hint-bar').classList.add('visible');
+
       bindCropToCanvas();
       renderShareCard();
+      updateTrimUI();
+      drawTrimWaveform();
+      bindTrimmer();
+    }, { once: true });
+
+  } else {
+    // ── IMAGE path (unchanged) ──────────────────────────────
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        cropImg = img;
+        cropScale = 1; cropOffX = 0; cropOffY = 0;
+        document.getElementById('shareBgClearBtn').style.display = 'inline-block';
+        document.getElementById('shareBgName').textContent = file.name;
+        document.getElementById('crop-hint-bar').classList.add('visible');
+        document.getElementById('video-trimmer').style.display = 'none';
+        document.getElementById('share-dl-btn').textContent = '⬇ Download PNG';
+        bindCropToCanvas();
+        renderShareCard();
+      };
+      img.src = ev.target.result;
     };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
+    reader.readAsDataURL(file);
+  }
 }
 
 function clearShareBg() {
   shareBgImage = null;
   cropImg = null; cropScale = 1; cropOffX = 0; cropOffY = 0;
   cropBound = false;
+  if (bgVideoURL) { URL.revokeObjectURL(bgVideoURL); bgVideoURL = null; }
+  if (bgVideo) { bgVideo.pause(); bgVideo.src = ''; }
+  bgVideo = null;
+  trimPreviewing = false;
+  if (trimRafId) { cancelAnimationFrame(trimRafId); trimRafId = null; }
   document.getElementById('shareBgUpload').value = '';
   document.getElementById('shareBgClearBtn').style.display = 'none';
   document.getElementById('shareBgName').textContent = '';
   document.getElementById('crop-hint-bar').classList.remove('visible');
+  document.getElementById('video-trimmer').style.display = 'none';
+  document.getElementById('share-dl-btn').textContent = '⬇ Download PNG';
+  document.getElementById('trim-play-btn').textContent = '▶ Preview';
   renderShareCard();
+}
+
+// ── Trimmer helpers ─────────────────────────────────────────
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  return m + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+}
+
+function updateTrimUI() {
+  const dur = trimEnd - trimStart;
+  document.getElementById('trim-time-label').textContent =
+    `${fmtTime(trimStart)} – ${fmtTime(trimEnd)} (${Math.round(dur)}s)`;
+
+  const track = document.getElementById('trim-track');
+  const W = track.offsetWidth || 300;
+  const lPct  = (trimStart / trimDuration) * 100;
+  const rPct  = (trimEnd   / trimDuration) * 100;
+  const handleW = 14;
+
+  const lPx = (trimStart / trimDuration) * W;
+  const rPx = (trimEnd   / trimDuration) * W;
+
+  document.getElementById('trim-handle-l').style.left = lPx + 'px';
+  document.getElementById('trim-handle-r').style.right = (W - rPx) + 'px';
+  document.getElementById('trim-range').style.left  = (lPx + handleW) + 'px';
+  document.getElementById('trim-range').style.right = (W - rPx + handleW) + 'px';
+}
+
+function drawTrimWaveform() {
+  const canvas = document.getElementById('trim-wave');
+  const W = canvas.offsetWidth || 300;
+  const H = canvas.offsetHeight || 48;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+
+  // Simple decorative waveform (pseudo-random seeded by duration)
+  const bars = Math.floor(W / 4);
+  const seed = trimDuration;
+  for (let i = 0; i < bars; i++) {
+    const t = i / bars;
+    // Seeded pseudo-random height
+    const h = 0.2 + 0.65 * Math.abs(Math.sin(seed * 7.3 + i * 2.1) * Math.cos(i * 0.7));
+    const barH = h * H * 0.85;
+    const x = i * 4;
+    const y = (H - barH) / 2;
+    ctx.fillStyle = 'rgba(186,117,23,0.35)';
+    ctx.fillRect(x, y, 3, barH);
+  }
+}
+
+let trimBound = false;
+function bindTrimmer() {
+  if (trimBound) return;
+  trimBound = true;
+  const track = document.getElementById('trim-track');
+
+  function getClientX(e) { return e.touches ? e.touches[0].clientX : e.clientX; }
+
+  function onDown(e) {
+    const rect = track.getBoundingClientRect();
+    const x = getClientX(e) - rect.left;
+    const W = rect.width;
+    const lPx = (trimStart / trimDuration) * W;
+    const rPx = (trimEnd   / trimDuration) * W;
+
+    if (Math.abs(x - lPx) < 18) trimDragging = 'l';
+    else if (Math.abs(x - rPx) < 18) trimDragging = 'r';
+    else trimDragging = null;
+    if (trimDragging) { e.preventDefault(); e.stopPropagation(); }
+  }
+
+  function onMove(e) {
+    if (!trimDragging) return;
+    e.preventDefault();
+    const rect = track.getBoundingClientRect();
+    const x = getClientX(e) - rect.left;
+    const W = rect.width;
+    const t = Math.max(0, Math.min(trimDuration, (x / W) * trimDuration));
+
+    if (trimDragging === 'l') {
+      trimStart = Math.min(t, trimEnd - 1);
+      // Clamp so segment ≤ 60s
+      if (trimEnd - trimStart > 60) trimStart = trimEnd - 60;
+    } else {
+      trimEnd = Math.max(t, trimStart + 1);
+      if (trimEnd - trimStart > 60) trimEnd = trimStart + 60;
+      if (trimEnd > trimDuration) trimEnd = trimDuration;
+    }
+    updateTrimUI();
+    if (bgVideo) bgVideo.currentTime = trimDragging === 'l' ? trimStart : trimEnd - 0.1;
+    renderShareCard();
+  }
+
+  function onUp() { trimDragging = null; }
+
+  track.addEventListener('mousedown', onDown);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+  track.addEventListener('touchstart', onDown, { passive: false });
+  window.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('touchend', onUp);
+}
+
+// ── Trim preview (plays bg video in canvas loop) ─────────────
+function toggleTrimPreview() {
+  if (!bgVideo) return;
+  if (trimPreviewing) {
+    // Stop
+    trimPreviewing = false;
+    bgVideo.pause();
+    if (trimRafId) { cancelAnimationFrame(trimRafId); trimRafId = null; }
+    document.getElementById('trim-play-btn').textContent = '▶ Preview';
+  } else {
+    // Play
+    trimPreviewing = true;
+    bgVideo.currentTime = trimStart;
+    bgVideo.play();
+    document.getElementById('trim-play-btn').textContent = '⏸ Stop';
+
+    function loop() {
+      if (!trimPreviewing) return;
+      if (bgVideo.currentTime >= trimEnd) {
+        bgVideo.currentTime = trimStart;
+        bgVideo.play();
+      }
+      // Update playhead
+      const track = document.getElementById('trim-track');
+      const W = track.offsetWidth || 300;
+      const ph = document.getElementById('trim-playhead');
+      const pct = (bgVideo.currentTime / trimDuration);
+      ph.style.left = (pct * W) + 'px';
+      ph.style.opacity = '0.8';
+
+      _drawShareCard();
+      trimRafId = requestAnimationFrame(loop);
+    }
+    trimRafId = requestAnimationFrame(loop);
+  }
+}
+
+// ── Video export (MP4 via MediaRecorder) ────────────────────
+async function exportVideoCard() {
+  if (!bgVideo || !statsData) return;
+
+  // Stop any preview
+  if (trimPreviewing) toggleTrimPreview();
+
+  const btn = document.getElementById('share-dl-btn');
+  const progressWrap = document.getElementById('video-export-progress');
+  const progressBar  = document.getElementById('video-export-bar');
+  const progressLbl  = document.getElementById('video-export-label');
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Merender...';
+  progressWrap.style.display = 'block';
+  progressBar.style.width = '0%';
+
+  // Build the canvas at proper resolution
+  const canvas = document.getElementById('share-canvas');
+  const isStory = shareFormat === 'story';
+  canvas.width  = 1080;
+  canvas.height = isStory ? 1920 : 1080;
+
+  const segDur = trimEnd - trimStart; // seconds
+
+  // Check MediaRecorder support
+  const mimeTypes = ['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9','video/webm'];
+  const mime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+
+  const stream = canvas.captureStream(30);
+  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+  const chunks = [];
+  recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+  return new Promise(resolve => {
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: mime });
+      const ext  = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.download = `quran-stats-${shareTemplate}-${shareFormat}.${ext}`;
+      a.href = url;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      btn.disabled = false;
+      btn.textContent = '⬇ Download MP4';
+      progressWrap.style.display = 'none';
+      resolve();
+    };
+
+    recorder.start();
+
+    bgVideo.currentTime = trimStart;
+    bgVideo.muted = true;
+
+    const startWall = performance.now();
+
+    bgVideo.addEventListener('seeked', function startRender() {
+      bgVideo.removeEventListener('seeked', startRender);
+      bgVideo.play();
+
+      function renderLoop() {
+        const elapsed = (performance.now() - startWall) / 1000;
+        const fraction = Math.min(elapsed / segDur, 1);
+
+        // Keep video in sync
+        const expectedVT = trimStart + elapsed;
+        if (expectedVT < trimEnd) {
+          bgVideo.currentTime = Math.min(expectedVT, trimEnd - 0.033);
+        }
+
+        _drawShareCard();
+
+        progressBar.style.width = (fraction * 100).toFixed(1) + '%';
+        progressLbl.textContent = `Merender... ${Math.round(fraction * 100)}%`;
+
+        if (fraction < 1) {
+          requestAnimationFrame(renderLoop);
+        } else {
+          bgVideo.pause();
+          recorder.stop();
+        }
+      }
+      requestAnimationFrame(renderLoop);
+    }, { once: true });
+  });
 }
 
 function setShareTemplate(btn, val) {
@@ -1193,10 +1519,12 @@ function _drawShareCard() {
   // ── BACKGROUND ───────────────────────────────────────────────
   ctx.clearRect(0, 0, W, H);
   if (cropImg) {
-    const base = Math.max(W / cropImg.width, H / cropImg.height);
+    const imgW = cropImg.videoWidth || cropImg.width;
+    const imgH = cropImg.videoHeight || cropImg.height;
+    const base = Math.max(W / imgW, H / imgH);
     const total = base * cropScale;
-    const sw = cropImg.width * total;
-    const sh = cropImg.height * total;
+    const sw = imgW * total;
+    const sh = imgH * total;
     ctx.drawImage(cropImg, (W - sw) / 2 + cropOffX, (H - sh) / 2 + cropOffY, sw, sh);
   } else if (shareBgImage) {
     const scale = Math.max(W / shareBgImage.width, H / shareBgImage.height);
@@ -1462,14 +1790,18 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function downloadShareCard() {
-  document.fonts.ready.then(() => {
-    _drawShareCard();
-    const canvas = document.getElementById('share-canvas');
-    const a = document.createElement('a');
-    a.download = `quran-stats-${shareTemplate}-${shareFormat}.png`;
-    a.href = canvas.toDataURL('image/png');
-    a.click();
-  });
+  if (bgVideo && bgVideoURL) {
+    document.fonts.ready.then(() => exportVideoCard());
+  } else {
+    document.fonts.ready.then(() => {
+      _drawShareCard();
+      const canvas = document.getElementById('share-canvas');
+      const a = document.createElement('a');
+      a.download = `quran-stats-${shareTemplate}-${shareFormat}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    });
+  }
 }
 
 // ── Heatmap tooltip ──────────────────────────────────────────
