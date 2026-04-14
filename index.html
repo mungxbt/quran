@@ -287,6 +287,14 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 }
 .ayat-wrap.read:hover { opacity: 0.9; }
 .dark .ayat-wrap.read { background: rgba(29,158,117,0.2); opacity: 0.75; }
+.ayat-wrap.tema-focus {
+  background: rgba(186,117,23,0.1);
+  border-left-color: var(--amber);
+  border-left-width: 4px;
+  padding-left: 12px;
+  border-radius: 0 8px 8px 0;
+}
+.dark .ayat-wrap.tema-focus { background: rgba(239,159,39,0.13); }
 
 /* ── Check button ─────────────────────────────────────────── */
 .ayat-check-btn {
@@ -965,7 +973,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
       <button class="tab-btn" id="tab-panduan" onclick="switchTab('panduan',this)">✨ Panduan</button>
     </div>
     <div class="search-wrap">
-      <input type="text" class="search-input" id="search-input" placeholder="Cari surah atau ayat..." oninput="filterList(this.value)">
+      <input type="text" class="search-input" id="search-input" placeholder="Cari surah, tema, atau 2:25…" oninput="filterList(this.value)">
     </div>
     <div id="surah-list"></div>
     <div id="panduan-list" style="display:none;flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bg3) transparent;"></div>
@@ -1071,7 +1079,7 @@ body:not(.dark) .theme-btn::after { transform: translateX(16px); }
 
 <script>
 const API = 'https://equran.id/api/v2';
-let currentSurah = null, currentLang = 'id', currentTab = 'surah';
+let currentSurah = null, currentLang = 'id', currentTab = 'surah', currentTema = null, currentTemaAyats = new Set();
 let features = {tajwid:true, terjemah:true, perkata:false, latin:false, audio:false};
 let scrollToAyat = null; // ayat to scroll to after render
 let currentJuz = null;   // active juz when in juz mode
@@ -1197,7 +1205,7 @@ const SURAHS = [
 
 function renderSurahList(list) {
   document.getElementById('surah-list').innerHTML = list.map(s => `
-    <div class="surah-item ${currentSurah&&currentSurah.n===s.n?'active':''}" onclick="loadSurah(${s.n})">
+    <div class="surah-item ${currentSurah&&currentSurah.n===s.n?'active':''}" onclick="currentTemaAyats=new Set();loadSurah(${s.n})">
       <span class="surah-num">${s.n}</span>
       <div class="surah-info">
         <div class="surah-name">${s.l}</div>
@@ -1238,13 +1246,346 @@ function renderJuzList() {
     </div>`).join('');
 }
 
+// ── Fuzzy search helpers ──────────────────────────────────────────────
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({length: m+1}, (_,i) => Array.from({length: n+1}, (_,j) => i===0?j:j===0?i:0));
+  for (let i=1;i<=m;i++) for (let j=1;j<=n;j++)
+    dp[i][j] = a[i-1]===b[j-1] ? dp[i-1][j-1] : 1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
+  return dp[m][n];
+}
+function fuzzyScore(needle, haystack) {
+  needle = needle.toLowerCase(); haystack = haystack.toLowerCase();
+  if (haystack.includes(needle)) return 0; // exact substring → best
+  // sliding window: find min levenshtein of any window same length as needle
+  const wl = needle.length;
+  let best = Infinity;
+  for (let i=0;i<=haystack.length-wl;i++) best = Math.min(best, levenshtein(needle, haystack.slice(i,i+wl)));
+  // also try full string distance (for short queries)
+  best = Math.min(best, levenshtein(needle, haystack));
+  return best;
+}
+function isFuzzyMatch(needle, haystack, threshold) {
+  return fuzzyScore(needle, haystack) <= threshold;
+}
+
+// ── Ayat search parser ────────────────────────────────────────────────
+// Aliases: common alternate spellings / typo variants for surah names
+const SURAH_ALIASES = {
+  'fatihah':1,'al fatihah':1,'alfatihah':1,'pembuka':1,
+  'baqarah':2,'albaqarah':2,'al baqarah':2,'sapi':2,'sapi betina':2,
+  'imran':3,'ali imran':3,'aliimran':3,
+  'nisa':4,'annisa':4,'an nisa':4,'wanita':4,
+  'maidah':5,'almaidah':5,'al maidah':5,'hidangan':5,
+  'anam':6,'al anam':6,'binatang ternak':6,
+  'araf':7,'al araf':7,
+  'anfal':8,'al anfal':8,'rampasan':8,
+  'taubah':9,'at taubah':9,'bara':9,
+  'yunus':10,'yusuf':12,'hud':11,'rad':13,'ibrahim':14,
+  'hijr':14,'nahl':16,'isra':17,'al isra':17,'kahf':18,'al kahf':18,
+  'maryam':19,'taha':20,'ta ha':20,
+  'anbiya':21,'hajj':22,'al hajj':22,
+  'mukminun':23,'al mukminun':23,'muminun':23,
+  'nur':24,'an nur':24,'cahaya':24,
+  'furqan':25,'al furqan':25,
+  'syu\'ara':26,'syuara':26,'naml':27,'an naml':27,
+  'qasas':28,'al qasas':28,'ankabut':29,'rum':30,'ar rum':30,
+  'luqman':31,'sajdah':32,'as sajdah':32,'ahzab':33,'al ahzab':33,
+  'saba':34,'fatir':35,'yasin':36,'ya sin':36,'yaseen':36,
+  'saffat':37,'as saffat':37,'sad':38,'zumar':39,'az zumar':39,
+  'gafir':40,'fussilat':41,'syura':42,'asy syura':42,
+  'zukhruf':43,'az zukhruf':43,'dukhan':44,'jasiyah':45,
+  'ahqaf':46,'al ahqaf':46,'muhammad':47,'fath':48,'al fath':48,
+  'hujurat':49,'al hujurat':49,'qaf':50,'zariyat':51,'az zariyat':51,
+  'tur':52,'at tur':52,'najm':53,'an najm':53,'qamar':54,'al qamar':54,
+  'rahman':55,'ar rahman':55,'waqiah':56,'al waqiah':56,'waqi\'ah':56,
+  'hadid':57,'al hadid':57,'mujadilah':58,'hasyr':59,'al hasyr':59,
+  'mumtahanah':60,'saf':61,'as saf':61,'jumu\'ah':62,'jumat':62,'jum\'ah':62,
+  'munafiqun':63,'al munafiqun':63,'tagabun':64,'talaq':65,'tahrim':66,'at tahrim':66,
+  'mulk':67,'al mulk':67,'kerajaan':67,'qalam':68,'al qalam':68,'pena':68,
+  'haqqah':69,'ma\'arij':70,'nuh':71,'jinn':72,'al jinn':72,'jin':72,
+  'muzzammil':73,'muddassir':74,'qiyamah':75,'al qiyamah':75,'insan':76,'al insan':76,
+  'mursalat':77,'al mursalat':77,'naba':78,'an naba':78,'nazi\'at':79,'abasa':80,
+  'takwir':81,'at takwir':81,'infitar':82,'al infitar':82,'mutaffifin':83,
+  'insyiqaq':84,'al insyiqaq':84,'buruj':85,'al buruj':85,'tariq':86,'at tariq':86,
+  'a\'la':87,'al a\'la':87,'gasyiyah':88,'al gasyiyah':88,'fajr':89,'al fajr':89,'fajar':89,
+  'balad':90,'al balad':90,'syams':91,'asy syams':91,'matahari':91,
+  'lail':92,'al lail':92,'malam':92,'duha':93,'ad duha':93,'dhuha':93,
+  'syarh':94,'asy syarh':94,'tin':95,'at tin':95,'alaq':96,'al alaq':96,
+  'qadr':97,'al qadr':97,'bayyinah':98,'al bayyinah':98,'zalzalah':99,'az zalzalah':99,
+  'adiyat':100,'al adiyat':100,'qari\'ah':101,'takasur':102,'at takasur':102,
+  'asr':103,'al asr':103,'masa':103,'humazah':104,'al humazah':104,
+  'fil':105,'al fil':105,'gajah':105,'quraisy':106,'ma\'un':107,'al ma\'un':107,
+  'kausar':108,'al kausar':108,'kafirun':109,'al kafirun':109,'kafir':109,
+  'nasr':110,'an nasr':110,'masad':111,'al masad':111,'ikhlas':112,'al ikhlas':112,
+  'falaq':113,'al falaq':113,'nas':114,'an nas':114,'manusia':114,
+};
+
+function parseAyatQuery(raw) {
+  // Returns {surahNum, ayatNum} or null
+  const q = raw.trim().toLowerCase()
+    .replace(/\bayat\b/g,'').replace(/\bvs?\b/g,'').replace(/\bsurah\b/g,'').replace(/\bsurat\b/g,'')
+    .replace(/[^a-z0-9\s:'\-]/g,'').trim();
+
+  // Pattern 1: "2:25" or "2 25"
+  let m = q.match(/^(\d{1,3})[:\s]+(\d{1,3})$/);
+  if (m) return {surahNum:+m[1], ayatNum:+m[2]};
+
+  // Pattern 2: name + number, e.g. "baqarah 25" or "al-baqarah 25"
+  m = q.match(/^(.+?)\s+(\d{1,3})$/);
+  if (m) {
+    const namePart = m[1].replace(/-/g,' ').trim();
+    const ayatNum = +m[2];
+    // direct alias lookup
+    if (SURAH_ALIASES[namePart]) return {surahNum: SURAH_ALIASES[namePart], ayatNum};
+    // fuzzy match against surah latin names & aliases
+    for (const [alias, num] of Object.entries(SURAH_ALIASES)) {
+      if (isFuzzyMatch(namePart, alias, Math.floor(namePart.length/4)+1)) return {surahNum: num, ayatNum};
+    }
+    // fuzzy against SURAHS array
+    for (const s of SURAHS) {
+      if (isFuzzyMatch(namePart, s.l.toLowerCase().replace(/[^a-z0-9\s]/g,''), Math.floor(namePart.length/4)+1))
+        return {surahNum: s.n, ayatNum};
+    }
+  }
+  return null;
+}
+
+// ── Search result banner ──────────────────────────────────────────────
+function showSearchBanner(text) {
+  let el = document.getElementById('search-banner');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'search-banner';
+    el.style.cssText = 'padding:6px 14px;font-family:\'DM Mono\',monospace;font-size:0.62rem;letter-spacing:0.06em;color:var(--amber);background:var(--amber-glow);border-bottom:1px solid var(--amber-border);text-align:center;';
+    document.getElementById('surah-list').parentNode.insertBefore(el, document.getElementById('surah-list'));
+  }
+  el.textContent = text; el.style.display = text ? '' : 'none';
+}
+
+// ── Database Tema Ayat ────────────────────────────────────────────────
+// Format: { label, icon, keywords[], ayat:[{s,a,label}] }
+const TEMA_DB = [
+  { label:'Rezeki & Keberkahan', icon:'💰', keywords:['rezeki','rizki','rizq','berkah','karunia','nafkah','harta','kaya','miskin','fakir'],
+    ayat:[{s:2,a:3,l:'Infak dari rezeki yang diberikan'},{s:2,a:172,l:'Makan yang baik & bersyukur'},{s:2,a:261,l:'Perumpamaan sedekah'},{s:11,a:6,l:'Setiap makhluk ada rezekinya'},{s:16,a:71,l:'Allah lebihkan sebagian dalam rezeki'},{s:17,a:30,l:'Allah lapangkan & sempitkan rezeki'},{s:29,a:60,l:'Makhluk tidak bawa rezekinya sendiri'},{s:34,a:39,l:'Berinfak diganti oleh Allah'},{s:35,a:29,l:'Berharap rezeki yang tidak akan habis'},{s:51,a:22,l:'Rezekimu ada di langit'},{s:62,a:10,l:'Bertebarlah di bumi & cari karunia Allah'},{s:65,a:3,l:'Barang siapa tawakkal, Allah cukupkan'}]
+  },
+  { label:'Pernikahan & Rumah Tangga', icon:'💍', keywords:['nikah','kawin','pernikahan','rumah tangga','suami','istri','menikah','mahar','cerai','talak','pasangan'],
+    ayat:[{s:2,a:221,l:'Jangan nikahi musyrik sampai beriman'},{s:2,a:228,l:'Hak suami istri setara'},{s:4,a:1,l:'Diciptakan dari satu jiwa, pasangannya'},{s:4,a:19,l:'Bergaul dengan istri secara baik'},{s:4,a:34,l:'Suami pemimpin keluarga'},{s:9,a:71,l:'Mukmin laki & perempuan saling melindungi'},{s:24,a:32,l:'Nikahkan yang sendirian di antaramu'},{s:30,a:21,l:'Pasangan sebagai ketenangan & kasih sayang'},{s:33,a:35,l:'Laki & perempuan yang berserah diri'},{s:65,a:1,l:'Hukum talak & masa iddah'}]
+  },
+  { label:'Anak & Keturunan', icon:'👶', keywords:['anak','keturunan','dzuriyah','zuriat','lahir','hamil','didik','asuh','yatim'],
+    ayat:[{s:2,a:233,l:'Menyusui & nafkah anak'},{s:3,a:38,l:'Doa Zakaria meminta keturunan'},{s:14,a:40,l:'Doa Ibrahim: jadikan anak shalat'},{s:17,a:31,l:'Jangan bunuh anak karena kemiskinan'},{s:19,a:5,l:'Zakaria takut tidak ada pewaris'},{s:25,a:74,l:'Doa istri & keturunan penyejuk hati'},{s:31,a:13,l:'Luqman nasihati anaknya'},{s:31,a:17,l:'Luqman: shalat & bersabar'},{s:46,a:15,l:'Berbuat baik kepada orang tua & anak'},{s:66,a:6,l:'Jaga dirimu & keluargamu dari api neraka'}]
+  },
+  { label:'Kesehatan & Penyakit', icon:'🏥', keywords:['sakit','penyakit','sehat','kesehatan','sembuh','obat','syifa','musibah','ujian','derita'],
+    ayat:[{s:2,a:155,l:'Diuji dengan rasa takut & lapar'},{s:2,a:286,l:'Allah tidak bebani melebihi kemampuan'},{s:10,a:57,l:'Al-Quran sebagai penyembuh'},{s:16,a:69,l:'Dari madu ada penyembuhan'},{s:17,a:82,l:'Al-Quran penyembuh & rahmat'},{s:21,a:83,l:'Doa Ayyub saat sakit'},{s:26,a:80,l:'Ketika sakit, Allah yang menyembuhkan'},{s:39,a:53,l:'Jangan berputus asa dari rahmat Allah'},{s:94,a:5,l:'Sesungguhnya setelah kesulitan ada kemudahan'}]
+  },
+  { label:'Sabar & Ujian', icon:'⚖️', keywords:['sabar','ujian','cobaan','tabah','tegar','bala','musibah','ketabahan','bersabar'],
+    ayat:[{s:2,a:153,l:'Minta tolong dengan sabar & shalat'},{s:2,a:155,l:'Kami uji dengan sedikit ketakutan'},{s:2,a:156,l:'Inna lillahi wa inna ilaihi rajiun'},{s:2,a:177,l:'Bersabar dalam kepayahan & peperangan'},{s:3,a:200,l:'Bersabarlah & kuatkan kesabaran'},{s:8,a:46,l:'Bersabarlah, Allah bersama orang sabar'},{s:16,a:126,l:'Bersabar itu lebih baik bagimu'},{s:39,a:10,l:'Orang sabar diberi pahala tanpa batas'},{s:103,a:3,l:'Saling berwasiat untuk sabar'}]
+  },
+  { label:'Tobat & Ampunan', icon:'🤲', keywords:['tobat','taubat','ampun','maaf','istighfar','dosa','salah','maghfiroh','maghfirah','pengampunan'],
+    ayat:[{s:2,a:222,l:'Allah cinta orang bertaubat'},{s:3,a:135,l:'Mengingat Allah & minta ampun dosa'},{s:4,a:110,l:'Berbuat dosa lalu minta ampun, Allah pengampun'},{s:6,a:54,l:'Allah tetapkan kasih sayang'},{s:20,a:82,l:'Aku Maha Pengampun bagi yang taubat'},{s:25,a:70,l:'Kejahatan diganti kebaikan oleh Allah'},{s:39,a:53,l:'Jangan berputus asa dari rahmat Allah'},{s:66,a:8,l:'Bertaubatlah dengan tobat yang sungguh-sungguh'}]
+  },
+  { label:'Rezeki & Pekerjaan', icon:'🛠️', keywords:['kerja','bekerja','usaha','ikhtiar','profesi','karir','bisnis','dagang','jual beli'],
+    ayat:[{s:2,a:275,l:'Allah halalkan jual beli'},{s:4,a:29,l:'Jangan makan harta dengan batil'},{s:9,a:105,l:'Bekerjalah, Allah lihat amalmu'},{s:11,a:61,l:'Allah jadikan kamu pemakmur bumi'},{s:28,a:77,l:'Jangan lupakan bagianmu di dunia'},{s:62,a:10,l:'Bertebarlah di bumi cari karunia Allah'},{s:67,a:15,l:'Bumi mudah dijalani, cari rezeki-Nya'}]
+  },
+  { label:'Doa & Zikir', icon:'📿', keywords:['doa','zikir','dzikir','wirid','istighfar','tasbih','shalawat','mohon','meminta','panjatkan'],
+    ayat:[{s:2,a:152,l:'Ingatlah Aku, Aku ingat kamu'},{s:2,a:186,l:'Aku dekat, Aku kabulkan doa'},{s:3,a:8,l:'Doa: jangan palingkan hati kami'},{s:7,a:55,l:'Berdoalah rendah hati & berbisik'},{s:13,a:28,l:'Dengan zikir hati menjadi tenang'},{s:17,a:110,l:'Berdoa dengan Allah atau Ar-Rahman'},{s:40,a:60,l:'Berdoalah, Aku kabulkan'},{s:76,a:25,l:'Sebutlah nama Tuhanmu pagi & sore'}]
+  },
+  { label:'Shalat & Ibadah', icon:'🕌', keywords:['shalat','salat','ibadah','sembah','solat','subuh','zuhur','asar','maghrib','isya','jumat','sujud','rukuk'],
+    ayat:[{s:2,a:3,l:'Yang mendirikan shalat'},{s:2,a:238,l:'Pelihara shalat, khususnya shalat wusta'},{s:4,a:103,l:'Shalat adalah kewajiban yang ditentukan'},{s:20,a:14,l:'Dirikanlah shalat untuk mengingat-Ku'},{s:23,a:1,l:'Beruntung orang yang khusyuk shalatnya'},{s:29,a:45,l:'Shalat cegah perbuatan keji & mungkar'},{s:62,a:9,l:'Segerakan ke shalat Jumat'},{s:107,a:4,l:'Celakalah orang yang lalai shalatnya'}]
+  },
+  { label:'Puasa & Ramadan', icon:'🌙', keywords:['puasa','ramadan','ramadhan','shaum','sahur','buka','iftar','lailatul qadar','zakat fitrah','i\'tikaf'],
+    ayat:[{s:2,a:183,l:'Diwajibkan puasa atas kamu'},{s:2,a:184,l:'Fidyah bagi yang tidak mampu'},{s:2,a:185,l:'Ramadan bulan diturunkannya Al-Quran'},{s:2,a:187,l:'Halal bagi kamu malam hari saat puasa'},{s:97,a:1,l:'Malam Lailatul Qadar lebih baik dari 1000 bulan'}]
+  },
+  { label:'Zakat & Sedekah', icon:'💝', keywords:['zakat','sedekah','infak','dermawan','berbagi','wakaf','shadaqah','sodaqoh'],
+    ayat:[{s:2,a:177,l:'Memberikan harta yang dicintai'},{s:2,a:261,l:'Perumpamaan sedekah di jalan Allah'},{s:2,a:271,l:'Sedekah terang-terangan & tersembunyi'},{s:3,a:92,l:'Belum sampai kebajikan sebelum infak yang dicintai'},{s:9,a:60,l:'Golongan yang berhak menerima zakat'},{s:57,a:7,l:'Infakkan sebagian harta'},{s:92,a:18,l:'Yang memberi untuk menyucikan diri'}]
+  },
+  { label:'Haji & Umrah', icon:'🕋', keywords:['haji','umrah','mekah','madinah','kabah','ka\'bah','masjidil haram','ihram','tawaf','sa\'i'],
+    ayat:[{s:2,a:196,l:'Sempurnakan haji & umrah'},{s:2,a:197,l:'Bekal terbaik adalah takwa'},{s:3,a:97,l:'Wajib haji bagi yang mampu'},{s:22,a:27,l:'Serukan manusia untuk haji'},{s:22,a:28,l:'Agar menyaksikan manfaat-manfaat mereka'}]
+  },
+  { label:'Syukur & Nikmat', icon:'🌟', keywords:['syukur','bersyukur','terima kasih','nikmat','anugerah','kenikmatan','karunia'],
+    ayat:[{s:2,a:152,l:'Ingatlah Aku niscaya Aku ingat kamu'},{s:14,a:7,l:'Bersyukur, Aku tambah nikmat-Ku'},{s:16,a:18,l:'Tidak bisa hitung nikmat Allah'},{s:31,a:12,l:'Syukur itu untuk dirimu sendiri'},{s:55,a:13,l:'Maka nikmat Tuhanmu yang mana kamu dustakan'},{s:93,a:11,l:'Ceritakan nikmat Tuhanmu'}]
+  },
+  { label:'Keluarga & Orang Tua', icon:'👨‍👩‍👧', keywords:['orang tua','ortu','ibu','bapak','ayah','keluarga','birrul walidain','durhaka','hormat'],
+    ayat:[{s:2,a:83,l:'Berbuat baik kepada ibu bapak'},{s:4,a:36,l:'Jangan syirik, berbuat baik pada orang tua'},{s:6,a:151,l:'Jangan sakiti orang tua'},{s:17,a:23,l:'Jangan katakan ah kepada orang tua'},{s:17,a:24,l:'Rendahkan diri & doakan mereka'},{s:19,a:14,l:'Yahya berbakti pada orang tuanya'},{s:31,a:14,l:'Kami wasiatkan agar berbakti pada ibu bapak'},{s:46,a:15,l:'Wasiat berbuat baik pada orang tua'}]
+  },
+  { label:'Kejujuran & Amanah', icon:'🤝', keywords:['jujur','kejujuran','amanah','amanat','bohong','dusta','khianat','sidiq','shiddiq'],
+    ayat:[{s:2,a:42,l:'Jangan campur kebenaran dengan kebatilan'},{s:3,a:75,l:'Ada yang tidak amanah dengan 1 dinar'},{s:4,a:58,l:'Tunaikan amanat kepada yang berhak'},{s:5,a:8,l:'Jadilah penegak keadilan'},{s:9,a:119,l:'Wahai orang beriman, jadilah bersama orang jujur'},{s:33,a:70,l:'Wahai orang beriman, ucapkan kata yang benar'}]
+  },
+  { label:'Tawakkal & Kepasrahan', icon:'🌊', keywords:['tawakkal','tawakal','pasrah','ikhtiar','yakin','kepercayaan','berserah','serahkan'],
+    ayat:[{s:3,a:159,l:'Apabila bertekad, bertawakkallah'},{s:5,a:23,l:'Bertawakkallah jika kamu beriman'},{s:9,a:51,l:'Tidak ada yang menimpa kami kecuali yang Allah tetapkan'},{s:11,a:123,l:'Milik Allah segala urusan'},{s:25,a:58,l:'Bertawakkallah kepada Yang Hidup'},{s:64,a:13,l:'Orang beriman bertawakkallah pada Allah'},{s:65,a:3,l:'Barang siapa tawakkal, Allah cukupkan'}]
+  },
+  { label:'Ilmu & Pendidikan', icon:'📚', keywords:['ilmu','belajar','pendidikan','akal','pikir','hikmah','ulama','pengetahuan','baca','pena'],
+    ayat:[{s:2,a:269,l:'Allah berikan hikmah kepada siapa dikehendaki'},{s:3,a:7,l:'Orang berilmu mengetahui takwilnya'},{s:9,a:122,l:'Sebagian memperdalam ilmu agama'},{s:20,a:114,l:'Doa: tambahkan ilmuku'},{s:39,a:9,l:'Sama saja orang yang tahu & tidak tahu?'},{s:58,a:11,l:'Allah angkat derajat orang berilmu'},{s:96,a:1,l:'Bacalah dengan nama Tuhanmu yang menciptakan'},{s:96,a:4,l:'Yang mengajar dengan pena'}]
+  },
+  { label:'Keadilan & Hak Asasi', icon:'⚖️', keywords:['adil','keadilan','hak','zalim','kezaliman','opresif','hakim','hukum'],
+    ayat:[{s:4,a:135,l:'Jadilah penegak keadilan'},{s:5,a:8,l:'Kebencian jangan halangi berbuat adil'},{s:6,a:152,l:'Apabila berkata, adillah'},{s:16,a:90,l:'Allah menyuruh adil & berbuat baik'},{s:42,a:15,l:'Aku diperintah berlaku adil diantara kamu'},{s:57,a:25,l:'Tegakkan timbangan dengan adil'}]
+  },
+  { label:'Persahabatan & Ukhuwah', icon:'🤲', keywords:['sahabat','teman','persahabatan','ukhuwah','persaudaraan','saudara','solidaritas','tolong menolong'],
+    ayat:[{s:3,a:103,l:'Berpegang pada tali Allah, jangan bercerai-berai'},{s:5,a:2,l:'Tolong menolong dalam kebaikan'},{s:8,a:63,l:'Allah satukan hati mereka'},{s:9,a:71,l:'Mukmin saling melindungi'},{s:49,a:10,l:'Orang beriman itu bersaudara'},{s:49,a:12,l:'Jangan bergunjing & berburuk sangka'}]
+  },
+  { label:'Kematian & Akhirat', icon:'🌿', keywords:['mati','kematian','akhirat','kubur','hari kiamat','surga','neraka','alam barzakh','azab','siksa'],
+    ayat:[{s:2,a:281,l:'Hari dikembalikan kepada Allah'},{s:3,a:185,l:'Setiap jiwa pasti merasakan kematian'},{s:6,a:61,l:'Allah yang berkuasa atas hamba-Nya'},{s:16,a:32,l:'Orang yang meninggal dalam keadaan baik'},{s:23,a:99,l:'Sehingga maut datang kepada salah seorang'},{s:50,a:19,l:'Sakarat kematian datang dengan sebenarnya'},{s:56,a:83,l:'Mengapa tidak saat nyawa di kerongkongan'}]
+  },
+  { label:'Surga & Kenikmatan Akhirat', icon:'🏡', keywords:['surga','syurga','jannah','firdaus','nikmat akhirat','bidadari','abadi'],
+    ayat:[{s:3,a:15,l:'Bagi yang bertakwa, surga mengalir sungai'},{s:9,a:72,l:'Ridha Allah lebih besar dari surga'},{s:13,a:23,l:'Surga Adn, masuk bersama keluarga'},{s:32,a:17,l:'Tak tahu jiwa apa yang tersimpan bagi mereka'},{s:39,a:73,l:'Masukkan ke dalamnya dengan sejahtera'},{s:55,a:46,l:'Bagi yang takut kebesaran Tuhannya'},{s:76,a:12,l:'Allah beri sabar itu surga & sutera'}]
+  },
+  { label:'Neraka & Azab', icon:'🔥', keywords:['neraka','jahanam','azab','siksa','api neraka','kafir','munafik','sesat'],
+    ayat:[{s:2,a:24,l:'Jika tidak bisa, takutlah neraka'},{s:3,a:131,l:'Takutlah neraka yang disediakan untuk orang kafir'},{s:4,a:56,l:'Orang kafir akan dimasukkan ke neraka'},{s:14,a:16,l:'Di hadapannya Jahanam'},{s:66,a:6,l:'Jaga diri & keluarga dari api neraka'},{s:104,a:4,l:'Ia pasti dilemparkan ke Huthamah'}]
+  },
+  { label:'Sabar atas Musibah', icon:'🌧️', keywords:['musibah','bencana','gempa','banjir','kehilangan','cobaan berat','derita'],
+    ayat:[{s:2,a:155,l:'Kami uji dengan ketakutan & kelaparan'},{s:2,a:156,l:'Inna lillahi wa inna ilaihi rajiun'},{s:2,a:157,l:'Mereka itulah yang mendapat salawat & rahmat'},{s:64,a:11,l:'Tidak ada musibah kecuali seizin Allah'},{s:57,a:22,l:'Tidak ada musibah kecuali tercatat lebih dulu'}]
+  },
+  { label:'Rasa Takut & Kecemasan', icon:'😰', keywords:['takut','cemas','khawatir','gelisah','anxiety','was was','waswas','galau'],
+    ayat:[{s:2,a:38,l:'Tidak ada rasa takut & sedih bagi petunjuk-Ku'},{s:3,a:175,l:'Jangan takut mereka, takutlah Aku'},{s:9,a:40,l:'Allah menurunkan ketenangan'},{s:13,a:28,l:'Hati tenang dengan mengingat Allah'},{s:41,a:30,l:'Malaikat: jangan takut & jangan sedih'},{s:94,a:5,l:'Sesungguhnya sesudah kesulitan ada kemudahan'}]
+  },
+  { label:'Depresi & Kesedihan', icon:'💙', keywords:['sedih','depresi','putus asa','galau','murung','tidak semangat','hopeless','lelah'],
+    ayat:[{s:3,a:139,l:'Jangan lemah & jangan sedih'},{s:9,a:40,l:'Jangan bersedih, Allah bersama kita'},{s:12,a:87,l:'Jangan putus asa dari rahmat Allah'},{s:39,a:53,l:'Jangan berputus asa dari rahmat-Ku'},{s:93,a:3,l:'Tuhanmu tidak meninggalkanmu'},{s:94,a:1,l:'Bukankah Kami lapangkan dadamu'}]
+  },
+  { label:'Kesombongan & Kerendahan Hati', icon:'🌾', keywords:['sombong','arogan','takabur','riya','ujub','rendah hati','tawadu','tawadhu','angkuh'],
+    ayat:[{s:4,a:36,l:'Allah tidak suka orang sombong & membanggakan diri'},{s:7,a:13,l:'Turunlah, tidak pantas sombong di sini'},{s:16,a:23,l:'Allah tidak cinta orang sombong'},{s:17,a:37,l:'Jangan berjalan di bumi dengan angkuh'},{s:31,a:18,l:'Jangan palingkan muka & jangan sombong'},{s:57,a:23,l:'Allah tidak suka orang sombong & membanggakan diri'}]
+  },
+  { label:'Kejahatan & Dosa', icon:'⚠️', keywords:['dosa','maksiat','haram','larangan','fasik','munkar','fitnah','ghibah','gosip'],
+    ayat:[{s:4,a:31,l:'Jauhi dosa besar, hapus dosa kecil'},{s:6,a:120,l:'Tinggalkan dosa lahir & batin'},{s:7,a:33,l:'Allah haramkan perbuatan keji'},{s:17,a:32,l:'Jangan dekati zina'},{s:24,a:19,l:'Orang suka perbuatan keji dihukum berat'},{s:49,a:12,l:'Jauhi banyak prasangka'}]
+  },
+  { label:'Jodoh & Cinta', icon:'❤️', keywords:['jodoh','cinta','kasih','sayang','love','pasangan hidup','mencintai','suka'],
+    ayat:[{s:2,a:187,l:'Mereka pakaian kamu, kamu pakaian mereka'},{s:4,a:1,l:'Diciptakan dari satu jiwa, pasangannya'},{s:7,a:189,l:'Diciptakan dari satu jiwa agar tenang'},{s:30,a:21,l:'Dari dirimu sendiri pasangan untuk ketenangan'},{s:42,a:11,l:'Menjadikan pasangan dari jenismu sendiri'}]
+  },
+  { label:'Lingkungan & Alam', icon:'🌿', keywords:['alam','lingkungan','bumi','pohon','air','laut','langit','kerusakan','ekosistem','flora','fauna'],
+    ayat:[{s:2,a:11,l:'Jangan buat kerusakan di bumi'},{s:6,a:141,l:'Jangan berlebihan, Allah tidak suka'},{s:7,a:56,l:'Jangan buat kerusakan setelah diperbaiki'},{s:30,a:41,l:'Kerusakan di darat & laut karena manusia'},{s:55,a:10,l:'Bumi dihamparkan untuk makhluk'},{s:67,a:15,l:'Bumi mudah, berjalanlah di penjurunya'}]
+  },
+  { label:'Perang & Perdamaian', icon:'🕊️', keywords:['damai','perdamaian','perang','jihad','konflik','pertempuran','gencatan','rekonsiliasi'],
+    ayat:[{s:2,a:190,l:'Perangi di jalan Allah yang memerangi'},{s:2,a:208,l:'Masuk Islam secara menyeluruh'},{s:4,a:90,l:'Jika mereka berdamai, Allah beri jalan'},{s:8,a:61,l:'Jika condong damai, condongkan juga'},{s:49,a:9,l:'Damaikan dua golongan yang berselisih'}]
+  },
+  { label:'Kepemimpinan & Tanggung Jawab', icon:'👑', keywords:['pemimpin','kepemimpinan','tanggung jawab','amanah','khalifah','musyawarah','pemerintah'],
+    ayat:[{s:2,a:30,l:'Aku hendak menjadikan khalifah di bumi'},{s:3,a:159,l:'Bermusyawarahlah dalam urusan'},{s:4,a:58,l:'Tunaikan amanat & adil dalam hukum'},{s:4,a:59,l:'Taati Allah, Rasul, & ulil amri'},{s:5,a:8,l:'Jadilah penegak keadilan'},{s:38,a:26,l:'Hukum dengan adil di antara manusia'}]
+  },
+  { label:'Akhlak & Moral', icon:'🌺', keywords:['akhlak','moral','sopan','santun','adab','etika','perilaku','budi pekerti','karakter'],
+    ayat:[{s:2,a:177,l:'Hakikat kebajikan yang sesungguhnya'},{s:3,a:159,l:'Berlaku lemah lembut kepada mereka'},{s:16,a:90,l:'Allah menyuruh adil & berbuat baik'},{s:25,a:63,l:'Hamba Allah yang rendah hati'},{s:31,a:18,l:'Jangan sombong & jalan dengan sederhana'},{s:49,a:11,l:'Jangan menghina & mengejek sesama'},{s:68,a:4,l:'Sungguh kamu berbudi pekerti yang agung'}]
+  },
+  { label:'Sabar dalam Kemiskinan', icon:'🙏', keywords:['miskin','kemiskinan','fakir','kekurangan','hutang','bangkrut','susah','hidup sulit'],
+    ayat:[{s:2,a:155,l:'Diuji dengan kelaparan & kekurangan harta'},{s:2,a:273,l:'Orang fakir yang tidak bisa usaha di jalan Allah'},{s:9,a:60,l:'Sedekah untuk para fakir miskin'},{s:17,a:28,l:'Jika berpaling, ucapkan kata yang baik'},{s:93,a:8,l:'Didapati-Mu engkau fakir lalu Ia mencukupkan'}]
+  },
+  { label:'Hijrah & Perubahan', icon:'🚀', keywords:['hijrah','berubah','perubahan','migrasi','pindah','baru','transformasi'],
+    ayat:[{s:2,a:218,l:'Orang beriman & berhijrah berjuang di jalan Allah'},{s:4,a:97,l:'Tidak hijrahkah kamu di bumi yang luas?'},{s:8,a:74,l:'Yang beriman berhijrah & berjihad'},{s:13,a:11,l:'Allah tidak ubah kaum sebelum mereka ubah diri'},{s:16,a:41,l:'Yang hijrah di jalan Allah akan diberi'},{s:39,a:10,l:'Sesungguhnya orang sabar diberi tanpa hitung'}]
+  },
+  { label:'Waktu & Produktivitas', icon:'⏰', keywords:['waktu','produktif','produktivitas','manajemen waktu','disiplin','tepat waktu','efisien'],
+    ayat:[{s:10,a:61,l:'Tidak ada tersembunyi dari Allah sekecil apapun'},{s:23,a:61,l:'Mereka bersegera dalam kebaikan'},{s:51,a:18,l:'Di waktu sahur mereka beristighfar'},{s:76,a:25,l:'Sebutlah nama Tuhanmu pagi & sore'},{s:103,a:1,l:'Demi masa'},{s:103,a:2,l:'Sesungguhnya manusia benar-benar rugi'}]
+  },
+  { label:'Ikhlas & Niat', icon:'✨', keywords:['ikhlas','niat','lillah','lillahi taala','tulus','riya','pamrih','murni'],
+    ayat:[{s:2,a:264,l:'Jangan batalkan sedekahmu dengan riya'},{s:4,a:146,l:'Yang ikhlas, Allah beri pahala besar'},{s:6,a:162,l:'Shalatku, ibadahku, hidupku lillah'},{s:18,a:110,l:'Ibadah jangan dicampuri syirik'},{s:39,a:2,l:'Sembah Allah dengan ikhlas'},{s:98,a:5,l:'Diperintah menyembah dengan ikhlas'}]
+  },
+  { label:'Berfikir & Tadabur', icon:'🧠', keywords:['pikir','tadabur','tadabbur','renungkan','kontemplasi','tafakur','refleksi','ulu al albab'],
+    ayat:[{s:2,a:269,l:'Hanya ulul albab yang mengambil pelajaran'},{s:3,a:190,l:'Tanda-tanda bagi ulul albab'},{s:4,a:82,l:'Tidakkah mereka tadabur Al-Quran?'},{s:12,a:2,l:'Kami turunkan agar kamu berpikir'},{s:23,a:68,l:'Apakah mereka tidak tadabur firman?'},{s:38,a:29,l:'Kitab diberkahi agar tadabur'},{s:47,a:24,l:'Apakah tidak tadabur Al-Quran?'}]
+  },
+  { label:'Riba & Keuangan Islam', icon:'🏦', keywords:['riba','bunga','hutang','pinjaman','keuangan','syariah','halal haram uang'],
+    ayat:[{s:2,a:275,l:'Allah halalkan jual beli, haramkan riba'},{s:2,a:276,l:'Allah hapuskan riba & tambah sedekah'},{s:2,a:278,l:'Tinggalkan sisa riba jika beriman'},{s:3,a:130,l:'Jangan makan riba berlipat ganda'},{s:4,a:29,l:'Jangan makan harta dengan batil'}]
+  },
+  { label:'Fitnah & Hoaks', icon:'🗣️', keywords:['fitnah','hoaks','gosip','ghibah','berita bohong','ujaran kebencian','prasangka'],
+    ayat:[{s:2,a:191,l:'Fitnah lebih besar dari pembunuhan'},{s:24,a:11,l:'Orang bawa berita bohong dari kamu'},{s:49,a:6,l:'Orang fasik bawa berita, cek kebenarannya'},{s:49,a:12,l:'Jauhi banyak prasangka'},{s:68,a:11,l:'Yang banyak mencela & mengadu domba'}]
+  },
+  { label:'Kesabaran Ibu & Perempuan', icon:'👩', keywords:['ibu','perempuan','wanita','muslimah','haid','hamil','melahirkan','menyusui'],
+    ayat:[{s:2,a:233,l:'Ibu menyusui dua tahun sempurna'},{s:4,a:1,l:'Bertakwa kepada Allah & ibu yang melahirkanmu'},{s:19,a:23,l:'Maryam kesakitan saat melahirkan'},{s:31,a:14,l:'Ibunya mengandung dalam keadaan lemah'},{s:46,a:15,l:'Ibunya mengandung & melahirkan dengan susah payah'}]
+  },
+  { label:'Teknologi & Ilmu Pengetahuan', icon:'💡', keywords:['teknologi','sains','ilmu pengetahuan','riset','penelitian','alam semesta','penciptaan'],
+    ayat:[{s:3,a:190,l:'Dalam penciptaan langit & bumi ada tanda'},{s:21,a:30,l:'Langit & bumi dahulu menyatu, lalu dipisahkan'},{s:36,a:40,l:'Matahari & bulan beredar dalam garis orbitnya'},{s:51,a:47,l:'Langit kami bangun dengan kekuatan & meluaskan'},{s:55,a:5,l:'Matahari & bulan beredar menurut perhitungan'}]
+  },
+  { label:'Kemunafikan', icon:'🎭', keywords:['munafik','kemunafikan','hipokrit','dua muka','pura pura','nifaq'],
+    ayat:[{s:2,a:8,l:'Di antara manusia ada yang bilang beriman padahal tidak'},{s:2,a:14,l:'Bila bertemu mukmin mereka bilang beriman'},{s:4,a:142,l:'Munafik hendak tipu Allah, Ia balas tipu'},{s:9,a:67,l:'Orang munafik lelaki & perempuan'},{s:63,a:1,l:'Jika munafik datang, mereka berdusta'}]
+  },
+];
+
+// ── Render hasil tema ─────────────────────────────────────────────────
+function renderTemaResults(tema) {
+  const list = document.getElementById('surah-list');
+  const surahMap = {};
+  SURAHS.forEach(s => surahMap[s.n] = s);
+  list.innerHTML = `
+    <div style="padding:10px 14px 6px;font-family:'DM Mono',monospace;font-size:0.58rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--amber);">${tema.icon} ${tema.label} · ${tema.ayat.length} ayat</div>
+    ${tema.ayat.map(a => {
+      const s = surahMap[a.s];
+      if (!s) return '';
+      const t = window._temaFocusTarget;
+      const isActive = t && t.s === a.s && t.a === a.a;
+      return `<div class="surah-item${isActive?' active':''}" onclick="jumpToTemaAyat(${a.s},${a.a})" style="flex-direction:column;align-items:flex-start;gap:3px;padding:8px 14px;">
+        <div style="display:flex;align-items:center;gap:8px;width:100%;">
+          <span class="surah-num" style="flex-shrink:0;${isActive?'background:var(--amber-glow);border-color:var(--amber-border);color:var(--amber);':''}">${a.s}:${a.a}</span>
+          <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:0.75rem;font-weight:600;color:${isActive?'var(--amber)':'var(--text)'};flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.l}</span>
+          <span style="font-family:'LPMQ Isep Misbah',serif;font-size:13px;color:var(--text3);flex-shrink:0;">${s.a}</span>
+        </div>
+        <div style="font-family:'DM Sans',sans-serif;font-size:0.7rem;color:var(--text3);padding-left:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;">${a.l}</div>
+      </div>`;
+    }).join('')}`;
+}
+
+function jumpToTemaAyat(surahNum, ayatNum) {
+  // Clear highlight lama
+  document.querySelectorAll('.ayat-wrap.tema-focus').forEach(el => el.classList.remove('tema-focus'));
+  window._temaFocusTarget = { s: surahNum, a: ayatNum };
+  scrollToAyat = ayatNum;
+  loadSurah(surahNum);
+  if (window.innerWidth <= 768) closeSidebar();
+}
+
+// ── Main filter function ──────────────────────────────────────────────
 function filterList(q) {
   if (currentTab==='juz'||currentTab==='panduan') return;
-  renderSurahList(q ? SURAHS.filter(s=>s.l.toLowerCase().includes(q.toLowerCase())||s.t.toLowerCase().includes(q.toLowerCase())||String(s.n).includes(q)||s.a.includes(q)) : SURAHS);
+  if (!q) { currentTema = null; currentTemaAyats = new Set(); window._temaFocusTarget = null; showSearchBanner(''); renderSurahList(SURAHS); return; }
+
+  // Try ayat search first
+  const ayatMatch = parseAyatQuery(q);
+  if (ayatMatch) {
+    const s = SURAHS.find(s=>s.n===ayatMatch.surahNum);
+    if (s && ayatMatch.ayatNum>=1 && ayatMatch.ayatNum<=s.v) {
+      currentTema = null;
+      showSearchBanner(`→ ${s.l} ayat ${ayatMatch.ayatNum}`);
+      scrollToAyat = ayatMatch.ayatNum;
+      loadSurah(ayatMatch.surahNum);
+      return;
+    }
+  }
+
+  // Try tema search
+  const needle = q.toLowerCase().trim();
+  const temaMatch = TEMA_DB.find(t =>
+    t.keywords.some(k => isFuzzyMatch(needle, k, Math.max(1, Math.floor(needle.length/5)))) ||
+    isFuzzyMatch(needle, t.label.toLowerCase(), Math.max(1, Math.floor(needle.length/4)))
+  );
+  if (temaMatch) {
+    currentTema = temaMatch;
+    showSearchBanner(`${temaMatch.icon} Ayat tentang "${temaMatch.label}"`);
+    renderTemaResults(temaMatch);
+    return;
+  }
+
+  // Fuzzy surah search
+  currentTema = null;
+  const threshold = Math.max(1, Math.floor(needle.length / 4));
+  const scored = SURAHS
+    .map(s => {
+      const scores = [
+        fuzzyScore(needle, s.l.toLowerCase()),
+        fuzzyScore(needle, s.t.toLowerCase()),
+        fuzzyScore(needle, String(s.n)),
+      ];
+      return {s, score: Math.min(...scores)};
+    })
+    .filter(({score}) => score <= threshold + 1)
+    .sort((a,b) => a.score - b.score);
+
+  if (scored.length) {
+    showSearchBanner(scored[0].score > 0 ? `Hasil mirip "${q}"` : '');
+    renderSurahList(scored.map(x=>x.s));
+  } else {
+    showSearchBanner(`Tidak ditemukan: "${q}"`);
+    renderSurahList([]);
+  }
 }
 
 function switchTab(tab, el) {
   currentTab = tab;
+  currentTema = null;
+  currentTemaAyats = new Set();
+  window._temaFocusTarget = null;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   el.classList.add('active');
   const isPanduan = tab==='panduan';
@@ -1268,8 +1609,10 @@ function loadJuz(n) {
 
 // Cache tajweed per surah
 const tajweedCache = {};
+let _loadToken = 0;
 
 async function loadSurah(num) {
+  const token = ++_loadToken;
   currentSurah = SURAHS.find(s=>s.n===num);
   if (!currentSurah) return;
   document.getElementById('bc-name').textContent = currentSurah.l;
@@ -1277,7 +1620,7 @@ async function loadSurah(num) {
   document.getElementById('empty-state').style.display = 'none';
   document.getElementById('ayat-container').innerHTML = '';
   document.getElementById('loading').style.display = 'flex';
-  if (currentTab==='surah') renderSurahList(SURAHS);
+  if (currentTab==='surah') { if (currentTema) renderTemaResults(currentTema); else renderSurahList(SURAHS); }
   try {
     // Fetch main data + tajweed in parallel
     const [mainRes, tjRes] = await Promise.all([
@@ -1286,6 +1629,7 @@ async function loadSurah(num) {
         ? Promise.resolve({ok:true, _cached: tajweedCache[num]})
         : fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-tajweed`)
     ]);
+    if (token !== _loadToken) return; // render lama, skip
     const mainData = await mainRes.json();
     let tjByAyah = {};
     if (tjRes._cached) {
@@ -1295,6 +1639,7 @@ async function loadSurah(num) {
       (tjData.data?.ayahs || []).forEach(a => { tjByAyah[a.numberInSurah] = a.text; });
       tajweedCache[num] = tjByAyah;
     }
+    if (token !== _loadToken) return; // cek lagi setelah json parse
     document.getElementById('loading').style.display = 'none';
     renderAyat(mainData.data, tjByAyah);
     // checkLoadSurah hanya dipanggil kalau authUser sudah valid
@@ -1399,6 +1744,14 @@ async function scrollToAyatEl(ayatNum) {
   await _scrollToAyatWhenReady(ayatNum);
 }
 
+function applyTemaFocus() {
+  document.querySelectorAll('.ayat-wrap.tema-focus').forEach(el => el.classList.remove('tema-focus'));
+  const t = window._temaFocusTarget;
+  if (!t || !currentSurah || currentSurah.n !== t.s) return;
+  const el = document.getElementById('ayat-' + t.a);
+  if (el) el.classList.add('tema-focus');
+}
+
 function renderAyat(data, tjByAyah={}) {
   const s = currentSurah;
   const ayats = data.ayat || [];
@@ -1488,6 +1841,7 @@ function renderAyat(data, tjByAyah={}) {
   document.getElementById('ayat-container').innerHTML = html;
   applyClasses();
   setupHover();
+  applyTemaFocus();
 
   // Stats tracking — catat surah & jumlah ayat yang dibuka
   statsOnSurahLoad(s.n);
