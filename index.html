@@ -1625,7 +1625,7 @@ body.light #assistive-touch {
     border-left: none; border-right: none;
     top: 52px;
     justify-content: center;
-    padding: 0 46px 0 8px;
+    padding: 0 8px;
   }
   #progress-bar { left: 14px; right: 14px; top: 98px; }
   #content { padding: 7rem 1.5rem 2rem; }
@@ -1642,8 +1642,13 @@ body.light #assistive-touch {
     position: static;
     left: auto;
     transform: none;
-    justify-content: center;
+    justify-content: stretch;
     flex: 1;
+    width: 100%;
+  }
+  .toolbar-tools .tool-btn {
+    flex: 1;
+    justify-content: center;
   }
   .breadcrumb { display: none; }
   #tajwid-legend { left: 0; right: 0; }
@@ -1654,12 +1659,12 @@ body.light #assistive-touch {
 @media (max-width: 600px) {
   body { padding-top: 52px; }
   #toolbar {
-    padding: 0 44px 0 8px;
+    padding: 0 8px;
     height: 46px;
     top: 52px;
   }
-  .toolbar-tools { gap: 2px; }
-  .tool-btn { padding: 4px 8px; font-size: 10px; }
+  .toolbar-tools { gap: 3px; }
+  .tool-btn { padding: 4px 8px; font-size: 10px; flex: 1; justify-content: center; }
   .ayat-arab { font-size: 26px; line-height: 2.6; }
   #content { padding: 5rem 1rem 6rem; }
   .empty-arab { font-size: 40px; }
