@@ -744,13 +744,40 @@ async function fetchDailyLogs() {
 
 async function fetchSurahProgress() {
   try {
-    const r = await supaFetch(`/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&select=surah_num,ayat_num`);
-    const rows = await r.json();
+    // Fetch raw ayat log
+    const [rAyat, rProg] = await Promise.all([
+      supaFetch(`/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&select=surah_num,ayat_num`),
+      supaFetch(`/rest/v1/quran_surah_progress?user_id=eq.${authUser.id}&select=surah_num,last_ayat,total_ayat,completed`)
+    ]);
+    const ayatRows = rAyat.ok ? await rAyat.json() : [];
+    const progRows = rProg.ok ? await rProg.json() : [];
+
     const map = {};
-    rows.forEach(({ surah_num, ayat_num }) => {
+    ayatRows.forEach(({ surah_num, ayat_num }) => {
       if (!map[surah_num]) map[surah_num] = new Set();
       map[surah_num].add(ayat_num);
     });
+
+    // Kalau quran_surah_progress bilang completed=true tapi ayat_log-nya kurang
+    // (bisa terjadi kalau flush parsial), pakai total_ayat sebagai fallback
+    progRows.forEach(({ surah_num, last_ayat, total_ayat, completed }) => {
+      if (completed) {
+        // Pastikan set-nya minimal sebesar total_ayat supaya pct = 100%
+        if (!map[surah_num] || map[surah_num].size < total_ayat) {
+          const syntheticSet = new Set();
+          for (let i = 1; i <= total_ayat; i++) syntheticSet.add(i);
+          map[surah_num] = syntheticSet;
+        }
+      } else if (last_ayat > 0) {
+        // Kalau belum complete tapi progress lebih tinggi dari ayat_log, pakai last_ayat
+        if (!map[surah_num] || map[surah_num].size < last_ayat) {
+          const syntheticSet = new Set();
+          for (let i = 1; i <= last_ayat; i++) syntheticSet.add(i);
+          map[surah_num] = syntheticSet;
+        }
+      }
+    });
+
     return map;
   } catch { return {}; }
 }

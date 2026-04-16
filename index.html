@@ -3815,11 +3815,20 @@ async function checkLoadSurah(surahNum) {
 }
 async function checkFlushSingleAyat(surahNum, ayatNum) {
   if (!authUser) return;
+  // Retry sampai 3x supaya ayat tidak hilang kalau network sesaat gagal
+  let success = false;
+  for (let attempt = 0; attempt < 3 && !success; attempt++) {
+    try {
+      const res = await supaFetch('/rest/v1/rpc/upsert_ayat_read', {
+        method: 'POST',
+        body: JSON.stringify({ p_user_id: authUser.id, p_surah_num: surahNum, p_ayat_num: ayatNum })
+      });
+      if (res.ok) success = true;
+    } catch {}
+    if (!success && attempt < 2) await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
+  }
+  if (!success) return; // Biarkan di checkSession, akan di-flush lagi via checkFlushAll saat beforeunload
   try {
-    await supaFetch('/rest/v1/rpc/upsert_ayat_read', {
-      method: 'POST',
-      body: JSON.stringify({ p_user_id: authUser.id, p_surah_num: surahNum, p_ayat_num: ayatNum })
-    });
     const conf = checkConfirmed[surahNum] || (checkConfirmed[surahNum] = new Set());
     conf.add(ayatNum);
     const session = checkSession[surahNum];
@@ -3888,6 +3897,17 @@ async function statsUpdateSurahProgress(surahNum, lastAyat, totalAyat) {
   if (!authUser) return;
   const completed = lastAyat >= totalAyat;
   try {
+    // Kalau belum complete, cek dulu apakah di DB sudah pernah complete
+    // supaya race condition tidak downgrade status dari true ke false
+    if (!completed) {
+      const existing = await supaFetch(
+        `/rest/v1/quran_surah_progress?user_id=eq.${authUser.id}&surah_num=eq.${surahNum}&select=completed`
+      );
+      if (existing.ok) {
+        const rows = await existing.json();
+        if (rows[0]?.completed === true) return; // Sudah complete, jangan downgrade
+      }
+    }
     await supaFetch('/rest/v1/quran_surah_progress', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates' },
