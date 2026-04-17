@@ -3150,9 +3150,6 @@ async function loadSurah(n, scrollToAyat = null) {
     loadEl.style.display = 'none';
     renderSurah(arabD.data, idD.data, tajweedCache[n], latinCache[n], scrollToAyat);
     if (authUser) await checkLoadSurah(n);
-    if (authUser && n === 18 && new Date().getDay() === 5) {
-      statsUnlockIfNew({ id:'kahf_jumat', icon:'🌙', title:'Penjaga Jumat', desc:'Baca Al-Kahf di hari Jumat' });
-    }
   } catch(e) {
     loadEl.style.display = 'none';
     document.getElementById('ayat-container').innerHTML = '<p style="padding:3rem;text-align:center;color:var(--t3);font-size:13px">Gagal memuat surah. Periksa koneksi internet.</p>';
@@ -3333,10 +3330,21 @@ function updateSurahProg() {
   if (pct >= 100 && done === total && !_surahCompleteShown[currentSurah.n]) {
     _surahCompleteShown[currentSurah.n] = true;
     showSurahCompletePopup(currentSurah);
+    // Unlock kahf_jumat HANYA kalau semua ayat Al-Kahf selesai di hari Jumat (WIB)
+    if (currentSurah.n === 18 && authUser && isFridayWIB()) {
+      statsIncrementKahfFriday();
+    }
   }
 }
 
 let _surahCompleteShown = {};
+
+function isFridayWIB() {
+  // WIB = UTC+7. getDay() on a UTC+7-shifted date gives correct local Jumat check.
+  const now = new Date();
+  const wibMs = now.getTime() + (7 * 60 - now.getTimezoneOffset()) * 60000;
+  return new Date(wibMs).getDay() === 5;
+}
 
 // ── Data popup spesial per surah (hadist shahih only) ──
 const SPECIAL_SURAH_POPUP = {
@@ -4123,7 +4131,32 @@ async function statsCheckKhatam() {
   } catch {}
 }
 
-async function statsFetchSummaryForAchieve() {
+async function statsIncrementKahfFriday() {
+  if (!authUser) return;
+  try {
+    // Ambil count saat ini
+    const r = await supaFetch(`/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=kahf_friday_count`);
+    const rows = r.ok ? await r.json() : [];
+    const current = rows[0]?.kahf_friday_count || 0;
+    const newCount = current + 1;
+    // Simpan ke DB
+    await supaFetch('/rest/v1/quran_progress', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify({ user_id: authUser.id, kahf_friday_count: newCount })
+    });
+    // Unlock achievement (pertama kali maupun repeat — toast tetap muncul tiap Jumat)
+    const ach = { id:'kahf_jumat', icon:'🌙', title:'Penjaga Jumat', desc:`Khatam Al-Kahf di hari Jumat · ${newCount}× total` };
+    if (_unlockedCache && !_unlockedCache.has('kahf_jumat')) {
+      await supaFetch('/rest/v1/quran_achievements', {
+        method: 'POST',
+        body: JSON.stringify({ user_id: authUser.id, achievement_id: 'kahf_jumat' })
+      });
+      if (_unlockedCache) _unlockedCache.add('kahf_jumat');
+    }
+    showAchievementToast(ach);
+  } catch {}
+}
   if (!authUser) return null;
   try {
     const since = new Date();

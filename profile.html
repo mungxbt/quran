@@ -360,6 +360,7 @@ nav {
 .ach-title { font-size: 0.75rem; font-weight: 600; color: var(--white); margin-bottom: 4px; letter-spacing: -0.01em; }
 .ach-desc { font-size: 0.64rem; color: var(--white2); line-height: 1.5; }
 .ach-date { font-family: 'DM Mono', monospace; font-size: 0.5rem; color: var(--white3); margin-top: 8px; }
+.ach-count { font-family: 'DM Mono', monospace; font-size: 0.56rem; color: var(--gold); margin-top: 6px; font-weight: 600; letter-spacing: 0.02em; }
 
 /* ── Share modal ─── */
 #share-overlay {
@@ -686,7 +687,7 @@ const ACHIEVEMENTS = [
   { id:'ayat_10000',   icon:'🌟', title:'10.000 Ayat',       desc:'Hafidz in progress' },
   { id:'khatam_1',     icon:'🎯', title:'Khatam Pertama',    desc:'Alhamdulillah, 30 juz selesai' },
   { id:'khatam_3',     icon:'🏅', title:'Khatam 3×',         desc:'Tiga kali menyelesaikan Al-Quran' },
-  { id:'kahf_jumat',   icon:'🌙', title:'Penjaga Jumat',     desc:'Baca Al-Kahf di hari Jumat' },
+  { id:'kahf_jumat',   icon:'🌙', title:'Penjaga Jumat',     desc:'Selesaikan semua ayat Al-Kahf di hari Jumat' },
   { id:'days_365',     icon:'🏆', title:'365 Langkah',       desc:'Total 365 hari aktif membaca Al-Quran' },
 ];
 
@@ -730,7 +731,7 @@ async function loadAllStats() {
   renderHeatmap(logs);
   renderBarChart(logs);
   renderSurahProgress(surahProg);
-  renderAchievements(achievements);
+  renderAchievements(achievements, progress.kahf_friday_count || 0);
 }
 
 async function fetchDailyLogs() {
@@ -791,7 +792,7 @@ async function fetchAchievements() {
 
 async function fetchProgress() {
   try {
-    const r = await supaFetch(`/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=khatam_count`);
+    const r = await supaFetch(`/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=khatam_count,kahf_friday_count`);
     const rows = await r.json();
     return rows[0] || {};
   } catch { return {}; }
@@ -990,7 +991,7 @@ function renderSurahProgress(surahMap) {
   `).join('') + (hasMore && !showAllSurah ? `<button class="show-more-btn" onclick="showAllSurah=true;renderSurahProgress()">Tampilkan semua surah ▾</button>` : '');
 }
 
-function renderAchievements(unlockedRows) {
+function renderAchievements(unlockedRows, kahfFridayCount) {
   const unlockedMap = {};
   unlockedRows.forEach(r => { unlockedMap[r.achievement_id] = r.unlocked_at; });
   const grid = document.getElementById('achGrid');
@@ -999,11 +1000,22 @@ function renderAchievements(unlockedRows) {
     const date = isUnlocked
       ? new Date(unlockedMap[ach.id]).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
       : null;
+    // Untuk kahf_jumat: tampilkan hitungan total berapa Jumat sudah khatam
+    let desc = ach.desc;
+    let extra = '';
+    if (ach.id === 'kahf_jumat') {
+      if (isUnlocked && kahfFridayCount > 0) {
+        extra = `<div class="ach-count">🌙 ${kahfFridayCount}× khatam di hari Jumat</div>`;
+      } else if (!isUnlocked) {
+        desc = 'Selesaikan semua ayat Al-Kahf di hari Jumat';
+      }
+    }
     return `
       <div class="ach-card ${isUnlocked ? 'unlocked' : 'locked'}">
         <span class="ach-emoji">${ach.icon}</span>
         <div class="ach-title">${ach.title}</div>
-        <div class="ach-desc">${ach.desc}</div>
+        <div class="ach-desc">${desc}</div>
+        ${extra}
         ${date ? `<div class="ach-date">🗓 ${date}</div>` : ''}
       </div>
     `;
