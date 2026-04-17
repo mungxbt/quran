@@ -2975,6 +2975,31 @@ function switchSidebarTab(tab, btn) {
 }
 
 const tajweedCache = {};
+// ── Normalisasi Latin ke gaya mushaf Indonesia ──────────────────────────────
+// Konversi karakter diakritikal internasional → ejaan standar Indonesia (Kemenag/LPMQ)
+function normalizeLatinIndo(text) {
+  if (!text) return text;
+  return text
+    // Vokal panjang: ā → aa, ī → ii, ū → uu (gaya mushaf Kemenag)
+    .replace(/ā/g, 'aa').replace(/Ā/g, 'Aa')
+    .replace(/ī/g, 'ii').replace(/Ī/g, 'Ii')
+    .replace(/ū/g, 'uu').replace(/Ū/g, 'Uu')
+    // Konsonan khusus → ejaan Indonesia
+    .replace(/ṣ/g, 'sh').replace(/Ṣ/g, 'Sh')                  // ص → sh
+    .replace(/ṭ/g, 'th').replace(/Ṭ/g, 'Th')                  // ط → th
+    .replace(/ẓ/g, 'zh').replace(/Ẓ/g, 'Zh')                  // ظ → zh
+    .replace(/ḍ/g, 'dh').replace(/Ḍ/g, 'Dh')                  // ض → dh
+    .replace(/ḫ/g, 'kh')                                       // خ → kh
+    .replace(/ġ/g, 'gh').replace(/Ġ/g, 'Gh')                   // غ → gh
+    .replace(/ḥ/g, 'h').replace(/Ḥ/g, 'H')                    // ح → h biasa
+    // Hamzah & Ain
+    .replace(/[\u02BF\u02BE\u2018\u2019]/g, "'")               // ع & ء → apostrof biasa
+    // Hapus tanda diakritik panjang tersisa
+    .replace(/[\u0304\u0302]/g, '')                             // macron/circumflex
+    // Angka Arab → angka Latin
+    .replace(/[٠١٢٣٤٥٦٧٨٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+}
+
 const latinCache = {};
 function isLikelyLatinTransliteration(lines = []) {
   if (!Array.isArray(lines) || !lines.length) return false;
@@ -3129,21 +3154,10 @@ async function loadSurah(n, scrollToAyat = null) {
       try {
         const lRes = await fetch(`https://equran.id/api/v2/surat/${n}`);
         const lJson = await lRes.json();
-        let lines = (lJson?.data?.ayat || []).map(a => (a.latin || '').trim());
-        if (!isLikelyLatinTransliteration(lines)) {
-          const l2 = await fetch(`${API}/surah/${n}/en.transliteration`);
-          const l2j = await l2.json();
-          lines = (l2j?.data?.ayahs || []).map(a => (a.text || '').trim());
-        }
+        let lines = (lJson?.data?.ayat || []).map(a => normalizeLatinIndo((a.latin || '').trim()));
         latinCache[n] = lines;
       } catch {
-        try {
-          const l2 = await fetch(`${API}/surah/${n}/en.transliteration`);
-          const l2j = await l2.json();
-          latinCache[n] = (l2j?.data?.ayahs || []).map(a => (a.text || '').trim());
-        } catch {
-          latinCache[n] = [];
-        }
+        latinCache[n] = [];
       }
     }
 
