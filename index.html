@@ -814,6 +814,7 @@ body.light .surah-header {
   box-shadow: 0 1px 4px rgba(0,0,0,0.12);
   position: relative;
   overflow: hidden;
+  touch-action: pan-x pan-y;
 }
 .ayat-wrap:hover {
   background: var(--bg-mid);
@@ -4988,8 +4989,21 @@ body.light #complete-hadist-block {
   });
 
   // Mobile: double-tap via touch (300 ms window)
+  // iOS Safari zoom fix: prevent default on touchstart saat tap kedua
+  // agar Safari tidak sempat trigger zoom sebelum touchend
   let _lastTap = 0;
   let _lastTarget = null;
+  document.addEventListener('touchstart', function (e) {
+    const wrap = e.target.closest('.ayat-wrap');
+    if (!wrap) return;
+    if (e.target.closest('button')) return;
+    const now = Date.now();
+    if (_lastTarget === wrap && now - _lastTap < 300) {
+      // Tap kedua di card yang sama — prevent zoom iOS Safari
+      e.preventDefault();
+    }
+  }, { passive: false });
+
   document.addEventListener('touchend', function (e) {
     const wrap = e.target.closest('.ayat-wrap');
     if (!wrap) return;
