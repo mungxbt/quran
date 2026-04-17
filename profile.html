@@ -360,6 +360,7 @@ nav {
 .ach-title { font-size: 0.75rem; font-weight: 600; color: var(--white); margin-bottom: 4px; letter-spacing: -0.01em; }
 .ach-desc { font-size: 0.64rem; color: var(--white2); line-height: 1.5; }
 .ach-date { font-family: 'DM Mono', monospace; font-size: 0.5rem; color: var(--white3); margin-top: 8px; }
+.ach-count { font-family: 'DM Mono', monospace; font-size: 0.56rem; color: var(--gold); margin-top: 6px; font-weight: 600; letter-spacing: 0.02em; }
 
 /* ── Share modal ─── */
 #share-overlay {
@@ -636,6 +637,19 @@ nav {
 </div>
 
 <script>
+// ── Date helper (browser-local timezone via Intl) ─────────────
+// Pakai timezone lokal browser — otomatis WIB/WITA/WIT/dll.
+// JANGAN pakai toISOString().split('T')[0] karena itu UTC.
+function localDateStr(d) {
+  d = d || new Date();
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(d);
+  return parts.find(p => p.type === 'year').value + '-' +
+         parts.find(p => p.type === 'month').value + '-' +
+         parts.find(p => p.type === 'day').value;
+}
+
 // ── Supabase config ───────────────────────────────────────────
 const SUPA_URL = 'https://ceuklfkhzdhsotfikhyo.supabase.co';
 const SUPA_KEY = 'sb_publishable_bp1H9QF0a5S-UtBVm7-AZg_-j2NhQGz';
@@ -686,7 +700,7 @@ const ACHIEVEMENTS = [
   { id:'ayat_10000',   icon:'🌟', title:'10.000 Ayat',       desc:'Hafidz in progress' },
   { id:'khatam_1',     icon:'🎯', title:'Khatam Pertama',    desc:'Alhamdulillah, 30 juz selesai' },
   { id:'khatam_3',     icon:'🏅', title:'Khatam 3×',         desc:'Tiga kali menyelesaikan Al-Quran' },
-  { id:'kahf_jumat',   icon:'🌙', title:'Penjaga Jumat',     desc:'Baca Al-Kahf di hari Jumat' },
+  { id:'kahf_jumat',   icon:'🌙', title:'Penjaga Jumat',     desc:'Selesaikan semua ayat Al-Kahf di hari Jumat' },
   { id:'days_365',     icon:'🏆', title:'365 Langkah',       desc:'Total 365 hari aktif membaca Al-Quran' },
 ];
 
@@ -730,13 +744,13 @@ async function loadAllStats() {
   renderHeatmap(logs);
   renderBarChart(logs);
   renderSurahProgress(surahProg);
-  renderAchievements(achievements);
+  renderAchievements(achievements, progress.kahf_friday_count || 0);
 }
 
 async function fetchDailyLogs() {
   try {
     const since = new Date(); since.setFullYear(since.getFullYear() - 1);
-    const sinceStr = `${since.getFullYear()}-${String(since.getMonth()+1).padStart(2,'0')}-${String(since.getDate()).padStart(2,'0')}`;
+    const sinceStr = localDateStr(since);
     const r = await supaFetch(`/rest/v1/quran_daily_log?user_id=eq.${authUser.id}&log_date=gte.${sinceStr}&order=log_date.asc&select=log_date,ayat_count,read_seconds`);
     return await r.json();
   } catch { return []; }
@@ -791,7 +805,7 @@ async function fetchAchievements() {
 
 async function fetchProgress() {
   try {
-    const r = await supaFetch(`/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=khatam_count`);
+    const r = await supaFetch(`/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=khatam_count,kahf_friday_count`);
     const rows = await r.json();
     return rows[0] || {};
   } catch { return {}; }
@@ -802,16 +816,12 @@ function computeStats(logs, surahProg, progress) {
   const logMap = {};
   logs.forEach(l => { logMap[l.log_date] = l; });
 
-  function _localDateStr(d) {
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  }
-
   let streak = 0, bestStreak = 0, cur = 0;
-  const todayStr = _localDateStr(new Date());
+  const todayStr = localDateStr();
   const check = new Date();
   if (!logMap[todayStr]) check.setDate(check.getDate() - 1);
   while (true) {
-    const d = _localDateStr(check);
+    const d = localDateStr(check);
     if (logMap[d]) { streak++; check.setDate(check.getDate() - 1); }
     else break;
   }
@@ -862,13 +872,7 @@ function renderHeatmap(logs) {
 
   const colsEl = document.getElementById('heatmapCols');
   const monthsEl = document.getElementById('heatmapMonths');
-  colsEl.innerHTML = ''; monthsEl.innerHTML = '';
-
-  function toLocalDateStr(d) {
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  }
-
-  const today = new Date(); today.setHours(0,0,0,0);
+  colsEl.innerHTML = ''; monthsEl.innerHTML = '';  const today = new Date(); today.setHours(0,0,0,0);
   const startOfThisWeek = new Date(today);
   startOfThisWeek.setDate(today.getDate() - today.getDay());
   const start = new Date(startOfThisWeek);
@@ -889,7 +893,7 @@ function renderHeatmap(logs) {
       if (date > today) {
         cell.style.opacity = '0'; cell.style.pointerEvents = 'none';
       } else {
-        const dateStr = toLocalDateStr(date);
+        const dateStr = localDateStr(date);
         const ayat = logMap[dateStr] || 0;
         const level = ayat === 0 ? 0 : ayat < maxAyat*0.25 ? 1 : ayat < maxAyat*0.5 ? 2 : ayat < maxAyat*0.75 ? 3 : 4;
         if (level > 0) cell.setAttribute('data-level', level);
@@ -941,7 +945,7 @@ function renderBarChart(logs) {
     for (let d = 0; d < 7; d++) {
       const dd = new Date(weekStart);
       dd.setDate(weekStart.getDate() + d);
-      const key = `${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,'0')}-${String(dd.getDate()).padStart(2,'0')}`;
+      const key = localDateStr(dd);
       total += logMap[key] || 0;
     }
     const label = i === 0 ? 'Ini' : i === 1 ? 'Lalu' : `${i}w`;
@@ -990,7 +994,7 @@ function renderSurahProgress(surahMap) {
   `).join('') + (hasMore && !showAllSurah ? `<button class="show-more-btn" onclick="showAllSurah=true;renderSurahProgress()">Tampilkan semua surah ▾</button>` : '');
 }
 
-function renderAchievements(unlockedRows) {
+function renderAchievements(unlockedRows, kahfFridayCount) {
   const unlockedMap = {};
   unlockedRows.forEach(r => { unlockedMap[r.achievement_id] = r.unlocked_at; });
   const grid = document.getElementById('achGrid');
@@ -999,11 +1003,22 @@ function renderAchievements(unlockedRows) {
     const date = isUnlocked
       ? new Date(unlockedMap[ach.id]).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
       : null;
+    // Untuk kahf_jumat: tampilkan hitungan total berapa Jumat sudah khatam
+    let desc = ach.desc;
+    let extra = '';
+    if (ach.id === 'kahf_jumat') {
+      if (isUnlocked && kahfFridayCount > 0) {
+        extra = `<div class="ach-count">🌙 ${kahfFridayCount}× khatam di hari Jumat</div>`;
+      } else if (!isUnlocked) {
+        desc = 'Selesaikan semua ayat Al-Kahf di hari Jumat';
+      }
+    }
     return `
       <div class="ach-card ${isUnlocked ? 'unlocked' : 'locked'}">
         <span class="ach-emoji">${ach.icon}</span>
         <div class="ach-title">${ach.title}</div>
-        <div class="ach-desc">${ach.desc}</div>
+        <div class="ach-desc">${desc}</div>
+        ${extra}
         ${date ? `<div class="ach-date">🗓 ${date}</div>` : ''}
       </div>
     `;

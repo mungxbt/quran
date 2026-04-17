@@ -3150,9 +3150,6 @@ async function loadSurah(n, scrollToAyat = null) {
     loadEl.style.display = 'none';
     renderSurah(arabD.data, idD.data, tajweedCache[n], latinCache[n], scrollToAyat);
     if (authUser) await checkLoadSurah(n);
-    if (authUser && n === 18 && new Date().getDay() === 5) {
-      statsUnlockIfNew({ id:'kahf_jumat', icon:'🌙', title:'Penjaga Jumat', desc:'Baca Al-Kahf di hari Jumat' });
-    }
   } catch(e) {
     loadEl.style.display = 'none';
     document.getElementById('ayat-container').innerHTML = '<p style="padding:3rem;text-align:center;color:var(--t3);font-size:13px">Gagal memuat surah. Periksa koneksi internet.</p>';
@@ -3333,10 +3330,19 @@ function updateSurahProg() {
   if (pct >= 100 && done === total && !_surahCompleteShown[currentSurah.n]) {
     _surahCompleteShown[currentSurah.n] = true;
     showSurahCompletePopup(currentSurah);
+    // Unlock kahf_jumat HANYA kalau semua ayat Al-Kahf selesai di hari Jumat (WIB)
+    if (currentSurah.n === 18 && authUser && isFridayWIB()) {
+      statsIncrementKahfFriday();
+    }
   }
 }
 
 let _surahCompleteShown = {};
+
+function isFridayWIB() {
+  // Pakai timezone lokal browser — otomatis WIB/WITA/WIT/dll
+  return isLocalFriday();
+}
 
 // ── Data popup spesial per surah (hadist shahih only) ──
 const SPECIAL_SURAH_POPUP = {
@@ -3774,6 +3780,38 @@ function toast(msg) {
   _toastTimer = setTimeout(()=>el.classList.remove('show'), 2500);
 }
 
+// ── Date helpers (browser-local timezone via Intl) ───────────
+// Menggunakan timezone browser user — otomatis WIB/WITA/WIT/etc.
+// JANGAN pakai toISOString().split('T')[0] karena itu UTC, bisa beda hari.
+function localDateStr(d) {
+  d = d || new Date();
+  const parts = new Intl.DateTimeFormat('en-CA', { // en-CA = YYYY-MM-DD format
+    year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(d);
+  const y = parts.find(p => p.type === 'year').value;
+  const m = parts.find(p => p.type === 'month').value;
+  const day = parts.find(p => p.type === 'day').value;
+  return `${y}-${m}-${day}`;
+}
+
+function localDayOfWeek(d) {
+  // Pakai timezone lokal browser (bukan UTC)
+  // Return 0=Minggu, 1=Senin, ..., 5=Jumat, 6=Sabtu
+  d = d || new Date();
+  return parseInt(new Intl.DateTimeFormat('en-US', { weekday: 'narrow' })
+    .formatToParts(d)
+    .find(p => p.type === 'weekday')
+    ? new Intl.DateTimeFormat('en', { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+        .formatToParts(d)
+        .reduce((acc, p) => acc, d.toLocaleDateString('en-US', { weekday: 'long' }))
+    : 0);
+}
+
+function isLocalFriday(d) {
+  d = d || new Date();
+  return d.toLocaleDateString('en-US', { weekday: 'long' }) === 'Friday';
+}
+
 // ── Auth + Sync ──
 function openAuthModal() {
   if (authUser) document.getElementById('authUserOverlay').classList.add('open');
@@ -4019,7 +4057,7 @@ async function checkFlushSingleAyat(surahNum, ayatNum) {
       }
     } catch {}
     if (totalAyat) await statsUpdateSurahProgress(surahNum, doneAyat, totalAyat);
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateStr();
     const readSeconds = Math.max(1, Math.round((Date.now() - _checkSessionStart) / 1000));
     _checkSessionStart = Date.now();
     await supaFetch('/rest/v1/rpc/upsert_daily_log', {
@@ -4059,7 +4097,7 @@ async function checkFlushAll() {
       const doneAyat = (checkConfirmed[sn]?.size || 0);
       if (totalAyat) await statsUpdateSurahProgress(sn, doneAyat, totalAyat);
     }
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateStr();
     await supaFetch('/rest/v1/rpc/upsert_daily_log', {
       method: 'POST',
       body: JSON.stringify({
@@ -4123,21 +4161,48 @@ async function statsCheckKhatam() {
   } catch {}
 }
 
+async function statsIncrementKahfFriday() {
+  if (!authUser) return;
+  try {
+    // Ambil count saat ini
+    const r = await supaFetch(`/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=kahf_friday_count`);
+    const rows = r.ok ? await r.json() : [];
+    const current = rows[0]?.kahf_friday_count || 0;
+    const newCount = current + 1;
+    // Simpan ke DB
+    await supaFetch('/rest/v1/quran_progress', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify({ user_id: authUser.id, kahf_friday_count: newCount })
+    });
+    // Unlock achievement (pertama kali maupun repeat — toast tetap muncul tiap Jumat)
+    const ach = { id:'kahf_jumat', icon:'🌙', title:'Penjaga Jumat', desc:`Khatam Al-Kahf di hari Jumat · ${newCount}× total` };
+    if (_unlockedCache && !_unlockedCache.has('kahf_jumat')) {
+      await supaFetch('/rest/v1/quran_achievements', {
+        method: 'POST',
+        body: JSON.stringify({ user_id: authUser.id, achievement_id: 'kahf_jumat' })
+      });
+      if (_unlockedCache) _unlockedCache.add('kahf_jumat');
+    }
+    showAchievementToast(ach);
+  } catch {}
+}
+
 async function statsFetchSummaryForAchieve() {
   if (!authUser) return null;
   try {
     const since = new Date();
     since.setFullYear(since.getFullYear() - 1);
-    const ds = since.toISOString().split('T')[0];
+    const ds = localDateStr(since);
     const r = await supaFetch(`/rest/v1/quran_daily_log?user_id=eq.${authUser.id}&log_date=gte.${ds}&order=log_date.desc&select=log_date,ayat_count`);
     const logs = r.ok ? await r.json() : [];
     const logDates = new Set(logs.map(l => l.log_date));
     let streak = 0;
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateStr();
     const ptr = new Date();
     if (!logDates.has(todayStr)) ptr.setDate(ptr.getDate() - 1);
     while (true) {
-      const d = ptr.toISOString().split('T')[0];
+      const d = localDateStr(ptr);
       if (!logDates.has(d)) break;
       streak++;
       ptr.setDate(ptr.getDate() - 1);
