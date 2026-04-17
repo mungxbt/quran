@@ -939,6 +939,70 @@ body.light .bismillah-wrap {
   color: var(--blue);
 }
 
+/* ── Ayat button tooltips ── */
+.ayat-btn {
+  position: relative;
+}
+.ayat-btn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%) scale(0.88);
+  background: rgba(30,30,32,0.96);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1.45;
+  white-space: pre;           /* allow \n line breaks */
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s, transform 0.15s;
+  z-index: 999;
+  text-align: center;
+  letter-spacing: 0;
+  font-style: normal;
+}
+body.light .ayat-btn::after {
+  background: rgba(255,255,255,0.97);
+  color: #1d1d1f;
+  border-color: rgba(0,0,0,0.10);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+}
+/* Small arrow */
+.ayat-btn::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: rgba(30,30,32,0.96);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 999;
+}
+body.light .ayat-btn::before { border-top-color: rgba(255,255,255,0.97); }
+/* Show on hover (desktop) */
+@media (hover: hover) {
+  .ayat-btn:hover::after,
+  .ayat-btn:hover::before {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+/* Show via JS class (mobile long-press) */
+.ayat-btn.tooltip-show::after,
+.ayat-btn.tooltip-show::before {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
 /* Arabic text — the centrepiece */
 .ayat-arab {
   font-family: var(--arabic);
@@ -3190,10 +3254,10 @@ function renderSurah(arab, id_data, tajweedAyat = [], latinAyat = [], scrollToAy
             <span>${ayatNum} / ${s.ay}</span>
           </span>
           <div class="ayat-actions">
-            <button class="ayat-btn" id="ap-${ay.number}" onclick="playAyatAudio(${ay.number},'ap-${ay.number}')" title="Putar atau hentikan audio ayat">▶</button>
-            <button class="ayat-btn" id="arep-${ay.number}" onclick="toggleAyatRepeat(${ay.number},this)" title="Ulangi audio ayat ini">↺</button>
-            <button class="ayat-btn" onclick="openShare(${s.n},${ayatNum})" style="font-size:10px" title="Bagikan ayat">📤</button>
-            <button class="ayat-btn${isRead ? ' checked' : ''}" id="chk-${s.n}-${ayatNum}" onclick="markRead(${s.n},${ayatNum},this)" title="${isRead ? 'Ayat sudah dibaca' : 'Tandai ayat sudah dibaca'}">✓</button>
+            <button class="ayat-btn" id="ap-${ay.number}" onclick="playAyatAudio(${ay.number},'ap-${ay.number}')" data-tooltip="Putar / pause\naudio ayat">▶</button>
+            <button class="ayat-btn" id="arep-${ay.number}" onclick="toggleAyatRepeat(${ay.number},this)" data-tooltip="Ulangi audio\nayat ini terus">↺</button>
+            <button class="ayat-btn" onclick="openShare(${s.n},${ayatNum})" style="font-size:10px" data-tooltip="Bagikan ayat">📤</button>
+            <button class="ayat-btn${isRead ? ' checked' : ''}" id="chk-${s.n}-${ayatNum}" onclick="markRead(${s.n},${ayatNum},this)" data-tooltip="${isRead ? 'Sudah dibaca ✓' : 'Tandai sudah dibaca\natau double tap\ndi kartu ayat'}">✓</button>
           </div>
         </div>
         <div class="ayat-arab tj">${tjRaw ? parseTajweedHtml(tjRaw) : ay.text}</div>
@@ -4895,6 +4959,50 @@ body.light #complete-hadist-block {
     markRead(sn, an, btn);
   }
 })();
+</script>
+
+<!-- Long-press tooltip for mobile ayat buttons -->
+<script>
+(function () {
+  let _lpTimer = null;
+  let _lpBtn   = null;
+
+  function showTooltip(btn) {
+    if (!btn || !btn.dataset.tooltip) return;
+    btn.classList.add('tooltip-show');
+    _lpBtn = btn;
+    // Auto-hide after 2s
+    clearTimeout(_lpTimer);
+    _lpTimer = setTimeout(() => hideTooltip(btn), 2000);
+  }
+
+  function hideTooltip(btn) {
+    if (btn) btn.classList.remove('tooltip-show');
+  }
+
+  document.addEventListener('touchstart', function (e) {
+    const btn = e.target.closest('.ayat-btn');
+    if (!btn || !btn.dataset.tooltip) return;
+    // Long-press: show tooltip after 400ms hold
+    _lpTimer = setTimeout(() => showTooltip(btn), 400);
+  }, { passive: true });
+
+  document.addEventListener('touchend', function () {
+    clearTimeout(_lpTimer);
+    // Don't immediately hide — let the auto-hide timer handle it
+  }, { passive: true });
+
+  document.addEventListener('touchmove', function () {
+    clearTimeout(_lpTimer);
+  }, { passive: true });
+})();
+
+// Patch markRead to update ceklist tooltip text after it fires
+const _origMarkRead = markRead;
+window.markRead = function (sn, an, btn) {
+  _origMarkRead(sn, an, btn);
+  if (btn) btn.dataset.tooltip = 'Sudah dibaca ✓';
+};
 </script>
 
 </body>
