@@ -2622,6 +2622,9 @@ let _playerVisible = false;
 let _repeatAyatMap = {};
 let checkSession = {};
 let checkConfirmed = {};
+// Tracks surahs that were manually reset this session — confirmed data in DB
+// should be ignored for the markRead guard until surah is re-loaded.
+let _surahResetState = {};
 let _temaFocusTarget = null;
 let _surahFilterDebounce = null;
 let _unlockedCache = null;
@@ -3298,7 +3301,9 @@ function markRead(sn, an, btn) {
   }
   const session = checkSession[sn] || (checkSession[sn] = new Set());
   const confirmed = checkConfirmed[sn] || (checkConfirmed[sn] = new Set());
-  if (session.has(an) || confirmed.has(an)) return;
+  // After a reset, ignore confirmed (which may still have old DB data) until surah reloads.
+  // Only block if the ayat was checked in this session or confirmed AND not in reset state.
+  if (session.has(an) || (!_surahResetState[sn] && confirmed.has(an))) return;
   session.add(an);
   btn.classList.add('checked');
   btn.textContent = '✓';
@@ -3468,6 +3473,7 @@ function resetSurahCheck() {
   if (checkSession[sn] && checkSession[sn].size > 0) checkFlushAll();
   checkSession[sn] = new Set();
   checkConfirmed[sn] = new Set();
+  _surahResetState[sn] = true; // Mark as reset so markRead ignores stale DB confirmed data
   document.querySelectorAll(`#ayat-container .ayat-wrap[data-surah="${sn}"]`).forEach(el => {
     el.classList.remove('read');
     const an = el.dataset.ayat;
@@ -3964,6 +3970,7 @@ async function checkLoadSurah(surahNum) {
     if (!r.ok) return;
     const rows = await r.json();
     checkConfirmed[surahNum] = new Set(rows.map(x => x.ayat_num));
+    delete _surahResetState[surahNum]; // Fresh DB data loaded, reset flag no longer needed
     _applyConfirmedToDom(surahNum);
     updateSurahProg();
     const total = SURAHS.find(s => s.n === surahNum)?.ay || 0;
@@ -3992,23 +3999,25 @@ async function checkFlushSingleAyat(surahNum, ayatNum) {
     const session = checkSession[surahNum];
     if (session) session.delete(ayatNum);
     const totalAyat = SURAHS.find(s => s.n === surahNum)?.ay || 0;
-    // Fetch actual count from DB to avoid race condition where checkConfirmed
-    // is incomplete (e.g. surah was not loaded in this session, or async load
-    // hadn't finished yet). This is critical for short surahs.
+    // Fetch actual count from DB to avoid stale in-memory state.
+    // Critical for short surahs where checkConfirmed may not have been loaded yet.
+    // NOTE: we do NOT overwrite checkConfirmed here to avoid blocking markRead
+    // for ayats already in DB (which would re-block after reset).
+    let doneAyat = (checkConfirmed[surahNum]?.size || 0) + (checkSession[surahNum]?.size || 0);
     try {
       const rCount = await supaFetch(
         `/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&surah_num=eq.${surahNum}&select=ayat_num`
       );
       if (rCount.ok) {
         const rows = await rCount.json();
-        checkConfirmed[surahNum] = new Set(rows.map(x => x.ayat_num));
-        // Also merge any remaining session ayats not yet flushed
+        const dbSet = new Set(rows.map(x => x.ayat_num));
+        // Merge remaining unflushed session ayats
         if (checkSession[surahNum]) {
-          for (const a of checkSession[surahNum]) checkConfirmed[surahNum].add(a);
+          for (const a of checkSession[surahNum]) dbSet.add(a);
         }
+        doneAyat = dbSet.size;
       }
     } catch {}
-    const doneAyat = (checkConfirmed[surahNum]?.size || 0);
     if (totalAyat) await statsUpdateSurahProgress(surahNum, doneAyat, totalAyat);
     const today = new Date().toISOString().split('T')[0];
     const readSeconds = Math.max(1, Math.round((Date.now() - _checkSessionStart) / 1000));
