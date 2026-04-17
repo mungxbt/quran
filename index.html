@@ -939,70 +939,6 @@ body.light .bismillah-wrap {
   color: var(--blue);
 }
 
-/* ── Ayat button tooltips ── */
-.ayat-btn {
-  position: relative;
-}
-.ayat-btn::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: calc(100% + 7px);
-  left: 50%;
-  transform: translateX(-50%) scale(0.88);
-  background: rgba(30,30,32,0.96);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 450;
-  line-height: 1.45;
-  white-space: pre;           /* allow \n line breaks */
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.10);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.35);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.15s, transform 0.15s;
-  z-index: 999;
-  text-align: center;
-  letter-spacing: 0;
-  font-style: normal;
-}
-body.light .ayat-btn::after {
-  background: rgba(255,255,255,0.97);
-  color: #1d1d1f;
-  border-color: rgba(0,0,0,0.10);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.14);
-}
-/* Small arrow */
-.ayat-btn::before {
-  content: '';
-  position: absolute;
-  bottom: calc(100% + 1px);
-  left: 50%;
-  transform: translateX(-50%);
-  border: 5px solid transparent;
-  border-top-color: rgba(30,30,32,0.96);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.15s;
-  z-index: 999;
-}
-body.light .ayat-btn::before { border-top-color: rgba(255,255,255,0.97); }
-/* Show on hover (desktop) */
-@media (hover: hover) {
-  .ayat-btn:hover::after,
-  .ayat-btn:hover::before {
-    opacity: 1;
-    transform: translateX(-50%) scale(1);
-  }
-}
-/* Show via JS class (mobile long-press) */
-.ayat-btn.tooltip-show::after,
-.ayat-btn.tooltip-show::before {
-  opacity: 1;
-  transform: translateX(-50%) scale(1);
-}
-
 /* Arabic text — the centrepiece */
 .ayat-arab {
   font-family: var(--arabic);
@@ -4961,43 +4897,131 @@ body.light #complete-hadist-block {
 })();
 </script>
 
-<!-- Long-press tooltip for mobile ayat buttons -->
+<!-- Global tooltip (fixed to body — bypasses overflow:hidden on cards) -->
+<style>
+#ayat-tooltip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: rgba(30,30,32,0.96);
+  color: #fff;
+  font-family: var(--sf);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+  text-align: center;
+  white-space: pre;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s, transform 0.15s;
+  max-width: 200px;
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+#ayat-tooltip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+#ayat-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: rgba(30,30,32,0.96);
+}
+body.light #ayat-tooltip {
+  background: rgba(255,255,255,0.97);
+  color: #1d1d1f;
+  border-color: rgba(0,0,0,0.10);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+}
+body.light #ayat-tooltip::after {
+  border-top-color: rgba(255,255,255,0.97);
+}
+</style>
+
 <script>
 (function () {
-  let _lpTimer = null;
-  let _lpBtn   = null;
+  // Create single global tooltip element
+  const tip = document.createElement('div');
+  tip.id = 'ayat-tooltip';
+  document.body.appendChild(tip);
 
-  function showTooltip(btn) {
-    if (!btn || !btn.dataset.tooltip) return;
-    btn.classList.add('tooltip-show');
-    _lpBtn = btn;
-    // Auto-hide after 2s
-    clearTimeout(_lpTimer);
-    _lpTimer = setTimeout(() => hideTooltip(btn), 2000);
+  let hideTimer = null;
+
+  function show(btn) {
+    const text = btn.dataset.tooltip;
+    if (!text) return;
+    tip.textContent = text;
+    tip.classList.add('visible');
+    position(btn);
   }
 
-  function hideTooltip(btn) {
-    if (btn) btn.classList.remove('tooltip-show');
+  function hide() {
+    tip.classList.remove('visible');
+    clearTimeout(hideTimer);
   }
 
+  function position(btn) {
+    const r = btn.getBoundingClientRect();
+    // Center above the button
+    let left = r.left + r.width / 2;
+    let top  = r.top - 10; // will be shifted up by tooltip height
+
+    // Temporarily show off-screen to measure
+    tip.style.left = '-9999px';
+    tip.style.top  = '-9999px';
+    const tw = tip.offsetWidth;
+    const th = tip.offsetHeight;
+
+    left = left - tw / 2;
+    top  = r.top - th - 10;
+
+    // Clamp horizontally
+    const margin = 8;
+    left = Math.max(margin, Math.min(left, window.innerWidth - tw - margin));
+    // If not enough room above, flip below
+    if (top < margin) top = r.bottom + 10;
+
+    tip.style.left = left + 'px';
+    tip.style.top  = top  + 'px';
+  }
+
+  // ── Desktop: hover ──
+  document.addEventListener('mouseover', function (e) {
+    const btn = e.target.closest('.ayat-btn[data-tooltip]');
+    if (!btn) return;
+    clearTimeout(hideTimer);
+    show(btn);
+  });
+  document.addEventListener('mouseout', function (e) {
+    const btn = e.target.closest('.ayat-btn[data-tooltip]');
+    if (!btn) return;
+    hide();
+  });
+
+  // ── Mobile: long-press 400ms ──
+  let lpTimer = null;
   document.addEventListener('touchstart', function (e) {
-    const btn = e.target.closest('.ayat-btn');
-    if (!btn || !btn.dataset.tooltip) return;
-    // Long-press: show tooltip after 400ms hold
-    _lpTimer = setTimeout(() => showTooltip(btn), 400);
+    const btn = e.target.closest('.ayat-btn[data-tooltip]');
+    if (!btn) return;
+    lpTimer = setTimeout(() => {
+      show(btn);
+      hideTimer = setTimeout(hide, 2200);
+    }, 400);
   }, { passive: true });
 
-  document.addEventListener('touchend', function () {
-    clearTimeout(_lpTimer);
-    // Don't immediately hide — let the auto-hide timer handle it
-  }, { passive: true });
-
-  document.addEventListener('touchmove', function () {
-    clearTimeout(_lpTimer);
-  }, { passive: true });
+  document.addEventListener('touchend',  () => clearTimeout(lpTimer), { passive: true });
+  document.addEventListener('touchmove', () => clearTimeout(lpTimer), { passive: true });
 })();
 
-// Patch markRead to update ceklist tooltip text after it fires
+// Patch markRead to update ceklist tooltip after fired
 const _origMarkRead = markRead;
 window.markRead = function (sn, an, btn) {
   _origMarkRead(sn, an, btn);
