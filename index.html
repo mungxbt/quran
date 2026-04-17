@@ -4840,5 +4840,62 @@ body.light #complete-hadist-block {
 })();
 </script>
 
+<!-- Double-click / Double-tap to mark ayat as read -->
+<script>
+(function () {
+  // Prevent text selection on double click inside ayat cards
+  document.addEventListener('mousedown', function (e) {
+    const wrap = e.target.closest('.ayat-wrap');
+    if (!wrap) return;
+    if (e.detail >= 2) e.preventDefault(); // suppress selection on 2nd click
+  });
+
+  // Desktop: dblclick
+  document.addEventListener('dblclick', function (e) {
+    const wrap = e.target.closest('.ayat-wrap');
+    if (!wrap) return;
+    // Ignore clicks that originate from buttons inside the card
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    _triggerMarkRead(wrap);
+  });
+
+  // Mobile: double-tap via touch (300 ms window)
+  let _lastTap = 0;
+  let _lastTarget = null;
+  document.addEventListener('touchend', function (e) {
+    const wrap = e.target.closest('.ayat-wrap');
+    if (!wrap) return;
+    if (e.target.closest('button')) return;
+
+    const now = Date.now();
+    if (_lastTarget === wrap && now - _lastTap < 300) {
+      e.preventDefault();
+      _triggerMarkRead(wrap);
+      _lastTap = 0;
+      _lastTarget = null;
+    } else {
+      _lastTap = now;
+      _lastTarget = wrap;
+    }
+  }, { passive: false });
+
+  function _triggerMarkRead(wrap) {
+    const sn = parseInt(wrap.dataset.surah, 10);
+    const an = parseInt(wrap.dataset.ayat, 10);
+    if (!sn || !an) return;
+    const btn = document.getElementById('chk-' + sn + '-' + an);
+    if (!btn) return;
+    // Already checked — do nothing (same behaviour as the button)
+    if (btn.classList.contains('checked')) return;
+    // Flash the card briefly to confirm
+    wrap.style.transition = 'box-shadow 0.12s';
+    wrap.style.boxShadow = '0 0 0 3px rgba(48,209,88,0.45)';
+    setTimeout(() => { wrap.style.boxShadow = ''; }, 350);
+    markRead(sn, an, btn);
+  }
+})();
+</script>
+
 </body>
 </html>
