@@ -976,6 +976,8 @@ body.light .bismillah-wrap {
   letter-spacing: 0.01em;
 }
 .ayat-latin.hidden { display: none; }
+.latin-off .ayat-latin { display: none !important; }
+.latin-on .ayat-latin { display: block !important; }
 
 /* Translation */
 .terjemah {
@@ -2975,6 +2977,36 @@ function switchSidebarTab(tab, btn) {
 }
 
 const tajweedCache = {};
+// ── Normalisasi Latin ke gaya NU Online / Kemenag ───────────────────────────
+// Target: â î û untuk vokal panjang (circumflex) — persis seperti quran.nu.or.id
+function normalizeLatinIndo(text) {
+  if (!text) return text;
+  return text
+    // Strip HTML tags sisa
+    .replace(/<[^>]+>/g, '')
+    // Hapus tanda baca irab di akhir kata: (a) (i) (u) (an) (in) (un)
+    .replace(/\(a(?:n)?\)/g, '').replace(/\(i(?:n)?\)/g, '').replace(/\(u(?:n)?\)/g, '')
+    // Macron → circumflex (ā→â, ī→î, ū→û)
+    .replace(/ā/g, 'â').replace(/Ā/g, 'Â')
+    .replace(/ī/g, 'î').replace(/Ī/g, 'Î')
+    .replace(/ū/g, 'û').replace(/Ū/g, 'Û')
+    // ż/Ż (z dengan titik atas = ذ) → dz
+    .replace(/ż/g, 'dz').replace(/Ż/g, 'dz')
+    // Konsonan khusus lain → ejaan Indonesia
+    .replace(/ṣ/g, 'sh').replace(/Ṣ/g, 'Sh')
+    .replace(/ṭ/g, 'th').replace(/Ṭ/g, 'Th')
+    .replace(/ẓ/g, 'zh').replace(/Ẓ/g, 'Zh')
+    .replace(/ḍ/g, 'dh').replace(/Ḍ/g, 'Dh')
+    .replace(/ḫ/g, 'kh')
+    .replace(/ġ/g, 'gh').replace(/Ġ/g, 'Gh')
+    .replace(/ḥ/g, 'h').replace(/Ḥ/g, 'H')
+    // Hamzah & Ain → apostrof
+    .replace(/[\u02BF\u02BE\u2018\u2019]/g, "'")
+    // Angka Arab → Latin
+    .replace(/[٠١٢٣٤٥٦٧٨٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/\s+/g, ' ').trim();
+}
+
 const latinCache = {};
 function isLikelyLatinTransliteration(lines = []) {
   if (!Array.isArray(lines) || !lines.length) return false;
@@ -3114,36 +3146,35 @@ async function loadSurah(n, scrollToAyat = null) {
   loadEl.style.display = 'flex';
 
   try {
-    // Fetch with translation + tajwid
-    const [arabR, idR, tjR] = await Promise.all([
+    // Fetch with translation + tajwid (semua dari alquran.cloud)
+    const fetchLatin = !latinCache[n];
+    const fetches = [
       fetch(`${API}/surah/${n}/quran-uthmani`),
       fetch(`${API}/surah/${n}/id.indonesian`),
-      fetch(`${API}/surah/${n}/quran-tajweed`)
-    ]);
+      fetch(`${API}/surah/${n}/quran-tajweed`),
+      fetchLatin ? fetch(`https://equran.id/api/v2/surat/${n}`) : Promise.resolve(null)
+    ];
+    const [arabR, idR, tjR, ltR] = await Promise.all(fetches);
     const arabD = await arabR.json();
     const idD   = await idR.json();
     const tjD   = await tjR.json();
     tajweedCache[n] = tjD?.data?.ayahs || [];
 
-    if (!latinCache[n]) {
+    if (fetchLatin) {
       try {
-        const lRes = await fetch(`https://equran.id/api/v2/surat/${n}`);
-        const lJson = await lRes.json();
-        let lines = (lJson?.data?.ayat || []).map(a => (a.latin || '').trim());
-        if (!isLikelyLatinTransliteration(lines)) {
-          const l2 = await fetch(`${API}/surah/${n}/en.transliteration`);
-          const l2j = await l2.json();
-          lines = (l2j?.data?.ayahs || []).map(a => (a.text || '').trim());
-        }
-        latinCache[n] = lines;
-      } catch {
-        try {
-          const l2 = await fetch(`${API}/surah/${n}/en.transliteration`);
-          const l2j = await l2.json();
-          latinCache[n] = (l2j?.data?.ayahs || []).map(a => (a.text || '').trim());
-        } catch {
+        if (ltR && ltR.ok) {
+          const ltD = await ltR.json();
+          // equran.id v2: data.ayat[].teksLatin — latin gaya Kemenag Indonesia
+          const ayats = ltD?.data?.ayat || [];
+          latinCache[n] = ayats.map(a => {
+            const raw = a.teksLatin || a.latin || '';
+            return normalizeLatinIndo(raw);
+          });
+        } else {
           latinCache[n] = [];
         }
+      } catch {
+        latinCache[n] = [];
       }
     }
 
@@ -3172,8 +3203,7 @@ function renderSurah(arab, id_data, tajweedAyat = [], latinAyat = [], scrollToAy
     html += `<div class="bismillah-wrap"><div class="bismillah-text">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div></div>`;
   }
 
-  html += `<div id="ayat-container-inner" class="${features.terjemah?'':'terjemah-off'} ${features.tajwid?'':'tajwid-off'}">`;
-
+  html += `<div id="ayat-container-inner" class="${features.terjemah?'':'terjemah-off'} ${features.tajwid?'':'tajwid-off'} ${features.latin?'latin-on':'latin-off'}">`;
   ayats.forEach((ay, i) => {
     const tr = trans[i] ? trans[i].text : '';
     const lt = latinAyat[i] || '';
@@ -3197,7 +3227,7 @@ function renderSurah(arab, id_data, tajweedAyat = [], latinAyat = [], scrollToAy
           </div>
         </div>
         <div class="ayat-arab tj">${tjRaw ? parseTajweedHtml(tjRaw) : ay.text}</div>
-        <div class="ayat-latin ${features.latin ? '' : 'hidden'}">${lt}</div>
+        <div class="ayat-latin${features.latin ? '' : ' hidden'}">${lt}</div>
         ${features.terjemah && tr ? `<div class="terjemah">${tr}</div>` : `<div class="terjemah">${tr}</div>`}
       </div>`;
   });
@@ -3249,16 +3279,23 @@ function applyClasses() {
   if (!inner) return;
   inner.className = [
     !features.terjemah ? 'terjemah-off' : '',
-    !features.tajwid   ? 'tajwid-off'   : ''
+    !features.tajwid   ? 'tajwid-off'   : '',
+    features.latin     ? 'latin-on'     : 'latin-off'
   ].filter(Boolean).join(' ');
-  document.querySelectorAll('.per-kata-wrap').forEach(el=>el.classList.toggle('hidden',!features.perkata));
-  document.querySelectorAll('.ayat-latin').forEach(el=>el.classList.toggle('hidden',!features.latin));
+  document.querySelectorAll('.per-kata-wrap').forEach(el => el.classList.toggle('hidden', !features.perkata));
+  document.querySelectorAll('.ayat-latin').forEach(el => {
+    if (features.latin) {
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  });
 }
 
 function toggleFeature(k) {
   features[k] = !features[k];
-  const btn = document.getElementById('btn-'+k);
-  if (btn) btn.classList.toggle('active', features[k]);
+  const btn = document.getElementById('btn-' + k);
+  if (btn) btn.classList.toggle('active', !!features[k]);
   applyClasses();
   authPushSettings();
 }
