@@ -3992,7 +3992,23 @@ async function checkFlushSingleAyat(surahNum, ayatNum) {
     const session = checkSession[surahNum];
     if (session) session.delete(ayatNum);
     const totalAyat = SURAHS.find(s => s.n === surahNum)?.ay || 0;
-    const doneAyat = (checkConfirmed[surahNum]?.size || 0) + (checkSession[surahNum]?.size || 0);
+    // Fetch actual count from DB to avoid race condition where checkConfirmed
+    // is incomplete (e.g. surah was not loaded in this session, or async load
+    // hadn't finished yet). This is critical for short surahs.
+    try {
+      const rCount = await supaFetch(
+        `/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&surah_num=eq.${surahNum}&select=ayat_num`
+      );
+      if (rCount.ok) {
+        const rows = await rCount.json();
+        checkConfirmed[surahNum] = new Set(rows.map(x => x.ayat_num));
+        // Also merge any remaining session ayats not yet flushed
+        if (checkSession[surahNum]) {
+          for (const a of checkSession[surahNum]) checkConfirmed[surahNum].add(a);
+        }
+      }
+    } catch {}
+    const doneAyat = (checkConfirmed[surahNum]?.size || 0);
     if (totalAyat) await statsUpdateSurahProgress(surahNum, doneAyat, totalAyat);
     const today = new Date().toISOString().split('T')[0];
     const readSeconds = Math.max(1, Math.round((Date.now() - _checkSessionStart) / 1000));
