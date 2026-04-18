@@ -4972,27 +4972,32 @@ async function _fetchInProgressSurahs() {
     );
     if (!r.ok) return [];
     const rows = await r.json();
+    // Baca reset flags dan post-reset data sekali di luar loop
+    let resetFlags = {}, postResetMap = {};
+    try {
+      resetFlags = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
+      postResetMap = JSON.parse(localStorage.getItem('q_surah_post_reset') || '{}');
+    } catch {}
+
     const result = [];
     for (const row of rows) {
-      if (row.completed) continue;
       const sn = row.surah_num;
       const surah = SURAHS.find(s => s.n === sn);
       if (!surah) continue;
-      // Cek reset state — kalau reset, hitung dari post-reset saja
-      let isReset = false;
-      let postResetAyat = [];
-      try {
-        const resets = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
-        isReset = !!resets[sn];
-        postResetAyat = (JSON.parse(localStorage.getItem('q_surah_post_reset') || '{}')[sn]) || [];
-      } catch {}
+      const isReset = !!resetFlags[sn];
+      const postResetAyat = postResetMap[sn] || [];
+
       if (isReset) {
-        // Sudah di-reset: muncul di lanjut baca hanya kalau ada ayat post-reset dan belum selesai
-        if (postResetAyat.length === 0) continue;
-        if (postResetAyat.length >= surah.ay) continue;
+        // Surah di-reset: abaikan completed dari DB, hitung dari post-reset saja
+        if (postResetAyat.length === 0) continue;           // belum baca sama sekali post-reset
+        if (postResetAyat.length >= surah.ay) continue;     // sudah selesai post-reset
         result.push({ sn, surah, lastAyat: Math.max(...postResetAyat) });
         continue;
       }
+
+      // Tidak dalam reset state — percaya data DB
+      if (row.completed) continue;
+
       // Cek dari memory kalau surah sudah selesai di sesi ini
       const confirmed = checkConfirmed[sn] || new Set();
       const session = checkSession[sn] || new Set();
