@@ -2574,7 +2574,7 @@ body.light .legend-item { background: #ffffff !important; }
   </div>
 
   <div class="sidebar-search">
-    <input type="search" class="search-field" id="search-input" placeholder="Cari surah..." oninput="filterSurah(this.value)">
+    <input type="text" class="search-field" id="search-input" placeholder="Cari surah atau ayat..." oninput="filterSurah(this.value)">
   </div>
 
   <div id="surah-list"></div>
@@ -2753,13 +2753,13 @@ body.light .legend-item { background: #ffffff !important; }
         <span class="share-ctrl-label">Tema</span>
         <div class="share-ctrl-btns">
           <button class="share-dot-btn" data-theme="dark" onclick="setShareTheme(this,'dark')" title="Gelap">
-            <span class="share-dot-swatch" style="background:#101224;border-color:rgba(255,255,255,0.2)"></span>
+            <span class="share-dot-swatch" style="background:#141414;border-color:rgba(255,255,255,0.18)"></span>
           </button>
           <button class="share-dot-btn active" data-theme="light" onclick="setShareTheme(this,'light')" title="Terang">
-            <span class="share-dot-swatch" style="background:#f6f8ff;border-color:rgba(0,0,0,0.15)"></span>
+            <span class="share-dot-swatch" style="background:#f2efe8;border-color:rgba(0,0,0,0.15)"></span>
           </button>
-          <button class="share-dot-btn" data-theme="amber" onclick="setShareTheme(this,'amber')" title="Emas">
-            <span class="share-dot-swatch" style="background:#1b1408;border-color:rgba(212,168,83,0.4)"></span>
+          <button class="share-dot-btn" data-theme="amber" onclick="setShareTheme(this,'amber')" title="Krem">
+            <span class="share-dot-swatch" style="background:#f5e9cc;border-color:rgba(140,100,20,0.3)"></span>
           </button>
         </div>
       </div>
@@ -2800,19 +2800,27 @@ body.light .legend-item { background: #ffffff !important; }
     <div style="display:flex;flex-direction:column;gap:0.85rem">
       <div style="font-size:13px;color:var(--t2);line-height:1.65">
         <span style="color:var(--t1);font-weight:600">📖 Membaca</span><br>
-        Pilih surah dari sidebar kanan. Aktifkan <b>Terjemah</b>, <b>Latin</b>, atau <b>Tajwid</b> dari toolbar atas. Klik <b>▶ Play</b> untuk memutar audio murottal otomatis per ayat.
+        Pilih surah dari sidebar. Aktifkan <b>Terjemah</b>, <b>Latin</b>, atau <b>Tajwid</b> dari toolbar. Klik <b>▶ Play</b> untuk audio murottal otomatis per ayat.
       </div>
       <div style="font-size:13px;color:var(--t2);line-height:1.65">
-        <span style="color:var(--t1);font-weight:600">✅ Tandai Ayat Selesai</span><br>
-        <b>Double tap</b> (atau double klik) pada card ayat untuk menandai ayat sebagai sudah dibaca. Bisa juga klik tombol ✓ di pojok kanan setiap ayat.
+        <span style="color:var(--t1);font-weight:600">🔍 Pencarian</span><br>
+        Ketik nama surah di kolom cari — tidak perlu lengkap, cukup <b>baqarah</b> atau <b>mulk</b>. Untuk langsung ke ayat tertentu, ketik <b>nama surah + nomor ayat</b>, contoh: <b>baqarah 255</b>, <b>imran 26</b>, atau pakai nomor surah: <b>2 255</b>.
+      </div>
+      <div style="font-size:13px;color:var(--t2);line-height:1.65">
+        <span style="color:var(--t1);font-weight:600">✅ Tandai Ayat</span><br>
+        <b>Double tap</b> pada card ayat untuk menandai sudah dibaca. Bisa juga klik tombol ✓ di pojok kanan tiap ayat. Semua ceklist tersimpan otomatis ke cloud saat login.
+      </div>
+      <div style="font-size:13px;color:var(--t2);line-height:1.65">
+        <span style="color:var(--t1);font-weight:600">↩ Lanjut Baca</span><br>
+        Tombol <b>↩ Lanjut baca</b> di pojok kiri atas menyimpan posisi terakhir kamu lintas surah. Saat membuka surah yang pernah dibaca, halaman otomatis scroll ke ayat terakhir yang diceklist.
       </div>
       <div style="font-size:13px;color:var(--t2);line-height:1.65">
         <span style="color:var(--t1);font-weight:600">🔥 Streak & Progress</span><br>
-        Setiap hari kamu membaca akan dihitung sebagai streak. Progress per surah tersimpan otomatis — lihat detail di halaman <b>Activity</b> setelah login.
+        Setiap hari membaca dihitung sebagai streak. Progress per surah tersimpan otomatis — lihat detail di halaman <b>Activity</b> setelah login.
       </div>
       <div style="font-size:13px;color:var(--t2);line-height:1.65">
         <span style="color:var(--t1);font-weight:600">☁️ Sinkron Multi Device</span><br>
-        Login dengan Google untuk menyinkronkan progress baca, streak harian, dan pengaturan di semua device secara otomatis — HP, tablet, maupun laptop.
+        Login dengan Google untuk sinkron progress, streak, dan pengaturan di semua device secara otomatis.
       </div>
     </div>
   </div>
@@ -2906,11 +2914,11 @@ const SURAHS = [
   {n:14,a:"إِبْرَاهِيمُ",l:"Ibrahim",e:"Abraham",ay:52,t:"Mekkah"},
   {n:15,a:"الْحِجْرُ",l:"Al-Hijr",e:"The Rocky Tract",ay:99,t:"Mekkah"},
   {n:16,a:"النَّحْلُ",l:"An-Nahl",e:"The Bee",ay:128,t:"Mekkah"},
-  {n:17,a:"الْإِسْرَاءُ",l:"Al-Isra",e:"The Night Journey",ay:111,t:"Mekkah"},
+  {n:17,a:"الْإِسْرَاءُ",l:"Al-Isra'",e:"The Night Journey",ay:111,t:"Mekkah"},
   {n:18,a:"الْكَهْفُ",l:"Al-Kahf",e:"The Cave",ay:110,t:"Mekkah"},
   {n:19,a:"مَرْيَمُ",l:"Maryam",e:"Mary",ay:98,t:"Mekkah"},
   {n:20,a:"طه",l:"Ta-Ha",e:"Ta-Ha",ay:135,t:"Mekkah"},
-  {n:21,a:"الْأَنْبِيَاءُ",l:"Al-Anbiya",e:"The Prophets",ay:112,t:"Mekkah"},
+  {n:21,a:"الْأَنْبِيَاءُ",l:"Al-Anbiya'",e:"The Prophets",ay:112,t:"Mekkah"},
   {n:22,a:"الْحَجُّ",l:"Al-Hajj",e:"The Pilgrimage",ay:78,t:"Madinah"},
   {n:23,a:"الْمُؤْمِنُونَ",l:"Al-Mu'minun",e:"The Believers",ay:118,t:"Mekkah"},
   {n:24,a:"النُّورُ",l:"An-Nur",e:"The Light",ay:64,t:"Madinah"},
@@ -2923,31 +2931,31 @@ const SURAHS = [
   {n:31,a:"لُقْمَانُ",l:"Luqman",e:"Luqman",ay:34,t:"Mekkah"},
   {n:32,a:"السَّجْدَةُ",l:"As-Sajdah",e:"The Prostration",ay:30,t:"Mekkah"},
   {n:33,a:"الْأَحْزَابُ",l:"Al-Ahzab",e:"The Clans",ay:73,t:"Madinah"},
-  {n:34,a:"سَبَأٌ",l:"Saba",e:"Sheba",ay:54,t:"Mekkah"},
+  {n:34,a:"سَبَأٌ",l:"Saba'",e:"Sheba",ay:54,t:"Mekkah"},
   {n:35,a:"فَاطِرٌ",l:"Fatir",e:"Originator",ay:45,t:"Mekkah"},
   {n:36,a:"يس",l:"Ya-Sin",e:"Ya-Sin",ay:83,t:"Mekkah"},
   {n:37,a:"الصَّافَّاتُ",l:"As-Saffat",e:"Those Ranged in Ranks",ay:182,t:"Mekkah"},
   {n:38,a:"صٓ",l:"Sad",e:"The Letter Sad",ay:88,t:"Mekkah"},
   {n:39,a:"الزُّمَرُ",l:"Az-Zumar",e:"The Groups",ay:75,t:"Mekkah"},
-  {n:40,a:"غَافِرٌ",l:"Ghafir",e:"The Forgiver",ay:85,t:"Mekkah"},
+  {n:40,a:"غَافِرٌ",l:"Al-Mu'min",e:"The Forgiver",ay:85,t:"Mekkah"},
   {n:41,a:"فُصِّلَتْ",l:"Fussilat",e:"Explained in Detail",ay:54,t:"Mekkah"},
   {n:42,a:"الشُّورَىٰ",l:"Ash-Shura",e:"The Consultation",ay:53,t:"Mekkah"},
   {n:43,a:"الزُّخْرُفُ",l:"Az-Zukhruf",e:"The Ornaments",ay:89,t:"Mekkah"},
   {n:44,a:"الدُّخَانُ",l:"Ad-Dukhan",e:"The Smoke",ay:59,t:"Mekkah"},
-  {n:45,a:"الْجَاثِيَةُ",l:"Al-Jathiyah",e:"The Kneeling",ay:37,t:"Mekkah"},
+  {n:45,a:"الْجَاثِيَةُ",l:"Al-Jasiyah",e:"The Kneeling",ay:37,t:"Mekkah"},
   {n:46,a:"الْأَحْقَافُ",l:"Al-Ahqaf",e:"The Wind-Curved Sandhills",ay:35,t:"Mekkah"},
   {n:47,a:"مُحَمَّدٌ",l:"Muhammad",e:"Muhammad",ay:38,t:"Madinah"},
   {n:48,a:"الْفَتْحُ",l:"Al-Fath",e:"The Victory",ay:29,t:"Madinah"},
   {n:49,a:"الْحُجُرَاتُ",l:"Al-Hujurat",e:"The Rooms",ay:18,t:"Madinah"},
   {n:50,a:"قٓ",l:"Qaf",e:"The Letter Qaf",ay:45,t:"Mekkah"},
-  {n:51,a:"الذَّارِيَاتُ",l:"Adh-Dhariyat",e:"The Winnowing Winds",ay:60,t:"Mekkah"},
+  {n:51,a:"الذَّارِيَاتُ",l:"Az-Zariyat",e:"The Winnowing Winds",ay:60,t:"Mekkah"},
   {n:52,a:"الطُّورُ",l:"At-Tur",e:"The Mount",ay:49,t:"Mekkah"},
   {n:53,a:"النَّجْمُ",l:"An-Najm",e:"The Star",ay:62,t:"Mekkah"},
   {n:54,a:"الْقَمَرُ",l:"Al-Qamar",e:"The Moon",ay:55,t:"Mekkah"},
   {n:55,a:"الرَّحْمَٰنُ",l:"Ar-Rahman",e:"The Beneficent",ay:78,t:"Madinah"},
   {n:56,a:"الْوَاقِعَةُ",l:"Al-Waqi'ah",e:"The Inevitable",ay:96,t:"Mekkah"},
   {n:57,a:"الْحَدِيدُ",l:"Al-Hadid",e:"The Iron",ay:29,t:"Madinah"},
-  {n:58,a:"الْمُجَادِلَةُ",l:"Al-Mujadila",e:"The Pleading",ay:22,t:"Madinah"},
+  {n:58,a:"الْمُجَادِلَةُ",l:"Al-Mujadalah",e:"The Pleading",ay:22,t:"Madinah"},
   {n:59,a:"الْحَشْرُ",l:"Al-Hashr",e:"The Exile",ay:24,t:"Madinah"},
   {n:60,a:"الْمُمْتَحَنَةُ",l:"Al-Mumtahanah",e:"She That is to be Examined",ay:13,t:"Madinah"},
   {n:61,a:"الصَّفُّ",l:"As-Saf",e:"The Ranks",ay:14,t:"Madinah"},
@@ -2969,7 +2977,7 @@ const SURAHS = [
   {n:77,a:"الْمُرْسَلَاتُ",l:"Al-Mursalat",e:"The Emissaries",ay:50,t:"Mekkah"},
   {n:78,a:"النَّبَأُ",l:"An-Naba",e:"The Tidings",ay:40,t:"Mekkah"},
   {n:79,a:"النَّازِعَاتُ",l:"An-Nazi'at",e:"Those Who Drag Forth",ay:46,t:"Mekkah"},
-  {n:80,a:"عَبَسَ",l:"'Abasa",e:"He Frowned",ay:42,t:"Mekkah"},
+  {n:80,a:"عَبَسَ",l:"Abasa",e:"He Frowned",ay:42,t:"Mekkah"},
   {n:81,a:"التَّكْوِيرُ",l:"At-Takwir",e:"The Overthrowing",ay:29,t:"Mekkah"},
   {n:82,a:"الِانفِطَارُ",l:"Al-Infitar",e:"The Cleaving",ay:19,t:"Mekkah"},
   {n:83,a:"الْمُطَفِّفِينَ",l:"Al-Mutaffifin",e:"The Defrauding",ay:36,t:"Mekkah"},
@@ -2983,7 +2991,7 @@ const SURAHS = [
   {n:91,a:"الشَّمْسُ",l:"Ash-Shams",e:"The Sun",ay:15,t:"Mekkah"},
   {n:92,a:"اللَّيْلُ",l:"Al-Layl",e:"The Night",ay:21,t:"Mekkah"},
   {n:93,a:"الضُّحَىٰ",l:"Ad-Duha",e:"The Morning Hours",ay:11,t:"Mekkah"},
-  {n:94,a:"الشَّرْحُ",l:"Ash-Sharh",e:"The Relief",ay:8,t:"Mekkah"},
+  {n:94,a:"الشَّرْحُ",l:"Al-Insyirah",e:"The Relief",ay:8,t:"Mekkah"},
   {n:95,a:"التِّينُ",l:"At-Tin",e:"The Fig",ay:8,t:"Mekkah"},
   {n:96,a:"الْعَلَقُ",l:"Al-'Alaq",e:"The Clot",ay:19,t:"Mekkah"},
   {n:97,a:"الْقَدْرُ",l:"Al-Qadr",e:"The Power",ay:5,t:"Mekkah"},
@@ -3000,7 +3008,7 @@ const SURAHS = [
   {n:108,a:"الْكَوْثَرُ",l:"Al-Kawthar",e:"The Abundance",ay:3,t:"Mekkah"},
   {n:109,a:"الْكَافِرُونَ",l:"Al-Kafirun",e:"The Disbelievers",ay:6,t:"Mekkah"},
   {n:110,a:"النَّصْرُ",l:"An-Nasr",e:"The Divine Support",ay:3,t:"Madinah"},
-  {n:111,a:"الْمَسَدُ",l:"Al-Masad",e:"The Palm Fiber",ay:5,t:"Mekkah"},
+  {n:111,a:"الْمَسَدُ",l:"Al-Lahab",e:"The Palm Fiber",ay:5,t:"Mekkah"},
   {n:112,a:"الْإِخْلَاصُ",l:"Al-Ikhlas",e:"The Sincerity",ay:4,t:"Mekkah"},
   {n:113,a:"الْفَلَقُ",l:"Al-Falaq",e:"The Daybreak",ay:5,t:"Mekkah"},
   {n:114,a:"النَّاسُ",l:"An-Nas",e:"Mankind",ay:6,t:"Mekkah"}
@@ -3149,6 +3157,13 @@ function loadJuz(juzNum) {
 function filterSurah(q) {
   const v = String(q || '').trim().toLowerCase();
   if (_surahFilterDebounce) clearTimeout(_surahFilterDebounce);
+  // Kalau query kosong, balik ke render normal
+  if (!v) {
+    if (currentSidebarTab === 'surah') return renderSurahList();
+    if (currentSidebarTab === 'juz') return renderJuzList();
+    if (currentSidebarTab === 'tema') return renderTemaList(getTemaDb());
+    return;
+  }
   if (currentSidebarTab === 'juz') {
     if (!v) return renderJuzList();
     const items = JUZ_START.filter(({j,s,a}) => (`juz ${j} ${s}:${a}`).includes(v));
@@ -3166,22 +3181,40 @@ function filterSurah(q) {
     });
     return renderTemaList(f);
   }
-  const ayatMatch = v.match(/^(\d+):(\d+)$/);
-  if (ayatMatch) {
+  // Helper: strip "al-", "al ", "an-", "an " dsb buat fuzzy match
+  const stripPrefix = str => str.toLowerCase().replace(/^(al|an|as|at|az|ad|ar|asy|al-|an-|as-|at-|az-|ad-|ar-|asy-)[-\s]?/, '').trim();
+
+  // Format "2:255" atau "2 255" atau "baqarah 255" atau "baqarah:255"
+  const numAyatMatch = v.match(/^(\d+)[:\s](\d+)$/);
+  if (numAyatMatch) {
     _surahFilterDebounce = setTimeout(() => {
-      const sn = parseInt(ayatMatch[1], 10);
-      const an = parseInt(ayatMatch[2], 10);
+      const sn = parseInt(numAyatMatch[1], 10);
+      const an = parseInt(numAyatMatch[2], 10);
       const s = SURAHS.find(x => x.n === sn);
-      if (!s) return renderSurahList([]);
-      if (an >= 1 && an <= s.ay) {
-        loadSurah(sn, an);
-      } else {
-        const list = document.getElementById('surah-list');
-        list.innerHTML = `<div class="surah-item"><div class="s-info"><div class="s-name">Tidak ada hasil untuk "${v}"</div></div></div>`;
+      if (s && an >= 1 && an <= s.ay) { loadSurah(sn, an); } else {
+        document.getElementById('surah-list').innerHTML = `<div class="surah-item"><div class="s-info"><div class="s-name">Tidak ada hasil untuk "${v}"</div></div></div>`;
       }
     }, 260);
     return;
   }
+
+  // Format "nama_surah 255" atau "nama_surah:255"
+  const namaAyatMatch = v.match(/^(.+?)[:\s](\d+)$/);
+  if (namaAyatMatch) {
+    const namaQ = namaAyatMatch[1].trim();
+    const an = parseInt(namaAyatMatch[2], 10);
+    const strippedQ = stripPrefix(namaQ);
+    const s = SURAHS.find(x =>
+      stripPrefix(x.l).includes(strippedQ) ||
+      x.l.toLowerCase().includes(namaQ) ||
+      stripPrefix(x.e).includes(strippedQ)
+    );
+    if (s && an >= 1 && an <= s.ay) {
+      _surahFilterDebounce = setTimeout(() => loadSurah(s.n, an), 260);
+      return;
+    }
+  }
+
   if (/^\d+:?$/.test(v)) return;
   const temas = getTemaDb();
   const temaHit = temas.filter(t => {
@@ -3189,7 +3222,16 @@ function filterSurah(q) {
     const keywords = Array.isArray(t.keywords) ? t.keywords.join(' ').toLowerCase() : '';
     return label.includes(v) || keywords.includes(v);
   }).map((t, idx) => ({ __tema: true, idx, label: t.label || t.tema || 'Tema', icon: t.icon || '◦' }));
-  const surahHit = SURAHS.filter(s => !v || s.l.toLowerCase().includes(v) || s.n.toString().includes(v) || s.e.toLowerCase().includes(v));
+
+  // Fuzzy match surah — strip prefix "al/an/as/..." sebelum compare
+  const strippedV = stripPrefix(v);
+  const surahHit = SURAHS.filter(s => !v ||
+    s.l.toLowerCase().includes(v) ||
+    stripPrefix(s.l).includes(strippedV) ||
+    s.n.toString().includes(v) ||
+    s.e.toLowerCase().includes(v) ||
+    stripPrefix(s.e).includes(strippedV)
+  );
   const list = document.getElementById('surah-list');
   const surahHtml = surahHit.map(s => `
     <div class="surah-item${currentSurah && currentSurah.n === s.n ? ' active' : ''}" id="si-${s.n}" onclick="loadSurah(${s.n})">
@@ -4575,44 +4617,32 @@ let _shareData = null;
 let _shareTheme = 'light';
 let _shareRatio = 'square'; // 'square' = 1:1, 'portrait' = 9:16
 const SHARE_THEMES = {
-  dark:  {
-    bgColors: ['#080810','#0d1020','#080810'],
-    bgAccent1: 'rgba(10,132,255,0.18)', bgAccent2: 'rgba(94,92,230,0.12)',
-    card:'rgba(255,255,255,0.06)', cardBorder:'rgba(255,255,255,0.12)',
-    text:'#ffffff', sub:'rgba(255,255,255,0.60)',
-    accent:'#0a84ff', accentGrad:['#0a84ff','#5e5ce6'],
-    accentSoft:'rgba(10,132,255,0.15)',
-    divider:'rgba(255,255,255,0.07)',
-    footer:'rgba(255,255,255,0.22)',
-    arabColor: '#ffffff',
-    ornamentColor: 'rgba(10,132,255,0.20)',
-    shimmer: 'rgba(255,255,255,0.03)'
-  },
   light: {
-    bgColors: ['#eef2ff','#f5f7ff','#eef2ff'],
-    bgAccent1: 'rgba(0,113,227,0.10)', bgAccent2: 'rgba(88,86,214,0.07)',
-    card:'rgba(255,255,255,0.88)', cardBorder:'rgba(255,255,255,1)',
-    text:'#1d1d1f', sub:'rgba(29,29,31,0.55)',
-    accent:'#0071e3', accentGrad:['#0071e3','#5856d6'],
-    accentSoft:'rgba(0,113,227,0.09)',
-    divider:'rgba(0,0,0,0.06)',
-    footer:'rgba(0,0,0,0.28)',
+    bg: '#f2efe8',
+    bgVignette: 'rgba(180,170,150,0.18)',
     arabColor: '#1d1d1f',
-    ornamentColor: 'rgba(0,113,227,0.12)',
-    shimmer: 'rgba(255,255,255,0.7)'
+    sub: 'rgba(29,29,31,0.52)',
+    label: 'rgba(29,29,31,0.38)',
+    divider: 'rgba(29,29,31,0.12)',
+    footer: 'rgba(29,29,31,0.28)',
+  },
+  dark: {
+    bg: '#141414',
+    bgVignette: 'rgba(0,0,0,0.35)',
+    arabColor: '#f5f5f7',
+    sub: 'rgba(245,245,247,0.55)',
+    label: 'rgba(245,245,247,0.32)',
+    divider: 'rgba(255,255,255,0.10)',
+    footer: 'rgba(255,255,255,0.22)',
   },
   amber: {
-    bgColors: ['#0c0800','#140e03','#0c0800'],
-    bgAccent1: 'rgba(212,168,83,0.20)', bgAccent2: 'rgba(180,100,20,0.10)',
-    card:'rgba(255,255,255,0.05)', cardBorder:'rgba(212,168,83,0.18)',
-    text:'#f5e8c8', sub:'rgba(245,232,200,0.58)',
-    accent:'#d4a853', accentGrad:['#d4a853','#e8c06a'],
-    accentSoft:'rgba(212,168,83,0.12)',
-    divider:'rgba(212,168,83,0.12)',
-    footer:'rgba(212,168,83,0.38)',
-    arabColor: '#f5e8c8',
-    ornamentColor: 'rgba(212,168,83,0.18)',
-    shimmer: 'rgba(255,220,100,0.04)'
+    bg: '#f5e9cc',
+    bgVignette: 'rgba(140,100,20,0.14)',
+    arabColor: '#2c1a00',
+    sub: 'rgba(44,26,0,0.55)',
+    label: 'rgba(44,26,0,0.36)',
+    divider: 'rgba(44,26,0,0.10)',
+    footer: 'rgba(44,26,0,0.30)',
   }
 };
 function openShare(sn, an) {
@@ -4685,272 +4715,155 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+
 function renderShareCanvas() {
   if (!_shareData) return;
   const canvas = document.getElementById('share-canvas');
   if (!canvas) return;
 
   const W = 1080;
-  const H = _shareRatio === 'portrait' ? 1920 : 1080;
-  canvas.width = W; canvas.height = H;
+  const isPortrait = _shareRatio === 'portrait';
   const ctx = canvas.getContext('2d');
   const T = SHARE_THEMES[_shareTheme] || SHARE_THEMES.light;
-  const isPortrait = _shareRatio === 'portrait';
 
-  // ══════════════════════════════════════
-  // BACKGROUND — rich gradient mesh
-  // ══════════════════════════════════════
-  // Base gradient — top to bottom
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, T.bgColors[0]);
-  bgGrad.addColorStop(0.5, T.bgColors[1]);
-  bgGrad.addColorStop(1, T.bgColors[2]);
-  ctx.fillStyle = bgGrad;
+  // ─── CONSTANTS ───
+  const padX       = isPortrait ? 110 : 130;
+  const padY       = isPortrait ? 160 : 120;  // top+bottom safe zone
+  const footerH    = isPortrait ? 110 : 88;   // space reserved at bottom for footer
+  const midX       = W / 2;
+  const contentW   = W - padX * 2;
+  const labelFontSize = isPortrait ? 24 : 20;
+  const gapLabelDiv   = isPortrait ? 28 : 24;
+  const gapDivArab    = isPortrait ? 64 : 52;
+  const gapArabTr     = isPortrait ? 60 : 48;
+  const sfStack = '-apple-system, "SF Pro Text", "Helvetica Neue", sans-serif';
+
+  // ─── STEP 1: auto-scale arabic font to fit ───
+  // Start at ideal size, shrink until it fits the available vertical space
+  const arabFontMax  = isPortrait ? 100 : 86;
+  const arabFontMin  = isPortrait ? 38  : 32;
+  const trFontMax    = isPortrait ? 34  : 28;
+  const trFontMin    = isPortrait ? 20  : 17;
+
+  function measureLayout(arabFS, trFS) {
+    // arab
+    ctx.font = `600 ${arabFS}px "Noto Naskh Arabic", serif`;
+    ctx.direction = 'rtl';
+    const aLines = wrapText(ctx, _shareData.arab, contentW);
+    const aLH    = arabFS * 1.46;
+    const aH     = aLines.length * aLH;
+
+    // terjemah
+    ctx.font = `400 italic ${trFS}px Georgia, "New York", "Times New Roman", serif`;
+    ctx.direction = 'ltr';
+    const tLines = _shareData.terjemah ? wrapText(ctx, _shareData.terjemah, contentW * 0.86) : [];
+    const tLH    = trFS * 1.68;
+    const tH     = tLines.length * tLH;
+
+    const total = labelFontSize + gapLabelDiv + 1 + gapDivArab + aH
+                + (tH ? gapArabTr + tH : 0);
+    return { aLines, aLH, aH, tLines, tLH, tH, total };
+  }
+
+  // Binary-search the largest arab font that fits
+  let arabFS = arabFontMax;
+  let trFS   = trFontMax;
+  let layout = measureLayout(arabFS, trFS);
+
+  // Available vertical for content (canvas height is dynamic — we'll set it after)
+  // First pass: find fonts that fit within a max canvas height
+  const maxH = isPortrait ? 1920 : 1080;
+  const availH = maxH - padY * 2 - footerH;
+
+  while (layout.total > availH && arabFS > arabFontMin) {
+    arabFS = Math.max(arabFontMin, arabFS - 4);
+    trFS   = Math.max(trFontMin, Math.round(arabFS * (trFontMax / arabFontMax)));
+    layout = measureLayout(arabFS, trFS);
+  }
+
+  // ─── STEP 2: set canvas height dynamically ───
+  // For long ayat in portrait: canvas can grow up to 1920
+  // For square: always 1080
+  let H;
+  if (isPortrait) {
+    // Minimum 1350 (IG story short), max 1920
+    const needed = layout.total + padY * 2 + footerH;
+    H = Math.min(1920, Math.max(1350, needed));
+  } else {
+    H = 1080;
+  }
+  canvas.width = W; canvas.height = H;
+
+  // ─── BACKGROUND ───
+  ctx.fillStyle = T.bg;
+  ctx.fillRect(0, 0, W, H);
+  const vig = ctx.createRadialGradient(W/2, H/2, H * 0.22, W/2, H/2, H * 0.82);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, T.bgVignette);
+  ctx.fillStyle = vig;
   ctx.fillRect(0, 0, W, H);
 
-  // Atmospheric glow orbs (Apple-style depth)
-  const orb1 = ctx.createRadialGradient(W * 0.2, H * 0.25, 0, W * 0.2, H * 0.25, W * 0.55);
-  orb1.addColorStop(0, T.bgAccent1);
-  orb1.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = orb1;
-  ctx.fillRect(0, 0, W, H);
+  // ─── STEP 3: vertical centering ───
+  const centerY = H * (isPortrait ? 0.46 : 0.50);
+  let curY = centerY - layout.total / 2 + labelFontSize;
+  // Clamp so content never starts too close to top
+  curY = Math.max(padY + labelFontSize, curY);
 
-  const orb2 = ctx.createRadialGradient(W * 0.85, H * 0.75, 0, W * 0.85, H * 0.75, W * 0.5);
-  orb2.addColorStop(0, T.bgAccent2);
-  orb2.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = orb2;
-  ctx.fillRect(0, 0, W, H);
-
-  // ══════════════════════════════════════
-  // DECORATIVE ARABIC CALLIGRAPHY BG
-  // ══════════════════════════════════════
-  ctx.save();
-  ctx.globalAlpha = 0.04;
-  ctx.font = `700 ${isPortrait ? 520 : 420}px "Noto Naskh Arabic", serif`;
-  ctx.textAlign = 'center';
-  ctx.direction = 'rtl';
-  ctx.fillStyle = T.text;
-  ctx.fillText('ﷲ', W / 2, isPortrait ? H * 0.62 : H * 0.62);
-  ctx.globalAlpha = 1;
-  ctx.restore();
-
-  // ══════════════════════════════════════
-  // CARD — frosted glass Apple style
-  // ══════════════════════════════════════
-  const marginX = isPortrait ? 60 : 60;
-  const cx = marginX;
-  const cw = W - marginX * 2;
-  const cardTopRatio = isPortrait ? 0.14 : 0.10;
-  const cardHeightRatio = isPortrait ? 0.72 : 0.80;
-  const cy = Math.floor(H * cardTopRatio);
-  const ch = Math.floor(H * cardHeightRatio);
-  const cr = 44;
-
-  // Card shadow — soft and deep
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.35)';
-  ctx.shadowBlur = 80;
-  ctx.shadowOffsetY = 20;
-  roundRect(ctx, cx, cy, cw, ch, cr);
-  ctx.fillStyle = T.card;
-  ctx.fill();
-  ctx.restore();
-
-  // Card glass fill
-  roundRect(ctx, cx, cy, cw, ch, cr);
-  ctx.fillStyle = T.card;
-  ctx.fill();
-
-  // Card shimmer highlight (top edge catches light)
-  const shimmerGrad = ctx.createLinearGradient(cx, cy, cx, cy + ch * 0.5);
-  shimmerGrad.addColorStop(0, T.shimmer);
-  shimmerGrad.addColorStop(0.4, 'rgba(255,255,255,0)');
-  roundRect(ctx, cx, cy, cw, ch, cr);
-  ctx.fillStyle = shimmerGrad;
-  ctx.fill();
-
-  // Card border
-  roundRect(ctx, cx + 0.75, cy + 0.75, cw - 1.5, ch - 1.5, cr);
-  ctx.strokeStyle = T.cardBorder;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  // ══════════════════════════════════════
-  // GRADIENT ACCENT BAR — top of card
-  // ══════════════════════════════════════
-  const barH = isPortrait ? 6 : 5;
-  const barGrad = ctx.createLinearGradient(cx, 0, cx + cw, 0);
-  barGrad.addColorStop(0, T.accentGrad[0]);
-  barGrad.addColorStop(1, T.accentGrad[1]);
-  // Clip to top of card rounded corners
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cx + cr, cy);
-  ctx.lineTo(cx + cw - cr, cy);
-  ctx.arcTo(cx + cw, cy, cx + cw, cy + cr, cr);
-  ctx.lineTo(cx + cw, cy + barH);
-  ctx.lineTo(cx, cy + barH);
-  ctx.arcTo(cx, cy, cx + cr, cy, cr);
-  ctx.closePath();
-  ctx.fillStyle = barGrad;
-  ctx.fill();
-  ctx.restore();
-
-  // ══════════════════════════════════════
-  // CONTENT LAYOUT
-  // ══════════════════════════════════════
-  const pad = isPortrait ? 80 : 80;
-  const contentX = cx + pad;
-  const contentW = cw - pad * 2;
-  const contentRight = cx + cw - pad;
-
-  // ── Surah name (top label) ──
-  const labelY = cy + (isPortrait ? 88 : 78);
-  const surahLabel = _shareData.surahName.toUpperCase();
-  ctx.font = `600 ${isPortrait ? 22 : 20}px -apple-system, "SF Pro Text", sans-serif`;
+  // ─── LABEL ───
+  ctx.font = `500 ${labelFontSize}px ${sfStack}`;
   ctx.textAlign = 'center';
   ctx.direction = 'ltr';
-  ctx.letterSpacing = '0.12em';
+  ctx.fillStyle = T.label;
+  ctx.fillText(`${_shareData.surahName.toUpperCase()}  ·  AYAT ${_shareData.ayatNum}`, midX, curY);
+  curY += gapLabelDiv;
 
-  // Label badge pill
-  const lbText = `${surahLabel}  ·  ${_shareData.ayatNum}`;
-  const lbW = ctx.measureText(lbText).width + 44;
-  const lbH = isPortrait ? 42 : 38;
-  const lbX = W/2 - lbW/2;
-  const lbY = labelY - lbH * 0.72;
-
-  // Pill background with gradient
-  const pillGrad = ctx.createLinearGradient(lbX, lbY, lbX + lbW, lbY);
-  pillGrad.addColorStop(0, T.accentGrad[0] + '22');
-  pillGrad.addColorStop(1, T.accentGrad[1] + '22');
-  roundRect(ctx, lbX, lbY, lbW, lbH, lbH / 2);
-  ctx.fillStyle = pillGrad;
-  ctx.fill();
-
-  // Pill border gradient
-  roundRect(ctx, lbX + 0.75, lbY + 0.75, lbW - 1.5, lbH - 1.5, lbH / 2);
-  const pillBorder = ctx.createLinearGradient(lbX, lbY, lbX + lbW, lbY);
-  pillBorder.addColorStop(0, T.accentGrad[0] + '55');
-  pillBorder.addColorStop(1, T.accentGrad[1] + '55');
-  ctx.strokeStyle = pillBorder;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  // Pill text
-  const accentGrad2 = ctx.createLinearGradient(lbX, 0, lbX + lbW, 0);
-  accentGrad2.addColorStop(0, T.accentGrad[0]);
-  accentGrad2.addColorStop(1, T.accentGrad[1]);
-  ctx.fillStyle = accentGrad2;
-  ctx.fillText(lbText, W/2, labelY);
-
-  // ── Ornamental divider line ──
-  const ornY = labelY + (isPortrait ? 42 : 36);
-  const ornLen = isPortrait ? 120 : 100;
-  const ornGrad = ctx.createLinearGradient(W/2 - ornLen, ornY, W/2 + ornLen, ornY);
-  ornGrad.addColorStop(0, 'rgba(255,255,255,0)');
-  ornGrad.addColorStop(0.5, T.ornamentColor);
-  ornGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  // ─── HAIRLINE DIVIDER ───
+  const divHalfW = isPortrait ? 72 : 56;
+  const divGrad = ctx.createLinearGradient(midX - divHalfW, curY, midX + divHalfW, curY);
+  divGrad.addColorStop(0, 'rgba(0,0,0,0)');
+  divGrad.addColorStop(0.5, T.divider);
+  divGrad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.beginPath();
-  ctx.moveTo(W/2 - ornLen, ornY);
-  ctx.lineTo(W/2 + ornLen, ornY);
-  ctx.strokeStyle = ornGrad;
+  ctx.moveTo(midX - divHalfW, curY);
+  ctx.lineTo(midX + divHalfW, curY);
+  ctx.strokeStyle = divGrad;
   ctx.lineWidth = 1;
   ctx.stroke();
+  curY += gapDivArab;
 
-  // ── Arabic text — center-aligned, large and bold ──
-  let arabY = ornY + (isPortrait ? 100 : 90);
-  const arabFontSize = isPortrait ? 88 : 78;
-  ctx.font = `600 ${arabFontSize}px "Noto Naskh Arabic", serif`;
+  // ─── ARABIC TEXT ───
+  ctx.font = `600 ${arabFS}px "Noto Naskh Arabic", serif`;
   ctx.textAlign = 'center';
   ctx.direction = 'rtl';
-
-  // Wrap arabic with center alignment
-  const arabLines = wrapText(ctx, _shareData.arab, contentW);
-  const arabLH = isPortrait ? 130 : 118;
-
-  // Draw arabic text with subtle shadow for depth
-  ctx.save();
-  ctx.shadowColor = _shareTheme === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(0,0,0,0.5)';
-  ctx.shadowBlur = 12;
   ctx.fillStyle = T.arabColor;
-  arabLines.forEach(line => {
-    ctx.fillText(line, W/2, arabY);
-    arabY += arabLH;
+  layout.aLines.forEach(line => {
+    ctx.fillText(line, midX, curY);
+    curY += layout.aLH;
   });
-  ctx.restore();
 
-  // ── Ornamental separator between arabic & terjemah ──
-  arabY += isPortrait ? 36 : 28;
-
-  // Dots pattern separator
-  const dotSpacing = 14;
-  const dotCount = 5;
-  const dotsStartX = W/2 - (dotCount - 1) * dotSpacing / 2;
-  for (let i = 0; i < dotCount; i++) {
-    const dotX = dotsStartX + i * dotSpacing;
-    ctx.beginPath();
-    ctx.arc(dotX, arabY, i === 2 ? 3.5 : 2.5, 0, Math.PI * 2);
-    const dotAlpha = i === 2 ? 0.6 : 0.3;
-    ctx.fillStyle = T.accent.replace(')', `, ${dotAlpha})`).replace('#', 'rgba(').replace(/^rgba\(#.*/, T.accent);
-    // safe fallback for solid color
-    ctx.fillStyle = T.accentSoft.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, `rgba($1,$2,$3,${dotAlpha})`);
-    ctx.fill();
-  }
-  arabY += isPortrait ? 50 : 40;
-
-  // ── Terjemah — italic, generous leading ──
-  if (_shareData.terjemah) {
-    ctx.save();
-    ctx.font = `400 ${isPortrait ? 34 : 30}px Georgia, "New York", "Times New Roman", serif`;
+  // ─── TERJEMAH ───
+  if (layout.tLines.length > 0) {
+    curY += gapArabTr - layout.aLH + trFS;
+    ctx.font = `400 italic ${trFS}px Georgia, "New York", "Times New Roman", serif`;
     ctx.textAlign = 'center';
     ctx.direction = 'ltr';
     ctx.fillStyle = T.sub;
-    const trLines = wrapText(ctx, `"${_shareData.terjemah}"`, contentW);
-    const trLH = isPortrait ? 56 : 50;
-    trLines.slice(0, 7).forEach(line => {
-      ctx.fillText(line, W/2, arabY);
-      arabY += trLH;
+    layout.tLines.forEach(line => {
+      ctx.fillText(line, midX, curY);
+      curY += layout.tLH;
     });
-    ctx.restore();
   }
 
-  // ══════════════════════════════════════
-  // FOOTER — watermark at bottom of card
-  // ══════════════════════════════════════
-  const footerY = cy + ch - (isPortrait ? 60 : 52);
-
-  // Subtle line above footer
-  const footerLineGrad = ctx.createLinearGradient(contentX, footerY - 20, contentRight, footerY - 20);
-  footerLineGrad.addColorStop(0, 'rgba(255,255,255,0)');
-  footerLineGrad.addColorStop(0.5, T.divider);
-  footerLineGrad.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.beginPath();
-  ctx.moveTo(contentX + 40, footerY - 20);
-  ctx.lineTo(contentRight - 40, footerY - 20);
-  ctx.strokeStyle = footerLineGrad;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  // Logo mark + domain
-  ctx.font = `500 ${isPortrait ? 22 : 20}px -apple-system, "SF Pro Text", sans-serif`;
+  // ─── FOOTER ───
+  const footerFontSize = isPortrait ? 20 : 17;
+  const footerY = H - (isPortrait ? 72 : 56);
+  ctx.font = `400 ${footerFontSize}px ${sfStack}`;
   ctx.textAlign = 'center';
   ctx.direction = 'ltr';
   ctx.fillStyle = T.footer;
-  ctx.fillText('quran.mungxbt.site', W/2, footerY);
-
-  // ══════════════════════════════════════
-  // BOTTOM BRAND TEXT (outside card, portrait)
-  // ══════════════════════════════════════
-  if (isPortrait) {
-    const brandY = cy + ch + (H - cy - ch) * 0.45;
-    ctx.font = `600 28px -apple-system, "SF Pro Text", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = T.footer;
-    ctx.globalAlpha = 0.7;
-    ctx.fillText('Al-Quran Digital', W/2, brandY);
-    ctx.globalAlpha = 1;
-  }
+  ctx.fillText('quran.mungxbt.site', midX, footerY);
 }
+
 function downloadShare() {
   if (!_shareData) return;
   renderShareCanvas();
@@ -5473,6 +5386,9 @@ body.home-active { overflow: auto; }
     e.preventDefault();
   }
   function preventScrollKeys(e) {
+    // Jangan block kalau user lagi ngetik di input/textarea
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     var keys = { 32:1, 33:1, 34:1, 35:1, 36:1, 37:1, 38:1, 39:1, 40:1 };
     if (keys[e.keyCode]) { e.preventDefault(); return false; }
   }
