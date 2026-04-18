@@ -3404,6 +3404,8 @@ async function loadSurah(n, scrollToAyat = null) {
   if (bcCount) {
     bcCount.textContent = currentJuz ? `Juz ${currentJuz} · ${currentSurah.ay} Ayat · ${currentSurah.t}` : `${currentSurah.ay} Ayat · ${currentSurah.t}`;
   }
+  // Update tombol resume surah sedini mungkin, tidak perlu nunggu render selesai
+  updateSurahResumeBtn(n);
 
   // Hide empty, show loading
   document.getElementById('empty-state').classList.remove('visible');
@@ -3456,7 +3458,6 @@ async function loadSurah(n, scrollToAyat = null) {
 
 function renderSurah(arab, id_data, tajweedAyat = [], latinAyat = [], scrollToAyat = null) {
   const s = currentSurah;
-  updateSurahResumeBtn(s.n);
   const ayats = arab.ayahs;
   const trans = id_data ? id_data.ayahs : [];
 
