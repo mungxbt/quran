@@ -4975,9 +4975,10 @@ function openSurahPlayerFromToolbar() { openSurahPlayer(); }
 initSidebar();
 renderLegend();
 initWaveform();
-authInit();
 updateFloatingAnchor();
-_bootReady = true;
+authInit().then(() => {
+  _bootReady = true;
+});
 document.getElementById('btn-terjemah')?.classList.toggle('active', !!features.terjemah);
 document.getElementById('btn-latin')?.classList.toggle('active', !!features.latin);
 document.getElementById('btn-tajwid')?.classList.toggle('active', !!features.tajwid);
