@@ -4340,6 +4340,16 @@ async function authPullSettings() {
       loadSurah(lastSurah, lastAyat || null);
     }
     _progressPulled = true;
+    // Populate completed surahs cache dari DB supaya _getInProgressSurahs akurat lintas sesi
+    try {
+      const cr = await supaFetch(`/rest/v1/quran_surah_progress?user_id=eq.${authUser.id}&completed=eq.true&select=surah_num`);
+      if (cr.ok) {
+        const rows = await cr.json();
+        const completedNums = rows.map(r => r.surah_num);
+        localStorage.setItem('q_surah_completed', JSON.stringify(completedNums));
+        updateResumeBtn();
+      }
+    } catch {}
   } catch {}
 }
 async function authRefreshToken() {
@@ -4579,7 +4589,14 @@ async function statsUpdateSurahProgress(surahNum, lastAyat, totalAyat) {
         completed_at: completed ? new Date().toISOString() : null
       })
     });
-    if (completed) await statsCheckKhatam();
+    if (completed) {
+      // Cache completed surah ke localStorage supaya _getInProgressSurahs bisa filter tanpa load surah dulu
+      try {
+        const done = JSON.parse(localStorage.getItem('q_surah_completed') || '[]');
+        if (!done.includes(surahNum)) { done.push(surahNum); localStorage.setItem('q_surah_completed', JSON.stringify(done)); }
+      } catch {}
+      await statsCheckKhatam();
+    }
   } catch {}
 }
 
@@ -4989,12 +5006,15 @@ function updateSurahResumeBtn(surahNum) {
 function _getInProgressSurahs() {
   // Ambil semua surah yang pernah dibaca tapi belum selesai (ada last ayat, belum khatam)
   const map = JSON.parse(localStorage.getItem('q_surah_last_ayat') || '{}');
+  const completedList = JSON.parse(localStorage.getItem('q_surah_completed') || '[]');
   const result = [];
   for (const [snStr, lastAyat] of Object.entries(map)) {
     const sn = parseInt(snStr);
     const surah = SURAHS.find(s => s.n === sn);
     if (!surah) continue;
-    // Cek apakah surah ini sudah selesai (semua ayat sudah di-ceklist)
+    // Cek dari cache localStorage dulu (paling reliable lintas sesi)
+    if (completedList.includes(sn)) continue;
+    // Cek dari memory kalau surah ini sudah dibuka di sesi ini
     const confirmed = checkConfirmed[sn] || new Set();
     const session = checkSession[sn] || new Set();
     const totalRead = new Set([...confirmed, ...session]).size;
