@@ -3636,8 +3636,7 @@ function markRead(sn, an, btn) {
   document.getElementById('ayat-'+an)?.classList.add('read');
   lastProgress.lastSurah = sn;
   lastProgress.lastAyat = an;
-  // Kalau surah ini dalam status reset, catat ayat baru di localStorage
-  // supaya bisa di-restore saat buka halaman lagi
+  // Kalau surah ini dalam status reset, catat ayat baru ke localStorage
   try {
     const resets = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
     if (resets[sn]) {
@@ -3819,16 +3818,16 @@ function closeSurahCompleteAndNext() {
 function resetSurahCheck() {
   if (!currentSurah) return;
   const sn = currentSurah.n;
-  if (checkSession[sn] && checkSession[sn].size > 0) checkFlushAll();
+  // Jangan flush session ke DB dulu — langsung clear supaya data sesi ini
+  // tidak ikut ter-pull saat checkLoadSurah nanti
   checkSession[sn] = new Set();
   checkConfirmed[sn] = new Set();
   _surahResetState[sn] = true; // Mark as reset so markRead ignores stale DB confirmed data
-  // Persist reset flag + clear any post-reset local ayat data
+  // Persist reset flag & clear any previous post-reset progress
   try {
     const resets = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
     resets[sn] = Date.now();
     localStorage.setItem('q_surah_reset', JSON.stringify(resets));
-    // Clear ayat yang dibaca setelah reset sebelumnya (mulai sesi baru)
     const postReset = JSON.parse(localStorage.getItem('q_surah_post_reset') || '{}');
     delete postReset[sn];
     localStorage.setItem('q_surah_post_reset', JSON.stringify(postReset));
@@ -4374,33 +4373,42 @@ async function checkLoadSurah(surahNum) {
     const rows = await r.json();
     checkConfirmed[surahNum] = new Set(rows.map(x => x.ayat_num));
 
-    // Cek apakah surah ini dalam status reset (flag di localStorage)
-    let isReset = false;
+    // Cek apakah surah ini sedang dalam status reset
+    let isReset = _surahResetState[surahNum] || false;
     let postResetAyat = [];
     try {
       const resets = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
-      isReset = !!resets[surahNum];
+      if (resets[surahNum]) isReset = true;
       const postReset = JSON.parse(localStorage.getItem('q_surah_post_reset') || '{}');
       postResetAyat = postReset[surahNum] || [];
     } catch {}
 
-    if (isReset || _surahResetState[surahNum]) {
-      // Surah sudah di-reset: jangan render data lama dari DB ke UI.
-      // Hanya render ayat yang memang dibaca SETELAH reset (disimpan lokal).
+    if (isReset) {
+      // Jangan apply data lama dari DB ke UI.
+      // Restore ayat post-reset ke checkSession supaya markRead, updateSurahProg,
+      // dan guard duplicate semuanya konsisten.
       delete _surahResetState[surahNum];
-      if (postResetAyat.length > 0) {
-        postResetAyat.forEach(an => {
-          const btn = document.getElementById(`chk-${surahNum}-${an}`);
-          const wrap = document.getElementById(`ayat-${an}`);
-          if (btn) { btn.classList.add('checked'); btn.textContent = '✓'; btn.title = 'Ayat sudah dibaca'; }
-          if (wrap) wrap.classList.add('read');
-        });
+      checkConfirmed[surahNum] = new Set(); // sembunyikan data lama dari logika
+      checkSession[surahNum] = new Set(postResetAyat);
+      // Pastikan popup selesai tidak muncul saat restore (belum tentu beneran selesai)
+      _surahCompleteShown[surahNum] = true;
+      postResetAyat.forEach(an => {
+        const btn = document.getElementById(`chk-${surahNum}-${an}`);
+        const wrap = document.getElementById(`ayat-${an}`);
+        if (btn) { btn.classList.add('checked'); btn.textContent = '✓'; btn.title = 'Ayat sudah dibaca'; }
+        if (wrap) wrap.classList.add('read');
+      });
+      updateSurahProg();
+      // Kalau ternyata semua ayat memang sudah dibaca di sesi post-reset, boleh show popup
+      const total = SURAHS.find(s => s.n === surahNum)?.ay || 0;
+      if (total && postResetAyat.length >= total) {
+        _surahCompleteShown[surahNum] = false;
         updateSurahProg();
       }
       return;
     }
 
-    delete _surahResetState[surahNum]; // Fresh DB data loaded, reset flag no longer needed
+    delete _surahResetState[surahNum];
     _applyConfirmedToDom(surahNum);
     updateSurahProg();
     const total = SURAHS.find(s => s.n === surahNum)?.ay || 0;
