@@ -550,25 +550,6 @@ body.light .search-field {
 }
 
 /* Toolbar — second bar below nav, floating */
-#btn-resume-surah {
-  display: none;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 20px;
-  border: 1px solid var(--gold);
-  background: transparent;
-  color: var(--gold);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s;
-  flex-shrink: 0;
-}
-#btn-resume-surah.visible { display: flex; }
-#btn-resume-surah:hover { background: rgba(212,168,83,0.12); }
-
 #toolbar {
   position: fixed;
   top: 60px; left: 8px; right: 336px;
@@ -2616,7 +2597,6 @@ body.light .legend-item { background: #ffffff !important; }
       <span class="bc-sep">·</span>
       <span id="bc-count" class="bc-count">Pilih Surah</span>
     </div>
-    <button id="btn-resume-surah" onclick="resumeSurahLastAyat()">↩ Lanjut</button>
     <div class="toolbar-tools">
       <button class="tool-btn" id="btn-terjemah" onclick="toggleFeature('terjemah')">Terjemah</button>
       <button class="tool-btn" id="btn-latin" onclick="toggleFeature('latin')">Latin</button>
@@ -4989,26 +4969,15 @@ function helpOverlayClick(e) { if(e.target===document.getElementById('help-overl
 
 // ── Resume ──
 function updateSurahResumeBtn(surahNum) {
-  const btn = document.getElementById('btn-resume-surah');
-  if (!btn) return;
+  // Auto-scroll ke ayat terakhir saat surah dibuka
   const map = JSON.parse(localStorage.getItem('q_surah_last_ayat') || '{}');
   const lastAyat = map[surahNum];
-  if (lastAyat) {
-    btn.innerHTML = '↩ Ayat ' + lastAyat;
-    btn.classList.add('visible');
-  } else {
-    btn.classList.remove('visible');
-  }
-}
-function resumeSurahLastAyat() {
-  if (!currentSurah) return;
-  const map = JSON.parse(localStorage.getItem('q_surah_last_ayat') || '{}');
-  const lastAyat = map[currentSurah.n];
   if (!lastAyat) return;
+  // Tunggu render selesai baru scroll
   setTimeout(() => {
     const el = document.getElementById('ayat-' + lastAyat);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, 100);
+  }, 600);
 }
 function updateResumeBtn() {
   const btn = document.getElementById('resumeBtn');
@@ -5016,7 +4985,7 @@ function updateResumeBtn() {
     const surah = SURAHS.find(s => s.n === lastProgress.lastSurah);
     const surahName = surah ? surah.l : 'Surah ' + lastProgress.lastSurah;
     const ayatInfo = lastProgress.lastAyat ? ' · ' + lastProgress.lastAyat : '';
-    btn.innerHTML = '↩ ' + surahName + ayatInfo;
+    btn.innerHTML = '↩ Lanjut baca · ' + surahName + ayatInfo;
     btn.classList.add('visible');
   } else {
     btn.classList.remove('visible');
