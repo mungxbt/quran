@@ -1780,6 +1780,46 @@ body.light #assistive-touch {
 #resumeBtn.visible { display: flex; }
 #resumeBtn:hover { background: var(--gold-glow); }
 
+/* Resume dropdown */
+#resumeDropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  background: var(--glass-1);
+  border: 1px solid var(--gold-border);
+  border-radius: 14px;
+  padding: 6px;
+  z-index: 9999;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  backdrop-filter: blur(20px);
+}
+#resumeDropdown.open { display: flex; }
+.resume-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+  color: var(--gold);
+  font-family: var(--sf);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.resume-item:hover { background: var(--gold-glow); }
+.resume-item-ayat {
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.6;
+  font-weight: 400;
+}
+
 /* Autoplay float */
 #autoplay-float {
   position: fixed;
@@ -2538,7 +2578,10 @@ body.light .legend-item { background: #ffffff !important; }
   <a class="nav-wordmark" href="/" onclick="goHome(); return false;">ᮙᮥᮀ</a>
   <span class="nav-pill" onclick="goHome()" style="cursor:pointer;pointer-events:auto;">Al-Quran Digital</span>
   <div class="nav-right">
-    <button id="resumeBtn" onclick="resumeLastPosition()">↩ Lanjut</button>
+    <div style="position:relative;display:inline-flex;">
+      <button id="resumeBtn" onclick="handleResumeClick(event)">↩ Lanjut baca</button>
+      <div id="resumeDropdown"></div>
+    </div>
     <div class="theme-pill" onclick="toggleTheme()">
       <span class="theme-pill-opt" id="theme-light" onclick="event.stopPropagation();setTheme('light')">☀</span>
       <span class="theme-pill-opt active" id="theme-dark" onclick="event.stopPropagation();setTheme('dark')">◗</span>
@@ -3818,12 +3861,11 @@ function closeSurahCompleteAndNext() {
 function resetSurahCheck() {
   if (!currentSurah) return;
   const sn = currentSurah.n;
-  // Jangan flush session ke DB dulu — langsung clear supaya data sesi ini
-  // tidak ikut ter-pull saat checkLoadSurah nanti
+  // Jangan flush session ke DB — langsung clear supaya tidak ter-pull balik
   checkSession[sn] = new Set();
   checkConfirmed[sn] = new Set();
   _surahResetState[sn] = true; // Mark as reset so markRead ignores stale DB confirmed data
-  // Persist reset flag & clear any previous post-reset progress
+  // Persist reset flag & clear post-reset progress lama
   try {
     const resets = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
     resets[sn] = Date.now();
@@ -4384,14 +4426,10 @@ async function checkLoadSurah(surahNum) {
     } catch {}
 
     if (isReset) {
-      // Jangan apply data lama dari DB ke UI.
-      // Restore ayat post-reset ke checkSession supaya markRead, updateSurahProg,
-      // dan guard duplicate semuanya konsisten.
       delete _surahResetState[surahNum];
-      checkConfirmed[surahNum] = new Set(); // sembunyikan data lama dari logika
+      checkConfirmed[surahNum] = new Set();
       checkSession[surahNum] = new Set(postResetAyat);
-      // Pastikan popup selesai tidak muncul saat restore (belum tentu beneran selesai)
-      _surahCompleteShown[surahNum] = true;
+      _surahCompleteShown[surahNum] = true; // Cegah popup muncul salah
       postResetAyat.forEach(an => {
         const btn = document.getElementById(`chk-${surahNum}-${an}`);
         const wrap = document.getElementById(`ayat-${an}`);
@@ -4399,7 +4437,7 @@ async function checkLoadSurah(surahNum) {
         if (wrap) wrap.classList.add('read');
       });
       updateSurahProg();
-      // Kalau ternyata semua ayat memang sudah dibaca di sesi post-reset, boleh show popup
+      // Kalau semua ayat memang sudah selesai post-reset, boleh show popup
       const total = SURAHS.find(s => s.n === surahNum)?.ay || 0;
       if (total && postResetAyat.length >= total) {
         _surahCompleteShown[surahNum] = false;
@@ -4948,29 +4986,94 @@ function updateSurahResumeBtn(surahNum) {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, 600);
 }
+function _getInProgressSurahs() {
+  // Ambil semua surah yang pernah dibaca tapi belum selesai (ada last ayat, belum khatam)
+  const map = JSON.parse(localStorage.getItem('q_surah_last_ayat') || '{}');
+  const result = [];
+  for (const [snStr, lastAyat] of Object.entries(map)) {
+    const sn = parseInt(snStr);
+    const surah = SURAHS.find(s => s.n === sn);
+    if (!surah) continue;
+    // Cek apakah surah ini sudah selesai (semua ayat sudah di-ceklist)
+    const confirmed = checkConfirmed[sn] || new Set();
+    const session = checkSession[sn] || new Set();
+    const totalRead = new Set([...confirmed, ...session]).size;
+    if (totalRead >= surah.ay) continue; // sudah selesai, skip
+    result.push({ sn, surah, lastAyat });
+  }
+  // Urutkan: yang terakhir dibaca (lastProgress) paling atas
+  result.sort((a, b) => {
+    if (a.sn === lastProgress.lastSurah) return -1;
+    if (b.sn === lastProgress.lastSurah) return 1;
+    return a.sn - b.sn;
+  });
+  return result;
+}
 function updateResumeBtn() {
   const btn = document.getElementById('resumeBtn');
-  if (lastProgress.lastSurah) {
-    const surah = SURAHS.find(s => s.n === lastProgress.lastSurah);
-    const surahName = surah ? surah.l : 'Surah ' + lastProgress.lastSurah;
-    const ayatInfo = lastProgress.lastAyat ? ' · ' + lastProgress.lastAyat : '';
-    btn.innerHTML = '↩ Lanjut baca · ' + surahName + ayatInfo;
-    btn.classList.add('visible');
-  } else {
+  const dropdown = document.getElementById('resumeDropdown');
+  const inProgress = _getInProgressSurahs();
+  if (inProgress.length === 0) {
     btn.classList.remove('visible');
+    return;
+  }
+  if (inProgress.length === 1) {
+    // Satu surah: tampil langsung di tombol, klik langsung jump
+    const { surah, lastAyat } = inProgress[0];
+    btn.innerHTML = '↩ Lanjut baca · ' + surah.l + ' · ' + lastAyat;
+    btn.classList.add('visible');
+    if (dropdown) dropdown.classList.remove('open');
+  } else {
+    // Multi surah: tombol generik, klik buka dropdown
+    btn.innerHTML = '↩ Lanjut baca';
+    btn.classList.add('visible');
   }
 }
-function resumeLastPosition() {
-  if (lastProgress.lastSurah) {
-    loadSurah(lastProgress.lastSurah).then(()=>{
-      if (lastProgress.lastAyat) {
-        setTimeout(()=>{
-          const el = document.getElementById('ayat-'+lastProgress.lastAyat);
-          if (el) el.scrollIntoView({behavior:'smooth',block:'center'});
-        }, 800);
-      }
-    });
+function handleResumeClick(e) {
+  e.stopPropagation();
+  const inProgress = _getInProgressSurahs();
+  if (inProgress.length === 0) return;
+  if (inProgress.length === 1) {
+    // Langsung jump
+    _jumpToSurah(inProgress[0].sn, inProgress[0].lastAyat);
+    return;
   }
+  // Buka dropdown
+  const dropdown = document.getElementById('resumeDropdown');
+  if (!dropdown) return;
+  if (dropdown.classList.contains('open')) {
+    dropdown.classList.remove('open');
+    return;
+  }
+  dropdown.innerHTML = inProgress.map(({ sn, surah, lastAyat }) =>
+    `<div class="resume-item" onclick="closeResumeDropdown();_jumpToSurah(${sn},${lastAyat})">
+      <span>↩ ${surah.l}</span>
+      <span class="resume-item-ayat">Ayat ${lastAyat}</span>
+    </div>`
+  ).join('');
+  dropdown.classList.add('open');
+  // Tutup kalau klik di luar
+  setTimeout(() => {
+    document.addEventListener('click', closeResumeDropdown, { once: true });
+  }, 10);
+}
+function closeResumeDropdown() {
+  const dropdown = document.getElementById('resumeDropdown');
+  if (dropdown) dropdown.classList.remove('open');
+}
+function _jumpToSurah(sn, lastAyat) {
+  loadSurah(sn).then(() => {
+    if (lastAyat) {
+      setTimeout(() => {
+        const el = document.getElementById('ayat-' + lastAyat);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 800);
+    }
+  });
+}
+function resumeLastPosition() {
+  // Legacy fallback
+  if (lastProgress.lastSurah) _jumpToSurah(lastProgress.lastSurah, lastProgress.lastAyat);
 }
 
 // ── Player surah open ──
