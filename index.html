@@ -4201,22 +4201,29 @@ async function authPullSettings() {
     const r = await supaFetch(`/rest/v1/quran_progress?user_id=eq.${authUser.id}&select=*`);
     if (!r.ok) return;
     const rows = await r.json();
-    if (!rows.length) return;
-    const d = rows[0];
+    const d = rows[0] || {};
     if (d.features) {
       try { Object.assign(features, JSON.parse(d.features)); } catch {}
     }
-    if (d.last_surah) {
-      lastProgress.lastSurah = d.last_surah;
-      lastProgress.lastAyat = d.last_ayat || null;
+
+    // Ambil last_surah/ayat dari Supabase, fallback ke key lama kalau kosong
+    const lastSurah = d.last_surah
+      || parseInt(localStorage.getItem('q_last_surah')) || null;
+    const lastAyat  = d.last_ayat
+      || parseInt(localStorage.getItem('q_last_ayat'))  || null;
+
+    if (lastSurah) {
+      lastProgress.lastSurah = lastSurah;
+      lastProgress.lastAyat  = lastAyat;
     }
+
     document.getElementById('btn-terjemah')?.classList.toggle('active', !!features.terjemah);
     document.getElementById('btn-latin')?.classList.toggle('active', !!features.latin);
     document.getElementById('btn-tajwid')?.classList.toggle('active', !!features.tajwid);
     applyClasses();
     updateResumeBtn();
-    if (!currentSurah && d.last_surah) {
-      loadSurah(d.last_surah, d.last_ayat || null);
+    if (!currentSurah && lastSurah) {
+      loadSurah(lastSurah, lastAyat || null);
     }
   } catch {}
 }
