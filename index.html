@@ -814,7 +814,9 @@ body.light .surah-header {
   box-shadow: 0 1px 4px rgba(0,0,0,0.12);
   position: relative;
   overflow: hidden;
-  touch-action: pan-x pan-y;
+  /* "manipulation" = pan + pinch-zoom OK, tapi double-tap zoom DISABLED — Safari safe */
+  touch-action: manipulation;
+  -ms-touch-action: manipulation;
 }
 .ayat-wrap:hover {
   background: var(--bg-mid);
@@ -4989,21 +4991,10 @@ body.light #complete-hadist-block {
   });
 
   // Mobile: double-tap via touch (300 ms window)
-  // iOS Safari zoom fix: prevent default on touchstart saat tap kedua
-  // agar Safari tidak sempat trigger zoom sebelum touchend
+  // touch-action: manipulation di CSS sudah disable double-tap zoom Safari
+  // sehingga JS hanya perlu detect tap kedua dan trigger markRead
   let _lastTap = 0;
   let _lastTarget = null;
-  document.addEventListener('touchstart', function (e) {
-    const wrap = e.target.closest('.ayat-wrap');
-    if (!wrap) return;
-    if (e.target.closest('button')) return;
-    const now = Date.now();
-    if (_lastTarget === wrap && now - _lastTap < 300) {
-      // Tap kedua di card yang sama — prevent zoom iOS Safari
-      e.preventDefault();
-    }
-  }, { passive: false });
-
   document.addEventListener('touchend', function (e) {
     const wrap = e.target.closest('.ayat-wrap');
     if (!wrap) return;
