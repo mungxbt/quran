@@ -3866,9 +3866,26 @@ function resetSurahCheck() {
   checkSession[sn] = new Set();
   checkConfirmed[sn] = new Set();
   _surahResetState[sn] = true;
+  // Simpan reset_at ke DB supaya sync semua device
+  const resetTimestamp = new Date().toISOString();
+  if (authUser) {
+    supaFetch('/rest/v1/quran_surah_progress', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({
+        user_id: authUser.id,
+        surah_num: sn,
+        total_ayat: currentSurah.ay || 0,
+        reset_at: resetTimestamp,
+        completed: false,
+        last_ayat: 0
+      })
+    }).catch(() => {});
+  }
+  // Simpan juga ke localStorage sebagai cache cepat (fallback)
   try {
     const resets = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
-    resets[sn] = Date.now();
+    resets[sn] = resetTimestamp;
     localStorage.setItem('q_surah_reset', JSON.stringify(resets));
     const postReset = JSON.parse(localStorage.getItem('q_surah_post_reset') || '{}');
     delete postReset[sn];
@@ -4419,10 +4436,29 @@ async function checkLoadSurah(surahNum) {
     let isReset = _surahResetState[surahNum] || false;
     let postResetAyat = [];
     try {
+      // Cek localStorage sebagai cache cepat
       const resets = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
       if (resets[surahNum]) isReset = true;
       postResetAyat = (JSON.parse(localStorage.getItem('q_surah_post_reset') || '{}')[surahNum]) || [];
     } catch {}
+    // Kalau localStorage tidak ada reset flag, cek DB (untuk device lain yang tidak punya cache)
+    if (!isReset && authUser) {
+      try {
+        const rp = await supaFetch(
+          `/rest/v1/quran_surah_progress?user_id=eq.${authUser.id}&surah_num=eq.${surahNum}&select=reset_at`
+        );
+        if (rp.ok) {
+          const [prog] = await rp.json();
+          if (prog?.reset_at) {
+            isReset = true;
+            // Sync ke localStorage sebagai cache
+            const resets = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
+            resets[surahNum] = prog.reset_at;
+            localStorage.setItem('q_surah_reset', JSON.stringify(resets));
+          }
+        }
+      } catch {}
+    }
     if (isReset) {
       delete _surahResetState[surahNum];
       checkConfirmed[surahNum] = new Set();
@@ -4436,7 +4472,23 @@ async function checkLoadSurah(surahNum) {
       });
       updateSurahProg();
       const total = SURAHS.find(s => s.n === surahNum)?.ay || 0;
-      if (total && postResetAyat.length >= total) { _surahCompleteShown[surahNum] = false; updateSurahProg(); }
+      if (total && postResetAyat.length >= total) {
+        _surahCompleteShown[surahNum] = false;
+        // Selesai post-reset: hapus reset_at dari DB
+        if (authUser) {
+          supaFetch('/rest/v1/quran_surah_progress', {
+            method: 'POST',
+            headers: { 'Prefer': 'resolution=merge-duplicates' },
+            body: JSON.stringify({ user_id: authUser.id, surah_num: surahNum, reset_at: null })
+          }).catch(() => {});
+        }
+        try {
+          const resets = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
+          delete resets[surahNum];
+          localStorage.setItem('q_surah_reset', JSON.stringify(resets));
+        } catch {}
+        updateSurahProg();
+      }
       return;
     }
     delete _surahResetState[surahNum];
@@ -4994,34 +5046,36 @@ async function _fetchInProgressSurahs() {
   if (!authUser) return [];
   try {
     const r = await supaFetch(
-      `/rest/v1/quran_surah_progress?user_id=eq.${authUser.id}&select=surah_num,last_ayat,completed`
+      `/rest/v1/quran_surah_progress?user_id=eq.${authUser.id}&select=surah_num,last_ayat,completed,reset_at`
     );
     if (!r.ok) return [];
     const rows = await r.json();
-    // Baca reset flags dan post-reset data sekali di luar loop
-    let resetFlags = {}, postResetMap = {};
-    try {
-      resetFlags = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
-      postResetMap = JSON.parse(localStorage.getItem('q_surah_post_reset') || '{}');
-    } catch {}
+    // Baca localStorage sebagai cache cepat untuk post-reset ayats
+    let postResetMap = {};
+    try { postResetMap = JSON.parse(localStorage.getItem('q_surah_post_reset') || '{}'); } catch {}
 
     const result = [];
     for (const row of rows) {
       const sn = row.surah_num;
       const surah = SURAHS.find(s => s.n === sn);
       if (!surah) continue;
-      const isReset = !!resetFlags[sn];
-      const postResetAyat = postResetMap[sn] || [];
 
+      // Cek reset_at dari DB — ini sumber kebenaran, sync semua device
+      const isReset = !!row.reset_at;
       if (isReset) {
-        // Surah di-reset: abaikan completed dari DB, hitung dari post-reset saja
-        if (postResetAyat.length === 0) continue;           // belum baca sama sekali post-reset
-        if (postResetAyat.length >= surah.ay) continue;     // sudah selesai post-reset
-        result.push({ sn, surah, lastAyat: Math.max(...postResetAyat) });
+        // Surah di-reset: hitung dari post-reset ayats di localStorage
+        // (localStorage masih valid di device yang sama; device lain akan fetch dari DB)
+        const postResetAyat = postResetMap[sn] || [];
+        // Juga cek dari session memory (kalau sudah baca di sesi ini post-reset)
+        const sessionAyat = checkSession[sn] ? [...checkSession[sn]] : [];
+        const allPostReset = [...new Set([...postResetAyat, ...sessionAyat])];
+        if (allPostReset.length === 0) continue;        // belum baca sama sekali post-reset
+        if (allPostReset.length >= surah.ay) continue;  // sudah selesai post-reset
+        result.push({ sn, surah, lastAyat: row.last_ayat || Math.max(...allPostReset) });
         continue;
       }
 
-      // Tidak dalam reset state — percaya data DB
+      // Tidak dalam reset state — percaya completed dari DB
       if (row.completed) continue;
 
       // Cek dari memory kalau surah sudah selesai di sesi ini
