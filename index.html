@@ -4178,8 +4178,12 @@ async function authSignOut() {
   toast('Logged out');
   authUserCloseModal();
 }
+let _progressPulled = false;
 async function authPushSettings() {
   if (!authUser) return;
+  // Jangan push kalau progress belum di-pull dari Supabase dulu
+  // supaya tidak overwrite data yang lebih baru dengan data kosong
+  if (!_progressPulled) return;
   const payload = {
     user_id: authUser.id,
     last_juz: currentJuz || null,
@@ -4225,6 +4229,7 @@ async function authPullSettings() {
     if (!currentSurah && lastSurah) {
       loadSurah(lastSurah, lastAyat || null);
     }
+    _progressPulled = true;
   } catch {}
 }
 async function authRefreshToken() {
