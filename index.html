@@ -4964,8 +4964,15 @@ function helpOverlayClick(e) { if(e.target===document.getElementById('help-overl
 // ── Resume ──
 function updateResumeBtn() {
   const btn = document.getElementById('resumeBtn');
-  if (lastProgress.lastSurah) btn.classList.add('visible');
-  else btn.classList.remove('visible');
+  if (lastProgress.lastSurah) {
+    const surah = SURAHS.find(s => s.n === lastProgress.lastSurah);
+    const surahName = surah ? surah.l : 'Surah ' + lastProgress.lastSurah;
+    const ayatInfo = lastProgress.lastAyat ? ' · ' + lastProgress.lastAyat : '';
+    btn.innerHTML = '↩ ' + surahName + ayatInfo;
+    btn.classList.add('visible');
+  } else {
+    btn.classList.remove('visible');
+  }
 }
 function resumeLastPosition() {
   if (lastProgress.lastSurah) {
