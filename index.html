@@ -2752,10 +2752,10 @@ body.light .legend-item { background: #ffffff !important; }
       <div class="share-ctrl-group">
         <span class="share-ctrl-label">Tema</span>
         <div class="share-ctrl-btns">
-          <button class="share-dot-btn" data-theme="dark" onclick="setShareTheme(this,'dark')" title="Gelap">
+          <button class="share-dot-btn active" data-theme="dark" onclick="setShareTheme(this,'dark')" title="Gelap">
             <span class="share-dot-swatch" style="background:#141414;border-color:rgba(255,255,255,0.18)"></span>
           </button>
-          <button class="share-dot-btn active" data-theme="light" onclick="setShareTheme(this,'light')" title="Terang">
+          <button class="share-dot-btn" data-theme="light" onclick="setShareTheme(this,'light')" title="Terang">
             <span class="share-dot-swatch" style="background:#f2efe8;border-color:rgba(0,0,0,0.15)"></span>
           </button>
           <button class="share-dot-btn" data-theme="amber" onclick="setShareTheme(this,'amber')" title="Krem">
@@ -2769,11 +2769,11 @@ body.light .legend-item { background: #ffffff !important; }
       <div class="share-ctrl-group">
         <span class="share-ctrl-label">Ukuran</span>
         <div class="share-ctrl-btns">
-          <button class="share-ratio-chip active" data-ratio="square" onclick="setShareRatio(this,'square')">
+          <button class="share-ratio-chip" data-ratio="square" onclick="setShareRatio(this,'square')">
             <svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="2" width="16" height="16" rx="3"/></svg>
             1:1
           </button>
-          <button class="share-ratio-chip" data-ratio="portrait" onclick="setShareRatio(this,'portrait')">
+          <button class="share-ratio-chip active" data-ratio="portrait" onclick="setShareRatio(this,'portrait')">
             <svg width="8" height="11" viewBox="0 0 14 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="1" y="1" width="12" height="18" rx="3"/></svg>
             9:16
           </button>
@@ -4614,8 +4614,8 @@ function showAchievementToast(ach) {
 
 // ── Share ──
 let _shareData = null;
-let _shareTheme = 'light';
-let _shareRatio = 'square'; // 'square' = 1:1, 'portrait' = 9:16
+let _shareTheme = 'dark';
+let _shareRatio = 'portrait'; // 'square' = 1:1, 'portrait' = 9:16
 const SHARE_THEMES = {
   light: {
     bg: '#f2efe8',
@@ -4659,16 +4659,14 @@ function openShare(sn, an) {
   };
   document.getElementById('share-overlay').classList.add('open');
 
-  // Load Arabic font explicitly then wait for document.fonts.ready before rendering
-  const fontUrl = 'https://fonts.gstatic.com/s/notonaskharabic/v36/RrQ5bpV-9Dd1b1OAGO6G9OH7_3jBqEu1zGJz.woff2';
-  const arabicFont = new FontFace('Noto Naskh Arabic', `url(${fontUrl})`);
-  arabicFont.load().then(f => {
-    document.fonts.add(f);
-    return document.fonts.ready;
-  }).catch(() => {
-    return document.fonts.ready;
-  }).then(() => {
+  // Paksa load font Arabic dulu sebelum render
+  const arabFontStr = '600 80px "LPMQIsepMisbah", "Noto Naskh Arabic", serif';
+  Promise.all([
+    document.fonts.load(arabFontStr, '\u0628\u0633\u0645 \u0627\u0644\u0644\u0647'),
+    document.fonts.load('400 italic 28px Georgia', 'abc')
+  ]).then(() => {
     renderShareCanvas();
+    setTimeout(renderShareCanvas, 250);
   });
 }
 function closeShare(e) { if (e.target === document.getElementById('share-overlay')) closeShareBtn(); }
@@ -4733,9 +4731,10 @@ function renderShareCanvas() {
   const midX       = W / 2;
   const contentW   = W - padX * 2;
   const labelFontSize = isPortrait ? 24 : 20;
-  const gapLabelDiv   = isPortrait ? 28 : 24;
-  const gapDivArab    = isPortrait ? 64 : 52;
-  const gapArabTr     = isPortrait ? 60 : 48;
+  const gapLabelDiv   = isPortrait ? 20 : 16;
+  const GAP           = isPortrait ? 60 : 48;  // jarak seragam: label→arab & arab→terjemah
+  const gapDivArab    = GAP;
+  const gapArabTr     = GAP;
   const sfStack = '-apple-system, "SF Pro Text", "Helvetica Neue", sans-serif';
 
   // ─── STEP 1: auto-scale arabic font to fit ───
@@ -4745,23 +4744,34 @@ function renderShareCanvas() {
   const trFontMax    = isPortrait ? 34  : 28;
   const trFontMin    = isPortrait ? 20  : 17;
 
+  const MAX_ARAB_LINES = isPortrait ? 5 : 4;
+  const MAX_TR_LINES   = isPortrait ? 6 : 5;
+
+  function truncateLines(lines, max) {
+    if (lines.length <= max) return lines;
+    const cut = lines.slice(0, max);
+    cut[max - 1] = cut[max - 1].replace(/[\s؀-ۿ]+$/, '').trimEnd() + '…';
+    return cut;
+  }
+
   function measureLayout(arabFS, trFS) {
     // arab
-    ctx.font = `600 ${arabFS}px "Noto Naskh Arabic", serif`;
+    ctx.font = `600 ${arabFS}px "LPMQIsepMisbah", "Noto Naskh Arabic", serif`;
     ctx.direction = 'rtl';
-    const aLines = wrapText(ctx, _shareData.arab, contentW);
-    const aLH    = arabFS * 1.46;
+    const aRaw   = wrapText(ctx, _shareData.arab, contentW);
+    const aLines = truncateLines(aRaw, MAX_ARAB_LINES);
+    const aLH    = arabFS * 2.0;
     const aH     = aLines.length * aLH;
 
     // terjemah
     ctx.font = `400 italic ${trFS}px Georgia, "New York", "Times New Roman", serif`;
     ctx.direction = 'ltr';
-    const tLines = _shareData.terjemah ? wrapText(ctx, _shareData.terjemah, contentW * 0.86) : [];
+    const tRaw   = _shareData.terjemah ? wrapText(ctx, _shareData.terjemah, contentW * 0.86) : [];
+    const tLines = truncateLines(tRaw, MAX_TR_LINES);
     const tLH    = trFS * 1.68;
     const tH     = tLines.length * tLH;
 
-    const total = labelFontSize + gapLabelDiv + 1 + gapDivArab + aH
-                + (tH ? gapArabTr + tH : 0);
+    const total = aH + (tH ? GAP + tH : 0) + GAP + labelFontSize;
     return { aLines, aLH, aH, tLines, tLH, tH, total };
   }
 
@@ -4786,9 +4796,8 @@ function renderShareCanvas() {
   // For square: always 1080
   let H;
   if (isPortrait) {
-    // Minimum 1350 (IG story short), max 1920
-    const needed = layout.total + padY * 2 + footerH;
-    H = Math.min(1920, Math.max(1350, needed));
+    // Fixed 9:16 = 1080x1920
+    H = 1920;
   } else {
     H = 1080;
   }
@@ -4804,35 +4813,18 @@ function renderShareCanvas() {
   ctx.fillRect(0, 0, W, H);
 
   // ─── STEP 3: vertical centering ───
-  const centerY = H * (isPortrait ? 0.46 : 0.50);
-  let curY = centerY - layout.total / 2 + labelFontSize;
-  // Clamp so content never starts too close to top
-  curY = Math.max(padY + labelFontSize, curY);
-
-  // ─── LABEL ───
-  ctx.font = `500 ${labelFontSize}px ${sfStack}`;
-  ctx.textAlign = 'center';
-  ctx.direction = 'ltr';
-  ctx.fillStyle = T.label;
-  ctx.fillText(`${_shareData.surahName.toUpperCase()}  ·  AYAT ${_shareData.ayatNum}`, midX, curY);
-  curY += gapLabelDiv;
-
-  // ─── HAIRLINE DIVIDER ───
-  const divHalfW = isPortrait ? 72 : 56;
-  const divGrad = ctx.createLinearGradient(midX - divHalfW, curY, midX + divHalfW, curY);
-  divGrad.addColorStop(0, 'rgba(0,0,0,0)');
-  divGrad.addColorStop(0.5, T.divider);
-  divGrad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.beginPath();
-  ctx.moveTo(midX - divHalfW, curY);
-  ctx.lineTo(midX + divHalfW, curY);
-  ctx.strokeStyle = divGrad;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  curY += gapDivArab;
+  // Layout: [ARAB] GAP [TERJEMAH] GAP [LABEL] — label di bawah
+  const totalH = layout.aH
+               + (layout.tH ? GAP + layout.tH : 0)
+               + GAP + labelFontSize;
+  const contentAreaTop    = padY;
+  const contentAreaBottom = H - footerH - padY * 0.5;
+  const contentAreaMid    = (contentAreaTop + contentAreaBottom) / 2;
+  let curY = contentAreaMid - totalH / 2;
+  curY = Math.max(padY, curY);
 
   // ─── ARABIC TEXT ───
-  ctx.font = `600 ${arabFS}px "Noto Naskh Arabic", serif`;
+  ctx.font = `600 ${arabFS}px "LPMQIsepMisbah", "Noto Naskh Arabic", serif`;
   ctx.textAlign = 'center';
   ctx.direction = 'rtl';
   ctx.fillStyle = T.arabColor;
@@ -4843,7 +4835,7 @@ function renderShareCanvas() {
 
   // ─── TERJEMAH ───
   if (layout.tLines.length > 0) {
-    curY += gapArabTr - layout.aLH + trFS;
+    curY += GAP;
     ctx.font = `400 italic ${trFS}px Georgia, "New York", "Times New Roman", serif`;
     ctx.textAlign = 'center';
     ctx.direction = 'ltr';
@@ -4853,6 +4845,14 @@ function renderShareCanvas() {
       curY += layout.tLH;
     });
   }
+
+  // ─── LABEL (nama surah + ayat) — di bawah terjemah ───
+  curY += GAP;
+  ctx.font = `500 ${labelFontSize}px ${sfStack}`;
+  ctx.textAlign = 'center';
+  ctx.direction = 'ltr';
+  ctx.fillStyle = T.label;
+  ctx.fillText(`${_shareData.surahName.toUpperCase()}  ·  AYAT ${_shareData.ayatNum}`, midX, curY);
 
   // ─── FOOTER ───
   const footerFontSize = isPortrait ? 20 : 17;
