@@ -2107,18 +2107,37 @@ body.light #assistive-touch {
   overflow: hidden;
   line-height: 0;
   box-shadow: 0 4px 20px rgba(0,0,0,0.25);
-  max-height: calc(92vh - 130px);
+  max-height: calc(92vh - 180px);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 #share-canvas-wrap canvas {
   max-width: 100%;
-  max-height: calc(92vh - 130px);
+  max-height: calc(92vh - 180px);
   width: auto;
   height: auto;
   display: block;
   border-radius: 12px;
+}
+@media (max-height: 700px) {
+  #share-canvas-wrap,
+  #share-canvas-wrap canvas {
+    max-height: calc(92vh - 200px);
+  }
+}
+@media (max-width: 480px) {
+  #share-modal {
+    max-height: 88vh;
+    border-radius: 20px;
+  }
+  #share-canvas-wrap,
+  #share-canvas-wrap canvas {
+    max-height: calc(88vh - 210px);
+  }
+  .share-controls-bar {
+    padding: 8px 10px;
+  }
 }
 
 .share-header {
