@@ -4462,9 +4462,35 @@ async function checkLoadSurah(surahNum) {
     if (isReset) {
       delete _surahResetState[surahNum];
       checkConfirmed[surahNum] = new Set();
-      checkSession[surahNum] = new Set(postResetAyat);
+      // Fetch ayat yang dibaca SETELAH reset dari DB (read_at > reset_at)
+      // Ini sumber kebenaran lintas device
+      let dbPostResetAyat = [];
+      try {
+        const resetAt = (() => {
+          try { return (JSON.parse(localStorage.getItem('q_surah_reset') || '{}')[surahNum]) || null; } catch { return null; }
+        })();
+        if (resetAt && authUser) {
+          const rPost = await supaFetch(
+            `/rest/v1/quran_ayat_log?user_id=eq.${authUser.id}&surah_num=eq.${surahNum}&read_at=gt.${encodeURIComponent(resetAt)}&select=ayat_num`
+          );
+          if (rPost.ok) {
+            const postRows = await rPost.json();
+            dbPostResetAyat = postRows.map(r => r.ayat_num);
+            // Sync ke localStorage supaya checkFlushSingleAyat bisa pakai
+            try {
+              const postReset = JSON.parse(localStorage.getItem('q_surah_post_reset') || '{}');
+              postReset[surahNum] = dbPostResetAyat;
+              localStorage.setItem('q_surah_post_reset', JSON.stringify(postReset));
+            } catch {}
+          }
+        }
+      } catch {}
+      // Merge dengan session memory (ayat yang baru di-tap tapi belum ke DB)
+      const sessionAyat = checkSession[surahNum] ? [...checkSession[surahNum]] : [];
+      const allPostReset = [...new Set([...dbPostResetAyat, ...sessionAyat])];
+      checkSession[surahNum] = new Set(allPostReset);
       _surahCompleteShown[surahNum] = true;
-      postResetAyat.forEach(an => {
+      allPostReset.forEach(an => {
         const btn = document.getElementById(`chk-${surahNum}-${an}`);
         const wrap = document.getElementById(`ayat-${an}`);
         if (btn) { btn.classList.add('checked'); btn.textContent = '✓'; btn.title = 'Ayat sudah dibaca'; }
@@ -4472,9 +4498,9 @@ async function checkLoadSurah(surahNum) {
       });
       updateSurahProg();
       const total = SURAHS.find(s => s.n === surahNum)?.ay || 0;
-      if (total && postResetAyat.length >= total) {
+      if (total && allPostReset.length >= total) {
         _surahCompleteShown[surahNum] = false;
-        // Selesai post-reset: hapus reset_at dari DB
+        // Selesai post-reset: hapus reset_at dari DB dan localStorage
         if (authUser) {
           supaFetch('/rest/v1/quran_surah_progress', {
             method: 'POST',
@@ -5063,15 +5089,15 @@ async function _fetchInProgressSurahs() {
       // Cek reset_at dari DB — ini sumber kebenaran, sync semua device
       const isReset = !!row.reset_at;
       if (isReset) {
-        // Surah di-reset: hitung dari post-reset ayats di localStorage
-        // (localStorage masih valid di device yang sama; device lain akan fetch dari DB)
-        const postResetAyat = postResetMap[sn] || [];
-        // Juga cek dari session memory (kalau sudah baca di sesi ini post-reset)
-        const sessionAyat = checkSession[sn] ? [...checkSession[sn]] : [];
-        const allPostReset = [...new Set([...postResetAyat, ...sessionAyat])];
-        if (allPostReset.length === 0) continue;        // belum baca sama sekali post-reset
-        if (allPostReset.length >= surah.ay) continue;  // sudah selesai post-reset
-        result.push({ sn, surah, lastAyat: row.last_ayat || Math.max(...allPostReset) });
+        // Surah di-reset: last_ayat dari DB sudah di-update tiap markRead (via statsUpdateSurahProgress)
+        // last_ayat di sini adalah ayat terakhir post-reset yang sudah ke DB
+        // Kalau 0 atau null berarti belum baca sama sekali post-reset
+        const lastAyatPostReset = row.last_ayat || 0;
+        // Cek juga session memory (ayat baru yang belum ke DB)
+        const sessionSize = checkSession[sn]?.size || 0;
+        if (lastAyatPostReset === 0 && sessionSize === 0) continue; // belum baca post-reset
+        if (row.completed) continue; // sudah selesai post-reset
+        result.push({ sn, surah, lastAyat: lastAyatPostReset || 1 });
         continue;
       }
 
