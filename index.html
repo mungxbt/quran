@@ -2102,6 +2102,23 @@ body.light #assistive-touch {
   align-items: center;
   justify-content: center;
 }
+@media (max-width: 480px) {
+  #share-modal {
+    max-height: 85vh;
+    border-radius: 20px;
+  }
+  .share-preview {
+    padding: 10px 10px 8px;
+  }
+  .share-controls-bar {
+    padding: 8px 10px;
+    flex-shrink: 0;
+  }
+  #share-canvas-wrap,
+  #share-canvas-wrap canvas {
+    max-height: calc(85vh - 220px) !important;
+  }
+}
 #share-canvas-wrap {
   border-radius: 12px;
   overflow: hidden;
@@ -2217,6 +2234,8 @@ body.light #assistive-touch {
   border-bottom-right-radius: 24px;
   flex-shrink: 0;
   gap: 0;
+  position: relative;
+  z-index: 2;
 }
 .share-ctrl-group {
   display: flex;
