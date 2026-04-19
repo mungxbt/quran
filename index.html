@@ -4451,9 +4451,9 @@ async function checkLoadSurah(surahNum) {
           const [prog] = await rp.json();
           if (prog?.reset_at) {
             isReset = true;
-            // Sync ke localStorage sebagai cache
+            // Sync ISO string dari DB ke localStorage (override nilai lama yang mungkin number)
             const resets = JSON.parse(localStorage.getItem('q_surah_reset') || '{}');
-            resets[surahNum] = prog.reset_at;
+            resets[surahNum] = prog.reset_at; // selalu ISO dari DB
             localStorage.setItem('q_surah_reset', JSON.stringify(resets));
           }
         }
@@ -4467,7 +4467,13 @@ async function checkLoadSurah(surahNum) {
       let dbPostResetAyat = [];
       try {
         const resetAt = (() => {
-          try { return (JSON.parse(localStorage.getItem('q_surah_reset') || '{}')[surahNum]) || null; } catch { return null; }
+          try {
+            const val = (JSON.parse(localStorage.getItem('q_surah_reset') || '{}')[surahNum]);
+            if (!val) return null;
+            // Konversi unix timestamp (number) ke ISO string kalau perlu
+            if (typeof val === 'number') return new Date(val).toISOString();
+            return val; // sudah ISO string
+          } catch { return null; }
         })();
         if (resetAt && authUser) {
           const rPost = await supaFetch(
