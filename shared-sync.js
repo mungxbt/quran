@@ -6,7 +6,7 @@
 
 (function () {
   const SUPABASE_URL = 'https://ceuklfkhzdhsotfikhyo.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_bp1H9QF0a5S-UtBVm7-AZg_-j2NhQGz';
+  const SUPABASE_KEY = 'sb_publishable_EXMLxm0LNRpgCr-sA1kuGQ_HZ22t6cV';
   const SESSION_KEY  = 'mungxbt_session'; // ganti dari mungxbt_wallet
 
   // ── Helper fetch ke Supabase REST ─────────────────────────────────────────
