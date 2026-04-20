@@ -2104,26 +2104,27 @@ body.light #assistive-touch {
 }
 @media (max-width: 480px) {
   #share-overlay {
-    align-items: flex-end;
-    padding-bottom: env(safe-area-inset-bottom);
+    align-items: center;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   }
   #share-modal {
-    width: 100%;
-    max-width: 100%;
-    max-height: 88dvh;
-    border-radius: 20px 20px 0 0;
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 40px);
+    border-radius: 20px;
     margin: 0;
   }
   .share-preview {
     padding: 10px 10px 8px;
   }
   .share-controls-bar {
-    padding: 8px 14px 14px;
+    padding: 8px 14px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
     flex-shrink: 0;
   }
   #share-canvas-wrap,
   #share-canvas-wrap canvas {
-    max-height: calc(88dvh - 220px) !important;
+    max-height: calc(100dvh - 260px) !important;
   }
 }
 #share-canvas-wrap {
