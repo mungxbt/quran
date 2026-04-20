@@ -2104,27 +2104,26 @@ body.light #assistive-touch {
 }
 @media (max-width: 480px) {
   #share-overlay {
-    align-items: center;
-    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    align-items: flex-end;
+    padding-bottom: env(safe-area-inset-bottom);
   }
   #share-modal {
-    width: calc(100vw - 24px);
-    max-width: calc(100vw - 24px);
-    max-height: calc(100dvh - 40px);
-    border-radius: 20px;
+    width: 100%;
+    max-width: 100%;
+    max-height: 88dvh;
+    border-radius: 20px 20px 0 0;
     margin: 0;
   }
   .share-preview {
     padding: 10px 10px 8px;
   }
   .share-controls-bar {
-    padding: 8px 14px;
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 8px 14px 14px;
     flex-shrink: 0;
   }
   #share-canvas-wrap,
   #share-canvas-wrap canvas {
-    max-height: calc(100dvh - 260px) !important;
+    max-height: calc(88dvh - 220px) !important;
   }
 }
 #share-canvas-wrap {
@@ -2978,10 +2977,15 @@ let _checkSessionStart = Date.now();
 const ACHIEVEMENTS = [
   { id:'streak_7',   icon:'🔥', title:'7 Hari Berturut',  desc:'Konsisten baca 7 hari tanpa putus',   check: s => s.streak >= 7 },
   { id:'streak_30',  icon:'⚡', title:'30 Hari Berturut', desc:'Satu bulan penuh keistiqomahan',      check: s => s.streak >= 30 },
+  { id:'streak_100', icon:'💎', title:'100 Hari Berturut',desc:'Legenda — tak pernah bolong',         check: s => s.streak >= 100 },
+  { id:'ayat_500',   icon:'🌱', title:'500 Ayat',          desc:'Langkah pertama yang nyata',          check: s => s.totalAyat >= 500 },
   { id:'ayat_1000',  icon:'📖', title:'1.000 Ayat',       desc:'Seribu ayat telah terbaca',           check: s => s.totalAyat >= 1000 },
   { id:'ayat_5000',  icon:'📚', title:'5.000 Ayat',       desc:'Lima ribu ayat — luar biasa',         check: s => s.totalAyat >= 5000 },
+  { id:'ayat_10000', icon:'🌟', title:'10.000 Ayat',      desc:'Hafidz in progress',                  check: s => s.totalAyat >= 10000 },
   { id:'khatam_1',   icon:'🎯', title:'Khatam Pertama',   desc:'Alhamdulillah, 30 juz selesai!',      check: s => s.khatamCount >= 1 },
+  { id:'khatam_3',   icon:'🏅', title:'Khatam 3×',        desc:'Tiga kali menyelesaikan Al-Quran',    check: s => s.khatamCount >= 3 },
   { id:'kahf_jumat', icon:'🌙', title:'Penjaga Jumat',    desc:'Baca Al-Kahf di hari Jumat',          check: s => !!s.kahfFriday },
+  { id:'days_365',   icon:'🏆', title:'365 Langkah',      desc:'Total 365 hari aktif membaca',        check: s => s.activeDays >= 365 },
   { id:'first_read', icon:'✨', title:'Mulai Perjalanan', desc:'Pertama kali mulai membaca',          check: s => s.totalAyat >= 1 }
 ];
 
@@ -4786,7 +4790,8 @@ async function statsFetchSummaryForAchieve() {
         khatamCount = kd[0]?.khatam_count || 0;
       }
     } catch {}
-    return { streak, totalAyat, khatamCount, kahfFriday: false };
+    const activeDays = logDates.size;
+    return { streak, totalAyat, khatamCount, kahfFriday: false, activeDays };
   } catch { return null; }
 }
 
