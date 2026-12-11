@@ -1,0 +1,602 @@
+import { ACHIEVEMENTS, SURAHS } from "../data/quranData";
+
+export const SUPA_URL = "https://ceuklfkhzdhsotfikhyo.supabase.co";
+export const SUPA_KEY = "sb_publishable_EXMLxm0LNRpgCr-sA1kuGQ_HZ22t6cV";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatar: string | null;
+  accessToken: string;
+  createdAt?: string;
+}
+
+export interface BookmarkItem {
+  surah: number;
+  ayat: number;
+  surahName?: string;
+  note?: string;
+  createdAt?: string;
+}
+
+export interface DailyLogRow {
+  log_date: string;
+  ayat_count: number;
+  read_seconds?: number;
+}
+
+export interface ProfileStats {
+  streak: number;
+  bestStreak: number;
+  totalAyat: number;
+  totalSeconds: number;
+  activeDays: number;
+  avgDay: number;
+  weekAyat: number;
+  monthAyat: number;
+  khatamCount: number;
+  kahfFridayCount: number;
+  logs: DailyLogRow[];
+  surahMap: Record<number, Set<number>>;
+  unlockedIds: Set<string>;
+}
+
+export function localDateStr(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function isFridayWIB(): boolean {
+  const nowWib = new Date(Date.now() + 7 * 3600 * 1000);
+  return nowWib.getUTCDay() === 5;
+}
+
+export function getStoredToken(): string | null {
+  const direct = localStorage.getItem("q_auth_token");
+  if (direct) return direct;
+  try {
+    const shared = JSON.parse(localStorage.getItem("mungxbt_session") || "null");
+    if (shared?.accessToken) return shared.accessToken;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export async function supaFetch(
+  path: string,
+  opts: RequestInit = {},
+  tokenOverride?: string | null
+): Promise<Response> {
+  const token = tokenOverride ?? getStoredToken();
+  return fetch(`${SUPA_URL}${path}`, {
+    ...opts,
+    headers: {
+      apikey: SUPA_KEY,
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(opts.headers || {}),
+    },
+  });
+}
+
+export async function handleOAuthHashCallback(): Promise<string | null> {
+  const hash = window.location.hash;
+  if (!hash || !hash.includes("access_token")) return null;
+  const params = new URLSearchParams(hash.slice(1));
+  const accessToken = params.get("access_token");
+  const refreshToken = params.get("refresh_token");
+  if (!accessToken) return null;
+
+  localStorage.setItem("q_auth_token", accessToken);
+  if (refreshToken) localStorage.setItem("q_auth_refresh", refreshToken);
+  localStorage.setItem("q_auth_time", String(Date.now()));
+
+  window.history.replaceState({}, "", window.location.pathname + window.location.search);
+  return accessToken;
+}
+
+export async function authLoadUser(accessToken?: string | null): Promise<AuthUser | null> {
+  const token = accessToken ?? getStoredToken();
+  if (!token) return null;
+  try {
+    const r = await fetch(`${SUPA_URL}/auth/v1/user`, {
+      headers: {
+        apikey: SUPA_KEY,
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (!r.ok) return null;
+    const u = await r.json();
+    const user: AuthUser = {
+      id: u.id,
+      email: u.email || "",
+      name: u.user_metadata?.full_name || u.email?.split("@")[0] || "Pembaca",
+      avatar: u.user_metadata?.avatar_url || null,
+      accessToken: token,
+      createdAt: u.created_at,
+    };
+    localStorage.setItem(
+      "mungxbt_session",
+      JSON.stringify({
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        avatar: user.avatar,
+        accessToken: token,
+      })
+    );
+    return user;
+  } catch {
+    return null;
+  }
+}
+
+export function authSignInGoogle(): void {
+  localStorage.setItem("mungxbt_auth_redirect", window.location.href);
+  const callbackUrl = window.location.origin + "/";
+  window.location.href = `${SUPA_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(
+    callbackUrl
+  )}`;
+}
+
+export async function authSignOut(user: AuthUser | null): Promise<void> {
+  try {
+    if (user?.accessToken) {
+      await fetch(`${SUPA_URL}/auth/v1/logout`, {
+        method: "POST",
+        headers: {
+          apikey: SUPA_KEY,
+          Authorization: `Bearer ${user.accessToken}`,
+        },
+      });
+    }
+  } catch {
+    // ignore
+  }
+  localStorage.removeItem("q_auth_token");
+  localStorage.removeItem("q_auth_refresh");
+  localStorage.removeItem("q_auth_time");
+  localStorage.removeItem("mungxbt_session");
+}
+
+export async function loadUserProgress(user: AuthUser | null): Promise<{
+  lastSurah: number | null;
+  lastAyat: number | null;
+  bookmarks: BookmarkItem[];
+}> {
+  let localLastSurah = Number(localStorage.getItem("q_last_surah") || 0) || null;
+  let localLastAyat = Number(localStorage.getItem("q_last_ayat") || 0) || null;
+  let localBookmarks: BookmarkItem[] = [];
+
+  try {
+    const raw = JSON.parse(localStorage.getItem("mungxbt_quran") || "null");
+    if (raw) {
+      if (!localLastSurah && raw.last_surah) localLastSurah = Number(raw.last_surah);
+      if (!localLastAyat && raw.last_ayat) localLastAyat = Number(raw.last_ayat);
+      if (Array.isArray(raw.bookmarks)) localBookmarks = raw.bookmarks;
+    }
+  } catch {
+    // ignore
+  }
+
+  if (!user) {
+    return { lastSurah: localLastSurah, lastAyat: localLastAyat, bookmarks: localBookmarks };
+  }
+
+  try {
+    const r = await supaFetch(
+      `/rest/v1/quran_progress?user_id=eq.${user.id}&select=last_surah,last_ayat,bookmarks`,
+      {},
+      user.accessToken
+    );
+    if (r.ok) {
+      const rows = await r.json();
+      if (rows?.[0]) {
+        const row = rows[0];
+        const bms = Array.isArray(row.bookmarks) ? row.bookmarks : localBookmarks;
+        const ls = row.last_surah || localLastSurah;
+        const la = row.last_ayat || localLastAyat;
+        localStorage.setItem(
+          "mungxbt_quran",
+          JSON.stringify({ last_surah: ls, last_ayat: la, bookmarks: bms })
+        );
+        if (ls) localStorage.setItem("q_last_surah", String(ls));
+        if (la) localStorage.setItem("q_last_ayat", String(la));
+        return { lastSurah: ls, lastAyat: la, bookmarks: bms };
+      }
+    }
+  } catch {
+    // fallback to local
+  }
+
+  return { lastSurah: localLastSurah, lastAyat: localLastAyat, bookmarks: localBookmarks };
+}
+
+export async function saveBookmarksAndLastRead(
+  user: AuthUser | null,
+  payload: { lastSurah: number | null; lastAyat: number | null; bookmarks: BookmarkItem[] }
+): Promise<void> {
+  if (payload.lastSurah) localStorage.setItem("q_last_surah", String(payload.lastSurah));
+  if (payload.lastAyat) localStorage.setItem("q_last_ayat", String(payload.lastAyat));
+  localStorage.setItem(
+    "mungxbt_quran",
+    JSON.stringify({
+      last_surah: payload.lastSurah,
+      last_ayat: payload.lastAyat,
+      bookmarks: payload.bookmarks,
+    })
+  );
+
+  if (!user) return;
+  try {
+    await supaFetch(
+      "/rest/v1/quran_progress",
+      {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({
+          user_id: user.id,
+          last_surah: payload.lastSurah,
+          last_ayat: payload.lastAyat,
+          bookmarks: payload.bookmarks,
+          updated_at: new Date().toISOString(),
+        }),
+      },
+      user.accessToken
+    );
+  } catch {
+    // ignore
+  }
+}
+
+export async function fetchReadAyatForSurah(
+  user: AuthUser | null,
+  surahNum: number
+): Promise<Set<number>> {
+  const localKey = `q_local_read_${surahNum}`;
+  let localSet = new Set<number>();
+  try {
+    const arr = JSON.parse(localStorage.getItem(localKey) || "[]");
+    if (Array.isArray(arr)) localSet = new Set(arr.map(Number));
+  } catch {
+    // ignore
+  }
+
+  if (!user) return localSet;
+
+  try {
+    const [rLogs, rProg] = await Promise.all([
+      supaFetch(
+        `/rest/v1/quran_ayat_log?user_id=eq.${user.id}&surah_num=eq.${surahNum}&select=ayat_num,read_at`,
+        {},
+        user.accessToken
+      ),
+      supaFetch(
+        `/rest/v1/quran_surah_progress?user_id=eq.${user.id}&surah_num=eq.${surahNum}&select=reset_at,completed,last_ayat`,
+        {},
+        user.accessToken
+      ),
+    ]);
+
+    const rows = rLogs.ok ? await rLogs.json() : [];
+    const progRows = rProg.ok ? await rProg.json() : [];
+    const resetAt = progRows?.[0]?.reset_at ? new Date(progRows[0].reset_at).getTime() : 0;
+
+    const merged = new Set<number>(localSet);
+    for (const row of rows) {
+      if (resetAt && row.read_at) {
+        if (new Date(row.read_at).getTime() > resetAt) {
+          merged.add(Number(row.ayat_num));
+        }
+      } else if (!resetAt) {
+        merged.add(Number(row.ayat_num));
+      }
+    }
+    localStorage.setItem(localKey, JSON.stringify([...merged]));
+    return merged;
+  } catch {
+    return localSet;
+  }
+}
+
+export async function markAyatAsRead(
+  user: AuthUser | null,
+  surahNum: number,
+  ayatNum: number,
+  totalAyat: number,
+  alreadyReadCount: number
+): Promise<void> {
+  const localKey = `q_local_read_${surahNum}`;
+  try {
+    const arr = JSON.parse(localStorage.getItem(localKey) || "[]");
+    const s = new Set<number>(Array.isArray(arr) ? arr.map(Number) : []);
+    s.add(ayatNum);
+    localStorage.setItem(localKey, JSON.stringify([...s]));
+  } catch {
+    // ignore
+  }
+
+  if (!user) return;
+
+  const nowIso = new Date().toISOString();
+  const today = localDateStr();
+  const completed = alreadyReadCount >= totalAyat;
+
+  try {
+    await Promise.all([
+      supaFetch(
+        "/rest/v1/quran_ayat_log",
+        {
+          method: "POST",
+          headers: { Prefer: "resolution=ignore-duplicates" },
+          body: JSON.stringify({
+            user_id: user.id,
+            surah_num: surahNum,
+            ayat_num: ayatNum,
+            read_at: nowIso,
+          }),
+        },
+        user.accessToken
+      ),
+      supaFetch(
+        "/rest/v1/quran_surah_progress",
+        {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates" },
+          body: JSON.stringify({
+            user_id: user.id,
+            surah_num: surahNum,
+            last_ayat: ayatNum,
+            total_ayat: totalAyat,
+            completed,
+          }),
+        },
+        user.accessToken
+      ),
+    ]);
+
+    const rDay = await supaFetch(
+      `/rest/v1/quran_daily_log?user_id=eq.${user.id}&log_date=eq.${today}&select=ayat_count,read_seconds`,
+      {},
+      user.accessToken
+    );
+    const dayRows = rDay.ok ? await rDay.json() : [];
+    const prevCount = dayRows?.[0]?.ayat_count || 0;
+    const prevSecs = dayRows?.[0]?.read_seconds || 0;
+
+    await supaFetch(
+      "/rest/v1/quran_daily_log",
+      {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({
+          user_id: user.id,
+          log_date: today,
+          ayat_count: prevCount + 1,
+          read_seconds: prevSecs + 25,
+        }),
+      },
+      user.accessToken
+    );
+
+    if (surahNum === 18 && completed && isFridayWIB()) {
+      await supaFetch(
+        "/rest/v1/quran_achievements",
+        {
+          method: "POST",
+          headers: { Prefer: "resolution=ignore-duplicates" },
+          body: JSON.stringify({
+            user_id: user.id,
+            achievement_id: "kahf_jumat",
+          }),
+        },
+        user.accessToken
+      );
+    }
+  } catch {
+    // ignore network errors
+  }
+}
+
+export async function resetSurahReadProgress(
+  user: AuthUser | null,
+  surahNum: number,
+  totalAyat: number
+): Promise<void> {
+  localStorage.removeItem(`q_local_read_${surahNum}`);
+  const resetTimestamp = new Date().toISOString();
+
+  try {
+    const resets = JSON.parse(localStorage.getItem("q_surah_reset") || "{}");
+    resets[surahNum] = resetTimestamp;
+    localStorage.setItem("q_surah_reset", JSON.stringify(resets));
+  } catch {
+    // ignore
+  }
+
+  if (!user) return;
+  try {
+    await supaFetch(
+      "/rest/v1/quran_surah_progress",
+      {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({
+          user_id: user.id,
+          surah_num: surahNum,
+          total_ayat: totalAyat,
+          reset_at: resetTimestamp,
+          completed: false,
+          last_ayat: 0,
+        }),
+      },
+      user.accessToken
+    );
+  } catch {
+    // ignore
+  }
+}
+
+export async function loadFullProfileStats(user: AuthUser): Promise<ProfileStats> {
+  const since = new Date();
+  since.setFullYear(since.getFullYear() - 1);
+  const sinceStr = localDateStr(since);
+
+  const [rLogs, rAyat, rProg, rAch, rMain] = await Promise.all([
+    supaFetch(
+      `/rest/v1/quran_daily_log?user_id=eq.${user.id}&log_date=gte.${sinceStr}&order=log_date.asc&select=log_date,ayat_count,read_seconds`,
+      {},
+      user.accessToken
+    ),
+    supaFetch(
+      `/rest/v1/quran_ayat_log?user_id=eq.${user.id}&select=surah_num,ayat_num`,
+      {},
+      user.accessToken
+    ),
+    supaFetch(
+      `/rest/v1/quran_surah_progress?user_id=eq.${user.id}&select=surah_num,last_ayat,total_ayat,completed`,
+      {},
+      user.accessToken
+    ),
+    supaFetch(
+      `/rest/v1/quran_achievements?user_id=eq.${user.id}&select=achievement_id`,
+      {},
+      user.accessToken
+    ),
+    supaFetch(
+      `/rest/v1/quran_progress?user_id=eq.${user.id}&select=khatam_count,kahf_friday_count`,
+      {},
+      user.accessToken
+    ),
+  ]);
+
+  const logs: DailyLogRow[] = rLogs.ok ? await rLogs.json() : [];
+  const ayatRows: Array<{ surah_num: number; ayat_num: number }> = rAyat.ok ? await rAyat.json() : [];
+  const progRows: Array<{
+    surah_num: number;
+    last_ayat: number;
+    total_ayat: number;
+    completed: boolean;
+  }> = rProg.ok ? await rProg.json() : [];
+  const achRows: Array<{ achievement_id: string }> = rAch.ok ? await rAch.json() : [];
+  const mainRows: Array<{ khatam_count?: number; kahf_friday_count?: number }> = rMain.ok
+    ? await rMain.json()
+    : [];
+
+  const surahMap: Record<number, Set<number>> = {};
+  ayatRows.forEach(({ surah_num, ayat_num }) => {
+    if (!surahMap[surah_num]) surahMap[surah_num] = new Set();
+    surahMap[surah_num].add(ayat_num);
+  });
+
+  progRows.forEach(({ surah_num, last_ayat, total_ayat, completed }) => {
+    const targetCount = completed ? total_ayat : last_ayat || 0;
+    if (targetCount > 0 && (!surahMap[surah_num] || surahMap[surah_num].size < targetCount)) {
+      const synthetic = new Set<number>();
+      for (let i = 1; i <= targetCount; i++) synthetic.add(i);
+      surahMap[surah_num] = synthetic;
+    }
+  });
+
+  const logMap: Record<string, DailyLogRow> = {};
+  logs.forEach((l) => {
+    logMap[l.log_date] = l;
+  });
+
+  let streak = 0;
+  let bestStreak = 0;
+  let cur = 0;
+  const todayStr = localDateStr();
+  const check = new Date();
+  if (!logMap[todayStr]) check.setDate(check.getDate() - 1);
+  while (true) {
+    const d = localDateStr(check);
+    if (logMap[d]) {
+      streak++;
+      check.setDate(check.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+
+  const sortedDates = logs.map((l) => l.log_date).sort();
+  let prev: string | null = null;
+  sortedDates.forEach((d) => {
+    if (prev) {
+      const diff = (new Date(d).getTime() - new Date(prev).getTime()) / 86400000;
+      cur = Math.round(diff) === 1 ? cur + 1 : 1;
+    } else {
+      cur = 1;
+    }
+    bestStreak = Math.max(bestStreak, cur);
+    prev = d;
+  });
+
+  const totalAyat = logs.reduce((a, b) => a + (b.ayat_count || 0), 0);
+  const totalSeconds = logs.reduce((a, b) => a + (b.read_seconds || 0), 0);
+  const activeDays = logs.length;
+  const avgDay = activeDays ? Math.round(totalAyat / activeDays) : 0;
+
+  const oneWeekAgo = new Date();
+  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+  const weekAyat = logs
+    .filter((l) => new Date(l.log_date) >= oneWeekAgo)
+    .reduce((a, b) => a + (b.ayat_count || 0), 0);
+
+  const oneMonthAgo = new Date();
+  oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
+  const monthAyat = logs
+    .filter((l) => new Date(l.log_date) >= oneMonthAgo)
+    .reduce((a, b) => a + (b.ayat_count || 0), 0);
+
+  const unlockedIds = new Set<string>(achRows.map((a) => a.achievement_id));
+  const khatamCount = mainRows[0]?.khatam_count || 0;
+  const kahfFridayCount = mainRows[0]?.kahf_friday_count || 0;
+
+  ACHIEVEMENTS.forEach((ach) => {
+    if (ach.id === "first_read" && totalAyat >= 1) unlockedIds.add(ach.id);
+    if (ach.id === "streak_7" && bestStreak >= 7) unlockedIds.add(ach.id);
+    if (ach.id === "streak_30" && bestStreak >= 30) unlockedIds.add(ach.id);
+    if (ach.id === "streak_100" && bestStreak >= 100) unlockedIds.add(ach.id);
+    if (ach.id === "ayat_500" && totalAyat >= 500) unlockedIds.add(ach.id);
+    if (ach.id === "ayat_1000" && totalAyat >= 1000) unlockedIds.add(ach.id);
+    if (ach.id === "ayat_5000" && totalAyat >= 5000) unlockedIds.add(ach.id);
+    if (ach.id === "ayat_10000" && totalAyat >= 10000) unlockedIds.add(ach.id);
+    if (ach.id === "khatam_1" && khatamCount >= 1) unlockedIds.add(ach.id);
+    if (ach.id === "khatam_3" && khatamCount >= 3) unlockedIds.add(ach.id);
+    if (ach.id === "kahf_jumat" && kahfFridayCount >= 1) unlockedIds.add(ach.id);
+    if (ach.id === "days_365" && activeDays >= 365) unlockedIds.add(ach.id);
+  });
+
+  SURAHS.forEach((s) => {
+    try {
+      const localArr = JSON.parse(localStorage.getItem(`q_local_read_${s.n}`) || "[]");
+      if (Array.isArray(localArr) && localArr.length > 0) {
+        if (!surahMap[s.n]) surahMap[s.n] = new Set();
+        localArr.forEach((n) => surahMap[s.n].add(Number(n)));
+      }
+    } catch {
+      // ignore
+    }
+  });
+
+  return {
+    streak,
+    bestStreak,
+    totalAyat,
+    totalSeconds,
+    activeDays,
+    avgDay,
+    weekAyat,
+    monthAyat,
+    khatamCount,
+    kahfFridayCount,
+    logs,
+    surahMap,
+    unlockedIds,
+  };
+}

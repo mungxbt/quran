@@ -1,0 +1,23 @@
+{
+  "name": "Al-Quran · mungxbt.site",
+  "short_name": "Al-Quran",
+  "description": "Baca Al-Quran online — terjemahan, tajwid, audio murottal, tracking progress.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1210",
+  "theme_color": "#0a1210",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
