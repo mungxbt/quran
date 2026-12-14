@@ -98,3 +98,36 @@ html.theme-switching *::after {
 .dark .apple-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.26);
 }
+
+@property --spectrum-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes playerSpectrumSpin {
+  from {
+    --spectrum-angle: 0deg;
+  }
+  to {
+    --spectrum-angle: 360deg;
+  }
+}
+
+.player-spectrum-ring {
+  background: conic-gradient(
+    from var(--spectrum-angle, 0deg),
+    rgba(0, 113, 227, 0.72),
+    rgba(100, 210, 255, 0.78),
+    rgba(168, 85, 247, 0.68),
+    rgba(236, 72, 153, 0.62),
+    rgba(245, 158, 11, 0.58),
+    rgba(52, 211, 153, 0.68),
+    rgba(0, 113, 227, 0.72)
+  );
+  animation: playerSpectrumSpin 7s linear infinite;
+}
+
+.player-spectrum-ring.paused {
+  animation-play-state: paused;
+}

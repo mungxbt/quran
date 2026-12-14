@@ -1,6 +1,7 @@
 import { TAJWEED_MAP } from "../data/quranData";
 
 const CODE_MAP: Record<string, string> = {
+  // alquran.cloud single-letter codes
   h: "ham_wasl",
   s: "slnt",
   l: "slnt",
@@ -18,10 +19,24 @@ const CODE_MAP: Record<string, string> = {
   d: "idgh_mus",
   b: "idgh_mus",
   g: "ghn",
+  // quran.com v4 <rule class=...> names
+  laam_shamsiyah: "slnt",
+  madda_obligatory_monfasel: "madda_permissible",
+  madda_obligatory_mottasel: "madda_obligatory",
+  qalaqah: "qlq",
+  ikhafa_shafawi: "ikhf_shfw",
+  ikhafa: "ikhf",
+  idgham_shafawi: "idghm_shfw",
+  iqlab: "iqlb",
+  idgham_ghunnah: "idgh_ghn",
+  idgham_wo_ghunnah: "idgh_w_ghn",
+  idgham_mutajanisayn: "idgh_mus",
+  idgham_mutaqaribayn: "idgh_mus",
+  ghunnah: "ghn",
 };
 
 function resolveTajweedKey(klass: string): string {
-  const clean = klass.trim().toLowerCase();
+  const clean = klass.trim().toLowerCase().replace(/^["']|["']$/g, "");
   if (TAJWEED_MAP[clean]) return clean;
   return CODE_MAP[clean] || clean;
 }
@@ -37,7 +52,14 @@ export function parseTajweedHtml(raw = ""): string {
     return `<span data-tj="${key}" style="color:${tj.color}" class="cursor-pointer rounded px-0.5 transition-opacity hover:opacity-80">${text}</span>`;
   });
 
-  html = html.replace(/<tajweed class="([^"]+)">([\s\S]*?)<\/tajweed>/gi, (_, klass, txt) => {
+  html = html.replace(/<tajweed\s+class=["']?([^"'\s>]+)["']?[^>]*>([\s\S]*?)<\/tajweed>/gi, (_, klass, txt) => {
+    const key = resolveTajweedKey(klass);
+    const tj = TAJWEED_MAP[key];
+    if (!tj) return txt;
+    return `<span data-tj="${key}" style="color:${tj.color}" class="cursor-pointer rounded px-0.5 transition-opacity hover:opacity-80">${txt}</span>`;
+  });
+
+  html = html.replace(/<rule\s+class=["']?([^"'\s>]+)["']?[^>]*>([\s\S]*?)<\/rule>/gi, (_, klass, txt) => {
     const key = resolveTajweedKey(klass);
     const tj = TAJWEED_MAP[key];
     if (!tj) return txt;

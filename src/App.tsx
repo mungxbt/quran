@@ -24,7 +24,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { AudioPlayerBar, QARIS, getQariAudioUrl, isFullSurahQari, isQariAvailableForSurah, type QariId } from "./components/AudioPlayerBar";
+import { AudioPlayerBar, QARIS, getQariAudioUrl, getQariWordSyncId, isFullSurahQari, isQariAvailableForSurah, type QariId } from "./components/AudioPlayerBar";
 import { ProfileView } from "./components/ProfileView";
 import { ShareAyatModal } from "./components/ShareAyatModal";
 import {
@@ -51,6 +51,14 @@ import {
   saveBookmarksAndLastRead,
 } from "./lib/supabase";
 import { parseTajweedHtml } from "./lib/tajweed";
+import {
+  type AyahWord,
+  type ChapterAudioSync,
+  fetchChapterAudioSync,
+  fetchSurahWords,
+  findActiveWordPosition,
+  findAyahTimingAtMs,
+} from "./lib/wordSync";
 
 interface AyahItem {
   numberInSurah: number;
@@ -59,6 +67,7 @@ interface AyahItem {
   tajweedHtml: string;
   translation: string;
   latin: string;
+  words?: AyahWord[];
 }
 
 const API_BASE = "https://api.alquran.cloud/v1";
@@ -144,9 +153,17 @@ export function App() {
   } | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const chapterSyncRef = useRef<ChapterAudioSync | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const lockedAyahRef = useRef<number | null>(null);
+  const playingAyatRef = useRef<number | null>(null);
+  const activeWordPosRef = useRef<number | null>(null);
+  const playRequestIdRef = useRef(0);
   const [playerVisible, setPlayerVisible] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playingAyatNum, setPlayingAyatNum] = useState<number | null>(null);
+  const [activeWordPos, setActiveWordPos] = useState<number | null>(null);
   const [repeatMode, setRepeatMode] = useState<"off" | "ayat" | "surah">("off");
   const [autoNext, setAutoNext] = useState(true);
   const [qariId, setQariId] = useState<QariId>(() => {
@@ -203,11 +220,12 @@ export function App() {
 
     (async () => {
       try {
-        const [arabRes, idRes, tjRes, latinRes, readSet] = await Promise.all([
+        const [arabRes, idRes, tjRes, latinRes, wordsMap, readSet] = await Promise.all([
           fetch(`${API_BASE}/surah/${currentSurahNum}/quran-uthmani`),
           fetch(`${API_BASE}/surah/${currentSurahNum}/id.indonesian`),
           fetch(`${API_BASE}/surah/${currentSurahNum}/quran-tajweed`),
           fetch(`https://equran.id/api/v2/surat/${currentSurahNum}`).catch(() => null),
+          fetchSurahWords(currentSurahNum).catch(() => null),
           fetchReadAyatForSurah(user, currentSurahNum),
         ]);
 
@@ -242,6 +260,7 @@ export function App() {
             tajweedHtml: parseTajweedHtml(tjRaw),
             translation: idAyahs[idx]?.text || "",
             latin: latinAyahs[idx]?.teksLatin || "",
+            words: wordsMap?.get(a.numberInSurah),
           };
         });
 
@@ -333,26 +352,128 @@ export function App() {
   const qariIdRef = useRef<QariId>(qariId);
   qariIdRef.current = qariId;
 
+  const scrollAyatIntoComfortZone = useCallback((ayatNum: number) => {
+    const el = document.getElementById(`ayat-card-${ayatNum}`);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const topSafe = 152; // navbar + sticky surah toolbar
+    const bottomSafe = 148; // floating AudioPlayerBar + breathing room
+    const usableH = Math.max(180, window.innerHeight - topSafe - bottomSafe);
+
+    let targetScrollY: number;
+    if (rect.height >= usableH) {
+      targetScrollY = window.scrollY + rect.top - (topSafe + 12);
+    } else {
+      const safeCenter = topSafe + usableH / 2;
+      const elCenter = rect.top + rect.height / 2;
+      targetScrollY = window.scrollY + (elCenter - safeCenter);
+    }
+
+    window.scrollTo({
+      top: Math.max(0, targetScrollY),
+      behavior: "smooth",
+    });
+  }, []);
+
+  const stopWordSyncLoop = useCallback(() => {
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+  }, []);
+
+  const startWordSyncLoop = useCallback(() => {
+    stopWordSyncLoop();
+
+    const tick = () => {
+      const audio = audioRef.current;
+      const sync = chapterSyncRef.current;
+      if (!audio || !sync || audio.paused || audio.ended) {
+        rafIdRef.current = null;
+        return;
+      }
+
+      const ms = audio.currentTime * 1000;
+      const lockedNum = lockedAyahRef.current;
+      const lockedTiming = lockedNum ? sync.timings.get(lockedNum) : null;
+
+      if (lockedTiming && ms >= lockedTiming.toMs - 30) {
+        if (repeatModeRef.current === "ayat") {
+          audio.currentTime = lockedTiming.fromMs / 1000;
+          rafIdRef.current = requestAnimationFrame(tick);
+          return;
+        }
+        if (!autoNextRef.current && repeatModeRef.current !== "surah") {
+          audio.pause();
+          setIsPlaying(false);
+          activeWordPosRef.current = null;
+          setActiveWordPos(null);
+          rafIdRef.current = null;
+          return;
+        }
+      }
+
+      const currentTiming = findAyahTimingAtMs(sync, ms);
+      if (currentTiming) {
+        if (currentTiming.ayahNum !== playingAyatRef.current) {
+          playingAyatRef.current = currentTiming.ayahNum;
+          lockedAyahRef.current = currentTiming.ayahNum;
+          setPlayingAyatNum(currentTiming.ayahNum);
+          scrollAyatIntoComfortZone(currentTiming.ayahNum);
+        }
+
+        const wordPos = findActiveWordPosition(currentTiming, ms);
+        if (wordPos !== activeWordPosRef.current) {
+          activeWordPosRef.current = wordPos;
+          setActiveWordPos(wordPos);
+        }
+      }
+
+      rafIdRef.current = requestAnimationFrame(tick);
+    };
+
+    rafIdRef.current = requestAnimationFrame(tick);
+  }, [stopWordSyncLoop, scrollAyatIntoComfortZone]);
+
   const stopAudio = useCallback(() => {
+    playRequestIdRef.current += 1;
+    stopWordSyncLoop();
     if (audioRef.current) {
       audioRef.current.onended = null;
       audioRef.current.pause();
       audioRef.current = null;
     }
+    audioUrlRef.current = null;
+    chapterSyncRef.current = null;
+    lockedAyahRef.current = null;
+    playingAyatRef.current = null;
+    activeWordPosRef.current = null;
     setIsPlaying(false);
     setPlayingAyatNum(null);
+    setActiveWordPos(null);
     setPlayerVisible(false);
-  }, []);
+  }, [stopWordSyncLoop]);
+
+  useEffect(() => {
+    stopAudio();
+  }, [currentSurahNum, stopAudio]);
+
+  useEffect(() => {
+    return () => {
+      stopWordSyncLoop();
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
+  }, [stopWordSyncLoop]);
 
   const playSpecificAyat = useCallback(
-    (numberInSurah: number, overrideQariId?: QariId) => {
+    async (numberInSurah: number, overrideQariId?: QariId) => {
       const target = ayahs.find((a) => a.numberInSurah === numberInSurah);
       if (!target) return;
 
-      if (audioRef.current) {
-        audioRef.current.onended = null;
-        audioRef.current.pause();
-      }
+      const reqId = ++playRequestIdRef.current;
+      stopWordSyncLoop();
 
       const surahNum = currentSurahNum || 1;
       let activeQariId = overrideQariId ?? qariIdRef.current;
@@ -361,16 +482,105 @@ export function App() {
         setQariId("ar.alafasy");
         qariIdRef.current = "ar.alafasy";
       }
-      const audio = new Audio(
-        getQariAudioUrl(activeQariId, surahNum, numberInSurah, target.globalNumber)
-      );
-      audioRef.current = audio;
-      setPlayerVisible(true);
-      setPlayingAyatNum(numberInSurah);
-      setIsPlaying(true);
 
-      const el = document.getElementById(`ayat-card-${numberInSurah}`);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      scrollAyatIntoComfortZone(numberInSurah);
+
+      setPlayerVisible(true);
+      playingAyatRef.current = numberInSurah;
+      lockedAyahRef.current = numberInSurah;
+      setPlayingAyatNum(numberInSurah);
+
+      // 1. Word-by-word karaoke mode for qaris with Quran.com timestamps
+      const wordSyncRecId = getQariWordSyncId(activeQariId);
+      if (wordSyncRecId !== null) {
+        const sync = await fetchChapterAudioSync(wordSyncRecId, surahNum);
+        if (reqId !== playRequestIdRef.current) return;
+
+        const ayahTiming = sync?.timings.get(numberInSurah);
+        if (sync && ayahTiming) {
+          chapterSyncRef.current = sync;
+
+          let audio = audioRef.current;
+          if (!audio || audioUrlRef.current !== sync.audioUrl) {
+            if (audio) {
+              audio.onended = null;
+              audio.pause();
+            }
+            audio = new Audio(sync.audioUrl);
+            audioRef.current = audio;
+            audioUrlRef.current = sync.audioUrl;
+          }
+
+          audio.onended = () => {
+            stopWordSyncLoop();
+            activeWordPosRef.current = null;
+            setActiveWordPos(null);
+            if (repeatModeRef.current === "surah") {
+              const firstTiming = sync.orderedTimings[0];
+              playingAyatRef.current = firstTiming?.ayahNum ?? 1;
+              lockedAyahRef.current = firstTiming?.ayahNum ?? 1;
+              setPlayingAyatNum(firstTiming?.ayahNum ?? 1);
+              audio!.currentTime = (firstTiming?.fromMs ?? 0) / 1000;
+              audio!.play().then(() => {
+                setIsPlaying(true);
+                startWordSyncLoop();
+              }).catch(() => {
+                setIsPlaying(false);
+              });
+              return;
+            }
+            setIsPlaying(false);
+          };
+
+          const seekAndPlay = () => {
+            if (reqId !== playRequestIdRef.current) return;
+            try {
+              audio!.currentTime = ayahTiming.fromMs / 1000;
+            } catch {
+              // ignore seek before metadata
+            }
+            activeWordPosRef.current = ayahTiming.segments[0]?.position ?? null;
+            setActiveWordPos(activeWordPosRef.current);
+            setIsPlaying(true);
+            audio!
+              .play()
+              .then(() => {
+                if (reqId !== playRequestIdRef.current) return;
+                startWordSyncLoop();
+              })
+              .catch(() => {
+                setIsPlaying(false);
+              });
+          };
+
+          if (audio.readyState >= 1) {
+            seekAndPlay();
+          } else {
+            audio.onloadedmetadata = () => {
+              audio!.onloadedmetadata = null;
+              seekAndPlay();
+            };
+            audio.load();
+          }
+          return;
+        }
+      }
+
+      // 2. Fallback / Standard per-ayah or full-surah playback (no word timestamps)
+      chapterSyncRef.current = null;
+      activeWordPosRef.current = null;
+      setActiveWordPos(null);
+
+      if (audioRef.current) {
+        audioRef.current.onended = null;
+        audioRef.current.pause();
+      }
+
+      const url = getQariAudioUrl(activeQariId, surahNum, numberInSurah, target.globalNumber);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audioUrlRef.current = url;
+      setIsPlaying(true);
 
       audio.play().catch(() => {
         setIsPlaying(false);
@@ -401,7 +611,7 @@ export function App() {
         setIsPlaying(false);
       };
     },
-    [ayahs, currentSurahNum]
+    [ayahs, currentSurahNum, startWordSyncLoop, stopWordSyncLoop, scrollAyatIntoComfortZone]
   );
 
   const handleChangeQari = (nextId: QariId) => {
@@ -422,12 +632,20 @@ export function App() {
       if (audioRef.current.ended) {
         audioRef.current.currentTime = 0;
       }
-      audioRef.current.play().catch(() => {
-        setIsPlaying(false);
-      });
-      setIsPlaying(true);
+      audioRef.current
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+          if (chapterSyncRef.current) {
+            startWordSyncLoop();
+          }
+        })
+        .catch(() => {
+          setIsPlaying(false);
+        });
     } else {
       audioRef.current.pause();
+      stopWordSyncLoop();
       setIsPlaying(false);
     }
   };
@@ -788,9 +1006,9 @@ export function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[#fbfbfd] text-[#1d1d1f] transition-colors dark:bg-[#000000] dark:text-[#f5f5f7]">
+    <div className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f] transition-colors dark:bg-[#000000] dark:text-[#f5f5f7]">
       {/* GLOBAL NAV */}
-      <nav className="sticky top-0 z-40 border-b border-black/[0.06] bg-[#fbfbfd]/80 backdrop-blur-2xl saturate-150 dark:border-white/[0.08] dark:bg-[#161617]/75">
+      <nav className="sticky top-0 z-40 border-b border-black/[0.07] bg-[#f5f5f7]/80 backdrop-blur-2xl saturate-150 dark:border-white/[0.08] dark:bg-[#161617]/75">
         <div className="flex h-12 w-full items-center justify-between px-4">
           <div className="flex items-center gap-3">
             <button
@@ -945,7 +1163,11 @@ export function App() {
       )}
 
       {/* MAIN CONTENT AREA */}
-      <main className="mx-auto max-w-[1440px] px-4 pt-5 pb-28 sm:px-6 lg:pr-[22rem]">
+      <main
+        className={`mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 lg:pr-[22rem] ${
+          playerVisible ? "pb-48" : "pb-28"
+        }`}
+      >
         {mainView === "profile" ? (
           <div>
             <div className="mb-4 flex items-center justify-between">
@@ -1163,10 +1385,10 @@ export function App() {
                       title="Double-tap untuk menandai ayat sudah dibaca"
                       className={`relative overflow-hidden rounded-[22px] border p-5 transition-colors sm:p-6 ${
                         isCurrentlyPlaying
-                          ? "border-[#0071E3]/50 bg-[#0071E3]/[0.04] dark:border-[#2997FF]/50 dark:bg-[#161617]"
+                          ? "border-[#0071E3]/45 bg-white shadow-[0_6px_24px_rgba(0,113,227,0.08)] dark:border-[#2997FF]/50 dark:bg-[#161617] dark:shadow-none"
                           : isRead
-                          ? "border-emerald-500/30 bg-white dark:bg-[#161617]"
-                          : "border-black/[0.06] bg-white hover:bg-black/[0.015] dark:border-white/[0.08] dark:bg-[#161617] dark:hover:bg-[#1c1c1e]"
+                          ? "border-emerald-500/35 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:bg-[#161617] dark:shadow-none"
+                          : "border-black/[0.07] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:border-black/[0.12] dark:border-white/[0.08] dark:bg-[#161617] dark:shadow-none dark:hover:bg-[#1c1c1e]"
                       }`}
                     >
                       {(isRead || isCurrentlyPlaying) && (
@@ -1247,7 +1469,45 @@ export function App() {
                         </div>
                       </div>
 
-                      {showTajwid ? (
+                      {ayah.words && ayah.words.length > 0 ? (
+                        <div
+                          onClick={showTajwid ? handleArabicClick : undefined}
+                          style={{ fontSize: "30px", lineHeight: 2.35 }}
+                          className="font-mushaf text-right text-[#1d1d1f] dark:text-[#f5f5f7]"
+                        >
+                          {ayah.words.map((w) => {
+                            const isActiveWord =
+                              isCurrentlyPlaying && activeWordPos === w.position;
+                            return (
+                              <React.Fragment key={w.position}>
+                                {showTajwid ? (
+                                  <span
+                                    className={`inline rounded-xl transition-all duration-150 ${
+                                      isActiveWord
+                                        ? "bg-[#0071E3]/16 px-1.5 py-0.5 shadow-[0_0_18px_rgba(0,113,227,0.18)] ring-1 ring-[#0071E3]/30 dark:bg-[#2997FF]/22 dark:shadow-[0_0_20px_rgba(41,151,255,0.22)] dark:ring-[#2997FF]/40"
+                                        : "px-0.5"
+                                    }`}
+                                    dangerouslySetInnerHTML={{ __html: w.tajweedHtml }}
+                                  />
+                                ) : (
+                                  <span
+                                    className={`inline rounded-xl transition-all duration-150 ${
+                                      isActiveWord
+                                        ? "bg-[#0071E3]/16 px-1.5 py-0.5 text-[#0071E3] shadow-[0_0_18px_rgba(0,113,227,0.18)] ring-1 ring-[#0071E3]/30 dark:bg-[#2997FF]/22 dark:text-[#64D2FF] dark:shadow-[0_0_20px_rgba(41,151,255,0.22)] dark:ring-[#2997FF]/40"
+                                        : "px-0.5"
+                                    }`}
+                                  >
+                                    {w.text}
+                                  </span>
+                                )}{" "}
+                              </React.Fragment>
+                            );
+                          })}
+                          <span className="text-[0.75em] text-[#0071E3] dark:text-[#2997FF]">
+                            ﴿{ayah.numberInSurah.toLocaleString("ar-EG")}﴾
+                          </span>
+                        </div>
+                      ) : showTajwid ? (
                         <div
                           onClick={handleArabicClick}
                           style={{ fontSize: "30px", lineHeight: 2.3 }}
@@ -1386,6 +1646,7 @@ export function App() {
                       onClick={() => {
                         setAuthModalOpen(false);
                         setMainView("profile");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
                     >
                       <span className="inline-flex items-center justify-center gap-2">

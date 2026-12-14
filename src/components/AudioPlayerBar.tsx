@@ -33,6 +33,7 @@ export const QARIS = [
     bitrate: 128,
     initials: "MR",
     avatar: "/mishary_rashid.jpeg",
+    quranComRecitationId: 7 as number | null,
   },
   {
     id: "Yasser_Ad-Dussary_128kbps",
@@ -41,6 +42,7 @@ export const QARIS = [
     bitrate: 128,
     initials: "YD",
     avatar: "",
+    quranComRecitationId: null as number | null,
   },
   {
     id: "Nasser_Alqatami_128kbps",
@@ -49,6 +51,7 @@ export const QARIS = [
     bitrate: 128,
     initials: "NQ",
     avatar: "",
+    quranComRecitationId: null as number | null,
   },
   {
     id: "ar.shaatree",
@@ -57,6 +60,7 @@ export const QARIS = [
     bitrate: 128,
     initials: "AS",
     avatar: "",
+    quranComRecitationId: 4 as number | null,
   },
   {
     id: "ibrahim-idris",
@@ -65,10 +69,16 @@ export const QARIS = [
     bitrate: 128,
     initials: "II",
     avatar: "",
+    quranComRecitationId: null as number | null,
   },
 ] as const;
 
 export type QariId = (typeof QARIS)[number]["id"];
+
+export function getQariWordSyncId(qariId: QariId): number | null {
+  const qari = QARIS.find((q) => q.id === qariId);
+  return qari?.quranComRecitationId ?? null;
+}
 
 export function isFullSurahQari(qariId: QariId): boolean {
   const qari = QARIS.find((q) => q.id === qariId);
@@ -153,11 +163,27 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 
   return (
     <div className="fixed inset-x-0 bottom-4 z-50 mx-auto max-w-2xl px-4">
-      <GlassCard
-        tint={dark ? 0.62 : 0.78}
-        blur={4}
-        className="rounded-[24px] px-4 py-3 shadow-2xl"
-      >
+      <div className="relative rounded-[26px]">
+        {/* Subtle outer prismatic mini-spectrum halo */}
+        <div
+          aria-hidden="true"
+          className={`player-spectrum-ring pointer-events-none absolute -inset-[2px] rounded-[26px] blur-[8px] transition-opacity duration-500 ${
+            isPlaying
+              ? "opacity-35 dark:opacity-45"
+              : "paused opacity-18 dark:opacity-22"
+          }`}
+        />
+        {/* Crisp 1.5px outer spectrum rim */}
+        <div
+          className={`player-spectrum-ring relative rounded-[25.5px] p-[1.5px] shadow-[0_14px_34px_rgba(0,0,0,0.12),0_2px_8px_rgba(0,0,0,0.05)] dark:shadow-2xl ${
+            isPlaying ? "" : "paused"
+          }`}
+        >
+          <GlassCard
+            tint={dark ? 0.62 : 0.86}
+            blur={4.5}
+            className="rounded-[24px] px-4 py-3"
+          >
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Qari & Surah Info */}
           <div className="flex min-w-0 items-center gap-3">
@@ -225,6 +251,11 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
                             >
                               <span className="flex items-center gap-1.5">
                                 <span>{q.name}</span>
+                                {q.quranComRecitationId && (
+                                  <span className="rounded-full bg-[#0071E3]/12 px-1.5 py-0.5 text-[9px] font-semibold text-[#0071E3] dark:bg-[#2997FF]/20 dark:text-[#64D2FF]">
+                                    Word Sync
+                                  </span>
+                                )}
                                 {q.source === "archive-surah" && (
                                   <span className="text-[10px] opacity-60">
                                     {available ? "Full Surah" : "Belum tersedia"}
@@ -359,7 +390,9 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             </GlassMenuContent>
           </GlassMenu>
         </div>
-      </GlassCard>
+          </GlassCard>
+        </div>
+      </div>
     </div>
   );
 };

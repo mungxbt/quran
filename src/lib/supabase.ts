@@ -504,7 +504,9 @@ export async function loadFullProfileStats(user: AuthUser): Promise<ProfileStats
 
   const logMap: Record<string, DailyLogRow> = {};
   logs.forEach((l) => {
-    logMap[l.log_date] = l;
+    if ((l.ayat_count || 0) > 0) {
+      logMap[l.log_date] = l;
+    }
   });
 
   let streak = 0;
@@ -523,11 +525,16 @@ export async function loadFullProfileStats(user: AuthUser): Promise<ProfileStats
     }
   }
 
-  const sortedDates = logs.map((l) => l.log_date).sort();
+  const parseLocalYmd = (ymd: string): number => {
+    const [y, m, d] = ymd.split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1).getTime();
+  };
+
+  const sortedDates = Object.keys(logMap).sort();
   let prev: string | null = null;
   sortedDates.forEach((d) => {
     if (prev) {
-      const diff = (new Date(d).getTime() - new Date(prev).getTime()) / 86400000;
+      const diff = (parseLocalYmd(d) - parseLocalYmd(prev)) / 86400000;
       cur = Math.round(diff) === 1 ? cur + 1 : 1;
     } else {
       cur = 1;
@@ -536,21 +543,24 @@ export async function loadFullProfileStats(user: AuthUser): Promise<ProfileStats
     prev = d;
   });
 
-  const totalAyat = logs.reduce((a, b) => a + (b.ayat_count || 0), 0);
-  const totalSeconds = logs.reduce((a, b) => a + (b.read_seconds || 0), 0);
-  const activeDays = logs.length;
+  const activeLogs = logs.filter((l) => (l.ayat_count || 0) > 0);
+  const totalAyat = activeLogs.reduce((a, b) => a + (b.ayat_count || 0), 0);
+  const totalSeconds = activeLogs.reduce((a, b) => a + (b.read_seconds || 0), 0);
+  const activeDays = activeLogs.length;
   const avgDay = activeDays ? Math.round(totalAyat / activeDays) : 0;
 
   const oneWeekAgo = new Date();
-  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-  const weekAyat = logs
-    .filter((l) => new Date(l.log_date) >= oneWeekAgo)
+  oneWeekAgo.setDate(oneWeekAgo.getDate() - 6);
+  const oneWeekAgoStr = localDateStr(oneWeekAgo);
+  const weekAyat = activeLogs
+    .filter((l) => l.log_date >= oneWeekAgoStr)
     .reduce((a, b) => a + (b.ayat_count || 0), 0);
 
   const oneMonthAgo = new Date();
-  oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
-  const monthAyat = logs
-    .filter((l) => new Date(l.log_date) >= oneMonthAgo)
+  oneMonthAgo.setDate(oneMonthAgo.getDate() - 29);
+  const oneMonthAgoStr = localDateStr(oneMonthAgo);
+  const monthAyat = activeLogs
+    .filter((l) => l.log_date >= oneMonthAgoStr)
     .reduce((a, b) => a + (b.ayat_count || 0), 0);
 
   const unlockedIds = new Set<string>(achRows.map((a) => a.achievement_id));
