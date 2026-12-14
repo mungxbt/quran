@@ -289,30 +289,62 @@ export function App() {
     };
   }, [currentSurahNum, user, showToast]);
 
+  const scrollAyatIntoComfortZone = useCallback((ayatNum: number) => {
+    const el = document.getElementById(`ayat-card-${ayatNum}`);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const topSafe = 152; // navbar + sticky surah toolbar
+    const bottomSafe = 148; // floating AudioPlayerBar + breathing room
+    const usableH = Math.max(180, window.innerHeight - topSafe - bottomSafe);
+
+    let targetScrollY: number;
+    if (rect.height >= usableH) {
+      targetScrollY = window.scrollY + rect.top - (topSafe + 12);
+    } else {
+      const safeCenter = topSafe + usableH / 2;
+      const elCenter = rect.top + rect.height / 2;
+      targetScrollY = window.scrollY + (elCenter - safeCenter);
+    }
+
+    window.scrollTo({
+      top: Math.max(0, targetScrollY),
+      behavior: "smooth",
+    });
+  }, []);
+
   useEffect(() => {
     if (loadingSurah || !targetScrollAyat) return;
     const ayatToScroll = targetScrollAyat;
     const shouldBlink = shouldHighlightTargetRef.current;
+    let settleTimer: number | null = null;
+
     const timer = window.setTimeout(() => {
-      const el = document.getElementById(`ayat-card-${ayatToScroll}`);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-      if (shouldBlink) {
-        setHighlightedAyatNum(null);
-        requestAnimationFrame(() => {
-          setHighlightedAyatNum(ayatToScroll);
-        });
-        if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
-        highlightTimerRef.current = window.setTimeout(() => {
-          setHighlightedAyatNum((prev) => (prev === ayatToScroll ? null : prev));
-        }, 2300);
-      }
+      scrollAyatIntoComfortZone(ayatToScroll);
+
+      // Second settle pass so content-visibility: auto height adjustments never leave the card under the top bar
+      settleTimer = window.setTimeout(() => {
+        scrollAyatIntoComfortZone(ayatToScroll);
+        if (shouldBlink) {
+          setHighlightedAyatNum(null);
+          requestAnimationFrame(() => {
+            setHighlightedAyatNum(ayatToScroll);
+          });
+          if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
+          highlightTimerRef.current = window.setTimeout(() => {
+            setHighlightedAyatNum((prev) => (prev === ayatToScroll ? null : prev));
+          }, 2300);
+        }
+      }, 280);
+
       shouldHighlightTargetRef.current = false;
       setTargetScrollAyat(null);
-    }, 180);
-    return () => window.clearTimeout(timer);
-  }, [loadingSurah, targetScrollAyat]);
+    }, 140);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (settleTimer) window.clearTimeout(settleTimer);
+    };
+  }, [loadingSurah, targetScrollAyat, scrollAyatIntoComfortZone]);
 
   const goHome = () => {
     setMainView("reader");
@@ -376,29 +408,6 @@ export function App() {
   autoNextRef.current = autoNext;
   const qariIdRef = useRef<QariId>(qariId);
   qariIdRef.current = qariId;
-
-  const scrollAyatIntoComfortZone = useCallback((ayatNum: number) => {
-    const el = document.getElementById(`ayat-card-${ayatNum}`);
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const topSafe = 152; // navbar + sticky surah toolbar
-    const bottomSafe = 148; // floating AudioPlayerBar + breathing room
-    const usableH = Math.max(180, window.innerHeight - topSafe - bottomSafe);
-
-    let targetScrollY: number;
-    if (rect.height >= usableH) {
-      targetScrollY = window.scrollY + rect.top - (topSafe + 12);
-    } else {
-      const safeCenter = topSafe + usableH / 2;
-      const elCenter = rect.top + rect.height / 2;
-      targetScrollY = window.scrollY + (elCenter - safeCenter);
-    }
-
-    window.scrollTo({
-      top: Math.max(0, targetScrollY),
-      behavior: "smooth",
-    });
-  }, []);
 
   const stopWordSyncLoop = useCallback(() => {
     if (rafIdRef.current !== null) {
