@@ -629,9 +629,9 @@ export const ShareAyatModal: React.FC<ShareAyatModalProps> = ({
           </div>
 
           {/* Body: Studio Preview + Controls */}
-          <div className="apple-scrollbar grid max-h-[82vh] overflow-x-hidden overflow-y-auto md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:overflow-hidden">
+          <div className="apple-scrollbar grid max-h-[82dvh] overflow-x-hidden overflow-y-auto md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:overflow-hidden">
             {/* Preview Stage */}
-            <div className="flex h-[42vh] min-w-0 items-center justify-center overflow-hidden border-b border-black/[0.06] bg-black/[0.03] p-5 md:h-[520px] md:border-r md:border-b-0 dark:border-white/[0.08] dark:bg-black/30">
+            <div className="flex h-[38dvh] min-w-0 items-center justify-center overflow-hidden border-b border-black/[0.06] bg-black/[0.03] p-4 sm:p-5 md:h-[520px] md:border-r md:border-b-0 dark:border-white/[0.08] dark:bg-black/30">
               <canvas
                 ref={canvasRef}
                 className="max-h-full max-w-full rounded-[20px] shadow-2xl ring-1 ring-black/10 transition-all duration-300 dark:ring-white/15"

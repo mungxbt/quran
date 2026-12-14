@@ -162,7 +162,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         : "Mode Ulangi";
 
   return (
-    <div className="fixed inset-x-0 bottom-4 z-50 mx-auto max-w-2xl px-4">
+    <div className="fixed inset-x-0 bottom-3 z-50 mx-auto max-w-2xl px-3 pb-[env(safe-area-inset-bottom)] sm:bottom-4 sm:px-4">
       <div className="relative rounded-[26px]">
         {/* Subtle outer prismatic mini-spectrum halo */}
         <div
@@ -182,9 +182,9 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           <GlassCard
             tint={dark ? 0.62 : 0.86}
             blur={4.5}
-            className="rounded-[24px] px-4 py-3"
+            className="rounded-[24px] px-3 py-2.5 sm:px-4 sm:py-3"
           >
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           {/* Qari & Surah Info */}
           <div className="flex min-w-0 items-center gap-3">
             <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-black/10 bg-black/[0.06] shadow-sm dark:border-white/15 dark:bg-white/[0.08]">
@@ -289,6 +289,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           </div>
 
           {/* Unified Liquid Glass Transport Controls */}
+          <div className="flex justify-center sm:justify-end">
           <GlassMenu tempo="quick">
             <GlassButtonGroup size="sm" aria-label="Kontrol pemutar audio">
               <GlassMenuTrigger asChild>
@@ -389,6 +390,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
               </GlassMenuGroup>
             </GlassMenuContent>
           </GlassMenu>
+          </div>
         </div>
           </GlassCard>
         </div>

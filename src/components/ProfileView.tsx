@@ -980,8 +980,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="relative">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
+                  <div className="relative flex-1 sm:flex-none">
                     <Search
                       strokeWidth={1.5}
                       className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#86868b]"
@@ -991,7 +991,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       value={surahQuery}
                       onChange={(e) => setSurahQuery(e.target.value)}
                       placeholder="Cari surah…"
-                      className="h-8 w-40 rounded-full border border-black/[0.08] bg-black/[0.04] pr-7 pl-8 text-xs text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071E3] focus:bg-white focus:outline-none dark:border-white/[0.10] dark:bg-white/[0.06] dark:text-[#f5f5f7] dark:focus:border-[#2997FF] dark:focus:bg-white/[0.09]"
+                      className="h-8 w-full rounded-full border border-black/[0.08] bg-black/[0.04] pr-7 pl-8 text-xs text-[#1d1d1f] placeholder:text-[#86868b] focus:border-[#0071E3] focus:bg-white focus:outline-none sm:w-44 dark:border-white/[0.10] dark:bg-white/[0.06] dark:text-[#f5f5f7] dark:focus:border-[#2997FF] dark:focus:bg-white/[0.09]"
                     />
                     {surahQuery && (
                       <button

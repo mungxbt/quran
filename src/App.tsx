@@ -1045,8 +1045,8 @@ export function App() {
     <div className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f] transition-colors dark:bg-[#000000] dark:text-[#f5f5f7]">
       {/* GLOBAL NAV */}
       <nav className="sticky top-0 z-40 border-b border-black/[0.07] bg-[#f5f5f7]/80 backdrop-blur-2xl saturate-150 dark:border-white/[0.08] dark:bg-[#161617]/75">
-        <div className="flex h-12 w-full items-center justify-between px-4">
-          <div className="flex items-center gap-3">
+        <div className="flex h-12 w-full items-center justify-between gap-2 px-3 sm:px-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={goHome}
@@ -1059,13 +1059,14 @@ export function App() {
             <button
               type="button"
               onClick={goHome}
-              className="text-xs font-medium tracking-tight text-[#6e6e73] transition-colors hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:text-[#f5f5f7]"
+              className="whitespace-nowrap text-xs font-medium tracking-tight text-[#6e6e73] transition-colors hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:text-[#f5f5f7]"
             >
-              Al-Quran Digital
+              <span className="hidden sm:inline">Al-Quran Digital</span>
+              <span className="sm:hidden">Al-Quran</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {recentReads.length === 1 ? (
               <button
                 type="button"
@@ -1291,7 +1292,9 @@ export function App() {
         onClick={() => setMobileSidebarOpen((v) => !v)}
         aria-label="Buka navigasi surah"
         title="Navigasi Surah"
-        className="fixed right-4 bottom-22 z-40 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.14] bg-[#1d1d1f]/90 text-white shadow-xl backdrop-blur-xl transition active:scale-95 lg:hidden"
+        className={`fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.14] bg-[#1d1d1f]/90 text-white shadow-xl backdrop-blur-xl transition-all active:scale-95 lg:hidden ${
+          playerVisible ? "bottom-40 sm:bottom-26" : "bottom-6"
+        }`}
       >
         <div className="flex flex-col gap-1">
           <span className="h-0.5 w-4 rounded-full bg-current" />
@@ -1304,14 +1307,24 @@ export function App() {
       {mobileSidebarOpen && (
         <div className="fixed inset-0 z-50 flex justify-end lg:hidden">
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/25 backdrop-blur-xs dark:bg-black/55"
             onClick={() => setMobileSidebarOpen(false)}
           />
           <div className="relative z-10 h-full w-full max-w-sm p-3">
             <GlassCard
               tint={dark ? 0.85 : 0.94}
               blur={4}
-              className="flex h-full flex-col rounded-[26px] p-4"
+              optics={
+                dark
+                  ? undefined
+                  : {
+                      tintColor: "#ffffff",
+                      borderColor: "#000000",
+                      borderAlpha: 0.08,
+                      borderWidth: 1,
+                    }
+              }
+              className="flex h-full flex-col overflow-hidden rounded-[26px] bg-white/95 p-4 dark:bg-transparent"
             >
               <div className="mb-2 flex items-center justify-end">
                 <button
@@ -1420,7 +1433,7 @@ export function App() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <GlassButtonGroup>
+                    <GlassButtonGroup size="sm">
                       <GlassButtonGroupItem
                         onClick={() => setShowTerjemah((v) => !v)}
                         className={
@@ -1470,7 +1483,7 @@ export function App() {
                 {showTajwid && (
                   <div className="border-t border-black/[0.06] dark:border-white/[0.08]">
                     {showTajwidLegend && (
-                      <div className="grid gap-2 px-4 pt-3 pb-2 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="apple-scrollbar grid max-h-48 gap-2 overflow-y-auto px-4 pt-3 pb-2 sm:max-h-none sm:grid-cols-2 lg:grid-cols-3">
                         {Object.entries(TAJWEED_MAP).map(([key, rule]) => (
                           <button
                             key={key}
@@ -1645,8 +1658,7 @@ export function App() {
                       {ayah.words && ayah.words.length > 0 ? (
                         <div
                           onClick={showTajwid ? handleArabicClick : undefined}
-                          style={{ fontSize: "30px", lineHeight: 2.35 }}
-                          className="font-mushaf text-right text-[#1d1d1f] dark:text-[#f5f5f7]"
+                          className="font-mushaf text-right text-[25px] leading-[2.3] text-[#1d1d1f] sm:text-[30px] sm:leading-[2.35] dark:text-[#f5f5f7]"
                         >
                           {ayah.words.map((w) => {
                             const isActiveWord =
@@ -1683,8 +1695,7 @@ export function App() {
                       ) : showTajwid ? (
                         <div
                           onClick={handleArabicClick}
-                          style={{ fontSize: "30px", lineHeight: 2.3 }}
-                          className="font-mushaf text-right text-[#1d1d1f] dark:text-[#f5f5f7]"
+                          className="font-mushaf text-right text-[25px] leading-[2.3] text-[#1d1d1f] sm:text-[30px] sm:leading-[2.35] dark:text-[#f5f5f7]"
                           dangerouslySetInnerHTML={{
                             __html: `${ayah.tajweedHtml} <span class="text-[#0071E3] dark:text-[#2997FF] text-[0.75em]">﴿${ayah.numberInSurah.toLocaleString(
                               "ar-EG"
@@ -1692,10 +1703,7 @@ export function App() {
                           }}
                         />
                       ) : (
-                        <div
-                          style={{ fontSize: "30px", lineHeight: 2.3 }}
-                          className="font-mushaf text-right text-[#1d1d1f] dark:text-[#f5f5f7]"
-                        >
+                        <div className="font-mushaf text-right text-[25px] leading-[2.3] text-[#1d1d1f] sm:text-[30px] sm:leading-[2.35] dark:text-[#f5f5f7]">
                           {ayah.arabic}{" "}
                           <span className="text-[0.75em] text-[#0071E3] dark:text-[#2997FF]">
                             ﴿{ayah.numberInSurah.toLocaleString("ar-EG")}﴾
@@ -1720,25 +1728,29 @@ export function App() {
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-3 pt-2">
+            <div className="flex items-center justify-between gap-2 pt-2 sm:gap-3">
               <GlassButton
-                size="md"
+                size="sm"
+                className="sm:h-10 sm:px-5 sm:text-sm"
                 disabled={currentSurahMeta.n <= 1}
                 onClick={() => openSurah(Math.max(1, currentSurahMeta.n - 1), 1)}
               >
                 <span className="inline-flex items-center gap-1.5">
                   <ChevronLeft strokeWidth={1.5} className="h-4 w-4" />
-                  Surah Sebelumnya
+                  <span className="hidden sm:inline">Surah Sebelumnya</span>
+                  <span className="sm:hidden">Sebelumnya</span>
                 </span>
               </GlassButton>
 
               <GlassButton
-                size="md"
+                size="sm"
+                className="sm:h-10 sm:px-5 sm:text-sm"
                 disabled={currentSurahMeta.n >= 114}
                 onClick={() => openSurah(Math.min(114, currentSurahMeta.n + 1), 1)}
               >
                 <span className="inline-flex items-center gap-1.5">
-                  Surah Berikutnya
+                  <span className="hidden sm:inline">Surah Berikutnya</span>
+                  <span className="sm:hidden">Berikutnya</span>
                   <ChevronRight strokeWidth={1.5} className="h-4 w-4" />
                 </span>
               </GlassButton>
@@ -1752,7 +1764,9 @@ export function App() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           title="Kembali ke atas"
-          className="fixed bottom-6 left-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.08] bg-white/90 text-[#1d1d1f] shadow-lg backdrop-blur-xl transition hover:scale-105 dark:border-white/[0.12] dark:bg-[#1c1c1e]/90 dark:text-[#f5f5f7]"
+          className={`fixed left-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.08] bg-white/90 text-[#1d1d1f] shadow-lg backdrop-blur-xl transition-all hover:scale-105 sm:left-5 dark:border-white/[0.12] dark:bg-[#1c1c1e]/90 dark:text-[#f5f5f7] ${
+            playerVisible ? "bottom-40 sm:bottom-6" : "bottom-6"
+          }`}
         >
           <ArrowUp strokeWidth={1.5} className="h-4 w-4" />
         </button>
@@ -1824,7 +1838,7 @@ export function App() {
                       borderWidth: 1,
                     }
               }
-              className="apple-scrollbar max-h-[82vh] overflow-y-auto rounded-3xl p-6 shadow-2xl"
+              className="overflow-hidden rounded-3xl bg-white/95 p-6 shadow-2xl dark:bg-transparent"
             >
               <div className="mb-5 flex items-center justify-between">
                 <span className="text-base font-semibold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
@@ -1839,7 +1853,7 @@ export function App() {
                 </button>
               </div>
 
-              <div className="space-y-4 text-xs leading-relaxed text-[#6e6e73] dark:text-[#a1a1a6]">
+              <div className="apple-scrollbar max-h-[68vh] space-y-4 overflow-x-hidden overflow-y-auto pr-1 text-xs leading-relaxed text-[#6e6e73] dark:text-[#a1a1a6]">
                 {[
                   {
                     icon: BookOpen,
