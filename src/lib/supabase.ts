@@ -20,6 +20,12 @@ export interface BookmarkItem {
   createdAt?: string;
 }
 
+export interface RecentReadItem {
+  surah: number;
+  ayat: number;
+  updatedAt?: string;
+}
+
 export interface DailyLogRow {
   log_date: string;
   ayat_count: number;
@@ -216,12 +222,114 @@ export async function loadUserProgress(user: AuthUser | null): Promise<{
   return { lastSurah: localLastSurah, lastAyat: localLastAyat, bookmarks: localBookmarks };
 }
 
+export function saveLocalRecentReads(items: RecentReadItem[]): void {
+  try {
+    localStorage.setItem("q_recent_reads", JSON.stringify(items.slice(0, 20)));
+  } catch {
+    // ignore
+  }
+}
+
+export async function loadRecentReads(
+  user: AuthUser | null,
+  lastSurah: number | null,
+  lastAyat: number | null
+): Promise<RecentReadItem[]> {
+  const map = new Map<number, RecentReadItem>();
+
+  // 1. Existing local recent list (preserves recency order)
+  try {
+    const raw = JSON.parse(localStorage.getItem("q_recent_reads") || "[]");
+    if (Array.isArray(raw)) {
+      for (const item of raw) {
+        const s = Number(item?.surah);
+        const a = Number(item?.ayat);
+        if (s > 0 && a > 0 && !map.has(s)) {
+          map.set(s, { surah: s, ayat: a, updatedAt: item?.updatedAt });
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  // 2. Cloud per-surah progress (cross-device sync)
+  if (user) {
+    try {
+      const r = await supaFetch(
+        `/rest/v1/quran_surah_progress?user_id=eq.${user.id}&last_ayat=gt.0&select=surah_num,last_ayat,total_ayat,completed`,
+        {},
+        user.accessToken
+      );
+      if (r.ok) {
+        const rows: Array<{
+          surah_num: number;
+          last_ayat: number;
+          total_ayat?: number;
+          completed?: boolean;
+        }> = await r.json();
+        for (const row of rows) {
+          const s = Number(row.surah_num);
+          const a = Number(row.last_ayat);
+          if (s > 0 && a > 0) {
+            const existing = map.get(s);
+            if (!existing) {
+              map.set(s, { surah: s, ayat: a });
+            } else if (a > existing.ayat) {
+              map.set(s, { ...existing, ayat: a });
+            }
+          }
+        }
+      }
+    } catch {
+      // ignore network errors
+    }
+  }
+
+  // 3. Fallback scan of local per-surah read sets (for surahs checked before q_recent_reads existed)
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith("q_local_read_")) continue;
+      const s = Number(k.replace("q_local_read_", ""));
+      if (!s || map.has(s)) continue;
+      const arr = JSON.parse(localStorage.getItem(k) || "[]");
+      if (Array.isArray(arr) && arr.length > 0) {
+        const maxAyat = Math.max(...arr.map(Number).filter((n) => n > 0));
+        if (maxAyat > 0) {
+          map.set(s, { surah: s, ayat: maxAyat });
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  // 4. Ensure the latest lastRead is at the top of the list
+  const ordered = Array.from(map.values());
+  if (lastSurah && lastAyat) {
+    const filtered = ordered.filter((item) => item.surah !== lastSurah);
+    const existing = map.get(lastSurah);
+    ordered.length = 0;
+    ordered.push(
+      { surah: lastSurah, ayat: lastAyat, updatedAt: existing?.updatedAt },
+      ...filtered
+    );
+  }
+
+  const trimmed = ordered.slice(0, 20);
+  saveLocalRecentReads(trimmed);
+  return trimmed;
+}
+
 export async function saveBookmarksAndLastRead(
   user: AuthUser | null,
   payload: { lastSurah: number | null; lastAyat: number | null; bookmarks: BookmarkItem[] }
 ): Promise<void> {
   if (payload.lastSurah) localStorage.setItem("q_last_surah", String(payload.lastSurah));
+  else localStorage.removeItem("q_last_surah");
   if (payload.lastAyat) localStorage.setItem("q_last_ayat", String(payload.lastAyat));
+  else localStorage.removeItem("q_last_ayat");
   localStorage.setItem(
     "mungxbt_quran",
     JSON.stringify({
@@ -620,6 +728,7 @@ export async function resetAllUserProgress(
       "q_surah_reset",
       "q_last_surah",
       "q_last_ayat",
+      "q_recent_reads",
       "mungxbt_quran",
     ];
     for (let i = 0; i < localStorage.length; i++) {

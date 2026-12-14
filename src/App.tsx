@@ -54,10 +54,13 @@ import {
   type BookmarkItem,
   fetchReadAyatForSurah,
   handleOAuthHashCallback,
+  loadRecentReads,
   loadUserProgress,
   markAyatAsRead,
+  type RecentReadItem,
   resetSurahReadProgress,
   saveBookmarksAndLastRead,
+  saveLocalRecentReads,
 } from "./lib/supabase";
 import { parseTajweedHtml } from "./lib/tajweed";
 import {
@@ -129,6 +132,7 @@ export function App() {
     surah: null,
     ayat: null,
   });
+  const [recentReads, setRecentReads] = useState<RecentReadItem[]>([]);
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<"surah" | "juz" | "tema" | "bookmark">("surah");
@@ -212,6 +216,9 @@ export function App() {
       if (!active) return;
       setBookmarks(prog.bookmarks);
       setLastRead({ surah: prog.lastSurah, ayat: prog.lastAyat });
+      const recents = await loadRecentReads(loadedUser, prog.lastSurah, prog.lastAyat);
+      if (!active) return;
+      setRecentReads(recents);
     })();
     return () => {
       active = false;
@@ -691,6 +698,14 @@ export function App() {
 
     const nextLastRead = { surah: currentSurahNum, ayat: ayatNum };
     setLastRead(nextLastRead);
+    setRecentReads((prev) => {
+      const updated: RecentReadItem[] = [
+        { surah: currentSurahNum, ayat: ayatNum, updatedAt: new Date().toISOString() },
+        ...prev.filter((item) => item.surah !== currentSurahNum),
+      ].slice(0, 20);
+      saveLocalRecentReads(updated);
+      return updated;
+    });
     showToast(`QS. ${currentSurahMeta.l}:${ayatNum} ditandai dibaca`);
 
     await Promise.all([
@@ -710,6 +725,19 @@ export function App() {
   const handleResetSurah = async () => {
     if (!currentSurahNum || !currentSurahMeta) return;
     setReadAyatSet(new Set());
+    const remaining = recentReads.filter((item) => item.surah !== currentSurahNum);
+    setRecentReads(remaining);
+    saveLocalRecentReads(remaining);
+    if (lastRead.surah === currentSurahNum) {
+      const fallback = remaining[0] || null;
+      const nextLast = { surah: fallback?.surah ?? null, ayat: fallback?.ayat ?? null };
+      setLastRead(nextLast);
+      await saveBookmarksAndLastRead(user, {
+        lastSurah: nextLast.surah,
+        lastAyat: nextLast.ayat,
+        bookmarks,
+      });
+    }
     await resetSurahReadProgress(user, currentSurahNum, currentSurahMeta.ay);
     showToast(`Progres ${currentSurahMeta.l} direset`);
   };
@@ -1038,10 +1066,10 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2">
-            {lastRead.surah && lastRead.ayat && (
+            {recentReads.length === 1 ? (
               <button
                 type="button"
-                onClick={() => openSurah(lastRead.surah!, lastRead.ayat!)}
+                onClick={() => openSurah(recentReads[0].surah, recentReads[0].ayat)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-black/[0.03] px-3 py-1 text-xs font-medium text-[#1d1d1f] transition hover:border-[#0071E3]/40 hover:bg-black/[0.05] dark:border-white/[0.10] dark:bg-white/[0.05] dark:text-[#f5f5f7] dark:hover:border-[#2997FF]/40"
               >
                 <CornerUpLeft
@@ -1049,11 +1077,74 @@ export function App() {
                   className="h-3 w-3 text-[#0071E3] dark:text-[#2997FF]"
                 />
                 <span className="hidden sm:inline">
-                  Lanjut {SURAHS.find((s) => s.n === lastRead.surah)?.l}:{lastRead.ayat}
+                  Lanjut {SURAHS.find((s) => s.n === recentReads[0].surah)?.l}:{recentReads[0].ayat}
                 </span>
                 <span className="sm:hidden">Lanjut</span>
               </button>
-            )}
+            ) : recentReads.length > 1 ? (
+              <GlassMenu tempo="quick">
+                <GlassMenuTrigger
+                  aria-label="Lanjut Baca"
+                  title="Pilih surah untuk dilanjutkan"
+                  className="!h-7.5 !gap-1.5 !border-black/[0.08] !bg-black/[0.03] !px-3 !text-xs !font-medium !text-[#1d1d1f] dark:!border-white/[0.10] dark:!bg-white/[0.05] dark:!text-[#f5f5f7]"
+                >
+                  <CornerUpLeft
+                    strokeWidth={1.6}
+                    className="!h-3 !w-3 text-[#0071E3] dark:text-[#2997FF]"
+                  />
+                  <span className="hidden sm:inline">
+                    Lanjut {SURAHS.find((s) => s.n === recentReads[0].surah)?.l}:{recentReads[0].ayat}
+                  </span>
+                  <span className="sm:hidden">Lanjut</span>
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0071E3]/14 px-1 text-[10px] font-semibold tabular-nums text-[#0071E3] dark:bg-[#2997FF]/20 dark:text-[#64D2FF]">
+                    {recentReads.length}
+                  </span>
+                  <ChevronDown strokeWidth={1.75} className="!h-3 !w-3 opacity-60" />
+                </GlassMenuTrigger>
+
+                <GlassMenuContent
+                  side="bottom"
+                  align="end"
+                  sideOffset={8}
+                  className="z-[60] max-h-80 min-w-[248px] overflow-y-auto !text-[13px]"
+                >
+                  <GlassMenuGroup>
+                    <GlassMenuLabel className="!py-1.5 text-[11px] font-semibold tracking-wide uppercase opacity-65">
+                      Lanjut Baca ({recentReads.length} Surah)
+                    </GlassMenuLabel>
+                  </GlassMenuGroup>
+                  <GlassMenuSeparator />
+                  {recentReads.map((item, idx) => {
+                    const meta = SURAHS.find((s) => s.n === item.surah);
+                    return (
+                      <GlassMenuItem
+                        key={item.surah}
+                        onSelect={() => openSurah(item.surah, item.ayat)}
+                        className="justify-between gap-3"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-black/[0.06] text-[10px] font-semibold tabular-nums dark:bg-white/[0.10]">
+                            {item.surah}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 truncate text-xs font-semibold">
+                              <span className="truncate">{meta?.l || `Surah ${item.surah}`}</span>
+                              {idx === 0 && (
+                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0071E3] dark:bg-[#2997FF]" />
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="shrink-0 text-[11px] font-medium tabular-nums text-[#0071E3] dark:text-[#64D2FF]">
+                          Ayat {item.ayat}
+                          {meta ? `/${meta.ay}` : ""}
+                        </span>
+                      </GlassMenuItem>
+                    );
+                  })}
+                </GlassMenuContent>
+              </GlassMenu>
+            ) : null}
 
             <div
               onClick={() => changeTheme(!dark)}
@@ -1266,6 +1357,7 @@ export function App() {
               onResetComplete={() => {
                 setBookmarks([]);
                 setLastRead({ surah: null, ayat: null });
+                setRecentReads([]);
                 setReadAyatSet(new Set());
                 showToast("Semua progress berhasil direset ke default");
               }}
