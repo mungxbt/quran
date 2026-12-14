@@ -1668,11 +1668,25 @@ export function App() {
 
       {activeTajwidRule && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-xs dark:bg-black/55"
           onClick={() => setActiveTajwidRule(null)}
         >
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
-            <GlassCard tint={dark ? 0.8 : 0.92} blur={4} className="rounded-3xl p-6 shadow-2xl">
+            <GlassCard
+              tint={dark ? 0.8 : 0.94}
+              blur={4}
+              optics={
+                dark
+                  ? undefined
+                  : {
+                      tintColor: "#ffffff",
+                      borderColor: "#000000",
+                      borderAlpha: 0.08,
+                      borderWidth: 1,
+                    }
+              }
+              className="rounded-3xl p-6 shadow-2xl"
+            >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span
@@ -1701,13 +1715,23 @@ export function App() {
 
       {helpModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-xs dark:bg-black/55"
           onClick={() => setHelpModalOpen(false)}
         >
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg">
             <GlassCard
               tint={dark ? 0.82 : 0.94}
               blur={4}
+              optics={
+                dark
+                  ? undefined
+                  : {
+                      tintColor: "#ffffff",
+                      borderColor: "#000000",
+                      borderAlpha: 0.08,
+                      borderWidth: 1,
+                    }
+              }
               className="apple-scrollbar max-h-[82vh] overflow-y-auto rounded-3xl p-6 shadow-2xl"
             >
               <div className="mb-5 flex items-center justify-between">

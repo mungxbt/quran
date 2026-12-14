@@ -580,7 +580,7 @@ export const ShareAyatModal: React.FC<ShareAyatModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-3 backdrop-blur-md sm:p-6 dark:bg-black/60"
       onClick={onClose}
     >
       <div
@@ -590,7 +590,17 @@ export const ShareAyatModal: React.FC<ShareAyatModalProps> = ({
         <GlassCard
           tint={dark ? 0.82 : 0.94}
           blur={4}
-          className="overflow-hidden rounded-[28px] shadow-2xl"
+          optics={
+            dark
+              ? undefined
+              : {
+                  tintColor: "#ffffff",
+                  borderColor: "#000000",
+                  borderAlpha: 0.08,
+                  borderWidth: 1,
+                }
+          }
+          className="overflow-hidden rounded-[28px] bg-white/95 shadow-2xl dark:bg-transparent"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-black/[0.06] px-5 py-3.5 dark:border-white/[0.08]">
