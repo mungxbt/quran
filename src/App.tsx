@@ -289,60 +289,76 @@ export function App() {
     };
   }, [currentSurahNum, user, showToast]);
 
-  const scrollAyatIntoComfortZone = useCallback((ayatNum: number) => {
-    const el = document.getElementById(`ayat-card-${ayatNum}`);
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const topSafe = 152; // navbar + sticky surah toolbar
-    const bottomSafe = 148; // floating AudioPlayerBar + breathing room
-    const usableH = Math.max(180, window.innerHeight - topSafe - bottomSafe);
+  const scrollAyatIntoComfortZone = useCallback(
+    (ayatNum: number, behavior: ScrollBehavior = "smooth") => {
+      const el = document.getElementById(`ayat-card-${ayatNum}`);
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const topSafe = 152; // navbar + sticky surah toolbar
+      const bottomSafe = 148; // floating AudioPlayerBar + breathing room
+      const usableH = Math.max(180, window.innerHeight - topSafe - bottomSafe);
 
-    let targetScrollY: number;
-    if (rect.height >= usableH) {
-      targetScrollY = window.scrollY + rect.top - (topSafe + 12);
-    } else {
-      const safeCenter = topSafe + usableH / 2;
-      const elCenter = rect.top + rect.height / 2;
-      targetScrollY = window.scrollY + (elCenter - safeCenter);
-    }
+      let targetScrollY: number;
+      if (rect.height >= usableH) {
+        targetScrollY = window.scrollY + rect.top - (topSafe + 12);
+      } else {
+        const safeCenter = topSafe + usableH / 2;
+        const elCenter = rect.top + rect.height / 2;
+        targetScrollY = window.scrollY + (elCenter - safeCenter);
+      }
 
-    window.scrollTo({
-      top: Math.max(0, targetScrollY),
-      behavior: "smooth",
-    });
-  }, []);
+      window.scrollTo({
+        top: Math.max(0, targetScrollY),
+        behavior,
+      });
+    },
+    []
+  );
 
   useEffect(() => {
     if (loadingSurah || !targetScrollAyat) return;
     const ayatToScroll = targetScrollAyat;
     const shouldBlink = shouldHighlightTargetRef.current;
-    let settleTimer: number | null = null;
+    let cancelled = false;
+    let settleTimer1: number | null = null;
+    let settleTimer2: number | null = null;
 
     const timer = window.setTimeout(() => {
-      scrollAyatIntoComfortZone(ayatToScroll);
+      if (cancelled) return;
+      // 1. Instant jump so content-visibility: auto measures real heights around the target
+      scrollAyatIntoComfortZone(ayatToScroll, "instant");
 
-      // Second settle pass so content-visibility: auto height adjustments never leave the card under the top bar
-      settleTimer = window.setTimeout(() => {
-        scrollAyatIntoComfortZone(ayatToScroll);
-        if (shouldBlink) {
-          setHighlightedAyatNum(null);
-          requestAnimationFrame(() => {
-            setHighlightedAyatNum(ayatToScroll);
-          });
-          if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
-          highlightTimerRef.current = window.setTimeout(() => {
-            setHighlightedAyatNum((prev) => (prev === ayatToScroll ? null : prev));
-          }, 2300);
-        }
-      }, 280);
+      // 2. Re-center after browser lays out the newly visible cards
+      settleTimer1 = window.setTimeout(() => {
+        if (cancelled) return;
+        scrollAyatIntoComfortZone(ayatToScroll, "instant");
 
-      shouldHighlightTargetRef.current = false;
-      setTargetScrollAyat(null);
-    }, 140);
+        settleTimer2 = window.setTimeout(() => {
+          if (cancelled) return;
+          scrollAyatIntoComfortZone(ayatToScroll, "smooth");
+
+          if (shouldBlink) {
+            setHighlightedAyatNum(null);
+            requestAnimationFrame(() => {
+              setHighlightedAyatNum(ayatToScroll);
+            });
+            if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
+            highlightTimerRef.current = window.setTimeout(() => {
+              setHighlightedAyatNum((prev) => (prev === ayatToScroll ? null : prev));
+            }, 2300);
+          }
+
+          shouldHighlightTargetRef.current = false;
+          setTargetScrollAyat(null);
+        }, 80);
+      }, 60);
+    }, 100);
 
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
-      if (settleTimer) window.clearTimeout(settleTimer);
+      if (settleTimer1) window.clearTimeout(settleTimer1);
+      if (settleTimer2) window.clearTimeout(settleTimer2);
     };
   }, [loadingSurah, targetScrollAyat, scrollAyatIntoComfortZone]);
 
