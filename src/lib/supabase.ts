@@ -276,23 +276,35 @@ export async function loadUserProgress(user: AuthUser | null): Promise<{
     );
     if (r.ok) {
       const rows = await r.json();
+      if (Array.isArray(rows) && rows.length === 0) {
+        // Cloud has no progress row (e.g. fresh account or reset from another device)
+        localStorage.removeItem("q_last_surah");
+        localStorage.removeItem("q_last_ayat");
+        localStorage.setItem(
+          "mungxbt_quran",
+          JSON.stringify({ last_surah: null, last_ayat: null, bookmarks: [] })
+        );
+        return { lastSurah: null, lastAyat: null, bookmarks: [] };
+      }
       if (rows?.[0]) {
         const row = rows[0];
         const parsedCloud = parseBookmarksField(row.bookmarks);
-        const bms = parsedCloud !== null ? parsedCloud : localBookmarks;
-        const ls = row.last_surah || localLastSurah;
-        const la = row.last_ayat || localLastAyat;
+        const bms = parsedCloud ?? [];
+        const ls = row.last_surah ? Number(row.last_surah) : null;
+        const la = row.last_ayat ? Number(row.last_ayat) : null;
         localStorage.setItem(
           "mungxbt_quran",
           JSON.stringify({ last_surah: ls, last_ayat: la, bookmarks: bms })
         );
         if (ls) localStorage.setItem("q_last_surah", String(ls));
+        else localStorage.removeItem("q_last_surah");
         if (la) localStorage.setItem("q_last_ayat", String(la));
+        else localStorage.removeItem("q_last_ayat");
         return { lastSurah: ls, lastAyat: la, bookmarks: bms };
       }
     }
   } catch {
-    // fallback to local
+    // fallback to local when offline
   }
 
   return { lastSurah: localLastSurah, lastAyat: localLastAyat, bookmarks: localBookmarks };
@@ -311,17 +323,16 @@ export async function loadRecentReads(
   lastSurah: number | null,
   lastAyat: number | null
 ): Promise<RecentReadItem[]> {
-  const map = new Map<number, RecentReadItem>();
-
-  // 1. Existing local recent list (preserves recency order)
+  // Read local order preference (used for sorting or offline fallback)
+  const localOrder: RecentReadItem[] = [];
   try {
     const raw = JSON.parse(localStorage.getItem("q_recent_reads") || "[]");
     if (Array.isArray(raw)) {
       for (const item of raw) {
         const s = Number(item?.surah);
         const a = Number(item?.ayat);
-        if (s > 0 && a > 0 && !map.has(s)) {
-          map.set(s, { surah: s, ayat: a, updatedAt: item?.updatedAt });
+        if (s > 0 && a > 0 && !localOrder.some((x) => x.surah === s)) {
+          localOrder.push({ surah: s, ayat: a, updatedAt: item?.updatedAt });
         }
       }
     }
@@ -329,7 +340,7 @@ export async function loadRecentReads(
     // ignore
   }
 
-  // 2. Cloud per-surah progress (cross-device sync)
+  // When logged in, cloud is the source of truth (so cross-device reset clears stale local data)
   if (user) {
     try {
       const r = await supaFetch(
@@ -344,25 +355,49 @@ export async function loadRecentReads(
           total_ayat?: number;
           completed?: boolean;
         }> = await r.json();
+
+        const cloudMap = new Map<number, RecentReadItem>();
         for (const row of rows) {
           const s = Number(row.surah_num);
           const a = Number(row.last_ayat);
           if (s > 0 && a > 0) {
-            const existing = map.get(s);
-            if (!existing) {
-              map.set(s, { surah: s, ayat: a });
-            } else if (a > existing.ayat) {
-              map.set(s, { ...existing, ayat: a });
-            }
+            cloudMap.set(s, { surah: s, ayat: a });
           }
         }
+
+        // Preserve local recency order ONLY for surahs that still exist in cloud
+        const ordered: RecentReadItem[] = [];
+        for (const localItem of localOrder) {
+          const cloudItem = cloudMap.get(localItem.surah);
+          if (cloudItem) {
+            ordered.push({ ...cloudItem, updatedAt: localItem.updatedAt });
+            cloudMap.delete(localItem.surah);
+          }
+        }
+        for (const remaining of cloudMap.values()) {
+          ordered.push(remaining);
+        }
+
+        if (lastSurah && lastAyat) {
+          const filtered = ordered.filter((item) => item.surah !== lastSurah);
+          ordered.length = 0;
+          ordered.push({ surah: lastSurah, ayat: lastAyat }, ...filtered);
+        }
+
+        const trimmed = ordered.slice(0, 20);
+        saveLocalRecentReads(trimmed);
+        return trimmed;
       }
     } catch {
-      // ignore network errors
+      // fall through to offline local fallback
     }
   }
 
-  // 3. Fallback scan of local per-surah read sets (for surahs checked before q_recent_reads existed)
+  // Offline or logged-out fallback: use localStorage
+  const map = new Map<number, RecentReadItem>();
+  for (const item of localOrder) {
+    map.set(item.surah, item);
+  }
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -381,7 +416,6 @@ export async function loadRecentReads(
     // ignore
   }
 
-  // 4. Ensure the latest lastRead is at the top of the list
   const ordered = Array.from(map.values());
   if (lastSurah && lastAyat) {
     const filtered = ordered.filter((item) => item.surah !== lastSurah);
@@ -492,22 +526,32 @@ export async function fetchReadAyatForSurah(
       ),
     ]);
 
-    const rows = rLogs.ok ? await rLogs.json() : [];
-    const progRows = rProg.ok ? await rProg.json() : [];
+    if (!rLogs.ok || !rProg.ok) {
+      return localSet;
+    }
+
+    const rows = await rLogs.json();
+    const progRows = await rProg.json();
     const resetAt = progRows?.[0]?.reset_at ? new Date(progRows[0].reset_at).getTime() : 0;
 
-    const merged = new Set<number>(localSet);
+    // Cloud is the source of truth when logged in & online
+    const cloudSet = new Set<number>();
     for (const row of rows) {
       if (resetAt && row.read_at) {
         if (new Date(row.read_at).getTime() > resetAt) {
-          merged.add(Number(row.ayat_num));
+          cloudSet.add(Number(row.ayat_num));
         }
       } else if (!resetAt) {
-        merged.add(Number(row.ayat_num));
+        cloudSet.add(Number(row.ayat_num));
       }
     }
-    localStorage.setItem(localKey, JSON.stringify([...merged]));
-    return merged;
+
+    if (cloudSet.size > 0) {
+      localStorage.setItem(localKey, JSON.stringify([...cloudSet]));
+    } else {
+      localStorage.removeItem(localKey);
+    }
+    return cloudSet;
   } catch {
     return localSet;
   }
@@ -792,12 +836,14 @@ export async function loadFullProfileStats(user: AuthUser): Promise<ProfileStats
     if (ach.id === "days_365" && activeDays >= 365) unlockedIds.add(ach.id);
   });
 
+  // Sync local per-surah cache to match cloud truth (clears stale local entries after cross-device reset)
   SURAHS.forEach((s) => {
     try {
-      const localArr = JSON.parse(localStorage.getItem(`q_local_read_${s.n}`) || "[]");
-      if (Array.isArray(localArr) && localArr.length > 0) {
-        if (!surahMap[s.n]) surahMap[s.n] = new Set();
-        localArr.forEach((n) => surahMap[s.n].add(Number(n)));
+      const cloudSet = surahMap[s.n];
+      if (cloudSet && cloudSet.size > 0) {
+        localStorage.setItem(`q_local_read_${s.n}`, JSON.stringify([...cloudSet]));
+      } else {
+        localStorage.removeItem(`q_local_read_${s.n}`);
       }
     } catch {
       // ignore
