@@ -1094,7 +1094,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </h3>
                     <p className="mt-0.5 max-w-md text-xs leading-relaxed text-[#6e6e73] dark:text-[#a1a1a6]">
                       Menghapus seluruh progres ceklis ayat, bookmark tersimpan, streak harian,
-                      heatmap, dan pencapaian — baik di perangkat ini maupun di Supabase. Akun tetap login.
+                      heatmap, dan pencapaian — baik di perangkat ini maupun di cloud. Akun tetap login.
                     </p>
                   </div>
                 </div>
@@ -1105,7 +1105,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     fillClassName="bg-rose-500 text-white"
                     pendingLabel="Menghapus data…"
                     successLabel="Berhasil Direset"
-                    errorLabel="Sebagian gagal — cek RLS"
+                    errorLabel="Sebagian gagal — coba lagi"
                     resetAfter={2600}
                     onConfirm={async () => {
                       setResetNote(null);
@@ -1114,11 +1114,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       await fetchStats();
                       if (!res.ok) {
                         setResetNote(
-                          `Data lokal terhapus, tapi Supabase menolak DELETE pada tabel: ${res.failedTables.join(", ")} (pastikan RLS policy DELETE aktif).`
+                          "Data lokal terhapus, namun sebagian data di cloud gagal dihapus. Coba lagi nanti."
                         );
                         throw new Error("Partial reset");
                       }
-                      setResetNote("Semua progress lokal & Supabase berhasil direset ke default.");
+                      setResetNote("Semua progress lokal & cloud berhasil direset ke default.");
                     }}
                   >
                     Geser untuk Reset Semua
