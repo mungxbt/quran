@@ -1,83 +1,250 @@
 import React from "react";
-import { Pause, Play, Repeat, SkipBack, SkipForward, Square } from "lucide-react";
-import { GlassBadge, GlassButton, GlassCard } from "./liquid-glass";
+import { ChevronUp, Pause, Play, Repeat, Repeat1, SkipBack, SkipForward, Square } from "lucide-react";
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+  GlassCard,
+} from "./liquid-glass";
+import {
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuGroup,
+  GlassMenuLabel,
+  GlassMenuRadioGroup,
+  GlassMenuRadioItem,
+  GlassMenuTrigger,
+} from "./liquid-glass/glass-menu";
+
+export type RepeatMode = "off" | "ayat" | "surah";
+
+export const IBI_IDRIS_SURAHS: ReadonlySet<number> = new Set([
+  2, 3, 15, 17, 18, 19, 20, 23, 25, 36, 55, 56, 67,
+  78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90,
+  91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103,
+  104, 105, 106, 107, 108, 109, 110, 111, 112,
+]);
+
+export const QARIS = [
+  {
+    id: "ar.alafasy",
+    name: "Mishary Rashid Alafasy",
+    source: "islamic" as const,
+    bitrate: 128,
+    initials: "MR",
+    avatar: "/mishary_rashid.jpeg",
+  },
+  {
+    id: "Yasser_Ad-Dussary_128kbps",
+    name: "Yasser Al-Dosari",
+    source: "everyayah" as const,
+    bitrate: 128,
+    initials: "YD",
+    avatar: "",
+  },
+  {
+    id: "Nasser_Alqatami_128kbps",
+    name: "Nasser Al-Qatami",
+    source: "everyayah" as const,
+    bitrate: 128,
+    initials: "NQ",
+    avatar: "",
+  },
+  {
+    id: "ar.shaatree",
+    name: "Abu Bakr Ash-Shaatree",
+    source: "islamic" as const,
+    bitrate: 128,
+    initials: "AS",
+    avatar: "",
+  },
+  {
+    id: "ibrahim-idris",
+    name: "Ibi Idris",
+    source: "archive-surah" as const,
+    bitrate: 128,
+    initials: "II",
+    avatar: "",
+  },
+] as const;
+
+export type QariId = (typeof QARIS)[number]["id"];
+
+export function isFullSurahQari(qariId: QariId): boolean {
+  const qari = QARIS.find((q) => q.id === qariId);
+  return qari?.source === "archive-surah";
+}
+
+export function isQariAvailableForSurah(qariId: QariId, surahNum: number): boolean {
+  if (qariId === "ibrahim-idris") {
+    return IBI_IDRIS_SURAHS.has(surahNum);
+  }
+  return true;
+}
+
+export function getQariAudioUrl(
+  qariId: QariId,
+  surahNum: number,
+  ayatNum: number,
+  globalNumber: number
+): string {
+  const qari = QARIS.find((q) => q.id === qariId) || QARIS[0];
+  const s = String(surahNum).padStart(3, "0");
+  if (qari.source === "archive-surah") {
+    return `https://archive.org/download/ibrahim-idris/${s}.mp3`;
+  }
+  if (qari.source === "everyayah") {
+    const a = String(ayatNum).padStart(3, "0");
+    return `https://everyayah.com/data/${qari.id}/${s}${a}.mp3`;
+  }
+  return `https://cdn.islamic.network/quran/audio/${qari.bitrate}/${qari.id}/${globalNumber}.mp3`;
+}
 
 interface AudioPlayerBarProps {
   visible: boolean;
   dark: boolean;
+  surahNum: number;
   surahName: string;
   currentAyat: number;
   totalAyat: number;
   isPlaying: boolean;
-  repeatAyat: boolean;
+  repeatMode: RepeatMode;
   autoNext: boolean;
+  qariId: QariId;
   onTogglePlay: () => void;
   onPrev: () => void;
   onNext: () => void;
-  onToggleRepeat: () => void;
+  onChangeRepeatMode: (mode: RepeatMode) => void;
   onToggleAutoNext: () => void;
+  onChangeQari: (id: QariId) => void;
   onStop: () => void;
 }
 
 export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   visible,
   dark,
+  surahNum,
   surahName,
   currentAyat,
   totalAyat,
   isPlaying,
-  repeatAyat,
+  repeatMode,
   autoNext,
+  qariId,
   onTogglePlay,
   onPrev,
   onNext,
-  onToggleRepeat,
+  onChangeRepeatMode,
   onToggleAutoNext,
+  onChangeQari,
   onStop,
 }) => {
   if (!visible) return null;
 
+  const currentQari = QARIS.find((q) => q.id === qariId) || QARIS[0];
+  const fullSurahMode = isFullSurahQari(qariId);
+
+  const repeatLabel =
+    repeatMode === "ayat" && !fullSurahMode
+      ? "Ulangi Ayat"
+      : repeatMode === "surah"
+        ? "Ulangi Surah"
+        : "Mode Ulangi";
+
   return (
     <div className="fixed inset-x-0 bottom-4 z-50 mx-auto max-w-2xl px-4">
       <GlassCard
-        tint={dark ? 0.56 : 0.72}
+        tint={dark ? 0.62 : 0.78}
         blur={4}
-        className="rounded-3xl px-4 py-3 shadow-2xl"
+        className="rounded-[24px] px-4 py-3 shadow-2xl"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Qari & Surah Info */}
           <div className="flex min-w-0 items-center gap-3">
-            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-white/30 shadow-sm">
-              <img
-                src="/mishary_rashid.jpeg"
-                alt="Mishary Rashid Alafasy"
-                className="h-full w-full object-cover"
-              />
+            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-black/10 bg-black/[0.06] shadow-sm dark:border-white/15 dark:bg-white/[0.08]">
+              {currentQari.avatar ? (
+                <img
+                  src={currentQari.avatar}
+                  alt={currentQari.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0071E3]/20 to-[#0071E3]/5 text-xs font-semibold tracking-tight text-[#0071E3] dark:from-[#2997FF]/25 dark:to-[#2997FF]/5 dark:text-[#2997FF]">
+                  {currentQari.initials}
+                </div>
+              )}
               {isPlaying && (
                 <span className="absolute right-1 bottom-1 flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2997FF] opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#0071E3] ring-1 ring-white/80" />
                 </span>
               )}
             </div>
 
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
+                <span className="truncate text-sm font-semibold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
                   {surahName}
                 </span>
-                <GlassBadge className="shrink-0 text-[11px]">
-                  {`Ayat ${currentAyat}/${totalAyat}`}
-                </GlassBadge>
+                <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-black/10 bg-black/[0.04] px-2 text-[11px] font-medium tabular-nums text-[#6e6e73] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a1a1a6]">
+                  {fullSurahMode ? "Full Surah" : `Ayat ${currentAyat}/${totalAyat}`}
+                </span>
               </div>
-              <div className="mt-0.5 flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300">
-                <span className="truncate">Mishary Rashid Alafasy</span>
-                <span className="inline-flex h-3 items-end gap-0.5" aria-hidden="true">
+
+              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#6e6e73] dark:text-[#a1a1a6]">
+                <GlassMenu tempo="quick">
+                  <GlassMenuTrigger
+                    aria-label="Pilih Qari"
+                    title="Ganti Qari"
+                    className="!-ml-1.5 !h-5 !gap-1 !rounded-md !border-0 !bg-transparent !px-1.5 !text-xs !font-normal !text-[#6e6e73] hover:!bg-black/[0.05] hover:!text-[#1d1d1f] dark:!text-[#a1a1a6] dark:hover:!bg-white/[0.08] dark:hover:!text-[#f5f5f7]"
+                  >
+                    <span className="max-w-[160px] truncate">{currentQari.name}</span>
+                    <ChevronUp strokeWidth={1.75} className="!h-3 !w-3 opacity-70" />
+                  </GlassMenuTrigger>
+
+                  <GlassMenuContent
+                    side="top"
+                    align="start"
+                    sideOffset={10}
+                    className="z-[60] min-w-[240px]"
+                  >
+                    <GlassMenuGroup>
+                      <GlassMenuLabel>Pilih Qari</GlassMenuLabel>
+                      <GlassMenuRadioGroup
+                        value={qariId}
+                        onValueChange={(val) => onChangeQari(val as QariId)}
+                      >
+                        {QARIS.map((q) => {
+                          const available = isQariAvailableForSurah(q.id, surahNum);
+                          return (
+                            <GlassMenuRadioItem
+                              key={q.id}
+                              value={q.id}
+                              disabled={!available}
+                              className={!available ? "opacity-45" : ""}
+                            >
+                              <span className="flex items-center gap-1.5">
+                                <span>{q.name}</span>
+                                {q.source === "archive-surah" && (
+                                  <span className="text-[10px] opacity-60">
+                                    {available ? "Full Surah" : "Belum tersedia"}
+                                  </span>
+                                )}
+                              </span>
+                            </GlassMenuRadioItem>
+                          );
+                        })}
+                      </GlassMenuRadioGroup>
+                    </GlassMenuGroup>
+                  </GlassMenuContent>
+                </GlassMenu>
+
+                <span className="inline-flex h-3 shrink-0 items-end gap-0.5" aria-hidden="true">
                   {[0, 1, 2, 3].map((bar) => (
                     <span
                       key={bar}
-                      className={`w-0.5 rounded-full bg-[#0071E3] transition-all duration-300 ${
-                        isPlaying ? "animate-pulse" : "h-1 opacity-40"
+                      className={`w-0.5 rounded-full bg-[#0071E3] transition-all duration-300 dark:bg-[#2997FF] ${
+                        isPlaying ? "animate-pulse" : "h-1 opacity-35"
                       }`}
                       style={{
                         height: isPlaying ? `${6 + ((bar * 5) % 8)}px` : "4px",
@@ -90,72 +257,107 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             </div>
           </div>
 
-          {/* Transport Controls */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onToggleRepeat}
-              title="Ulangi ayat ini"
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-full border text-xs transition ${
-                repeatAyat
-                  ? "border-sky-500/40 bg-[#0071E3]/15 text-[#0071E3] dark:text-[#2997FF]"
-                  : "border-black/10 text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/10"
-              }`}
-            >
-              <Repeat className="h-3.5 w-3.5" />
-            </button>
+          {/* Unified Liquid Glass Transport Controls */}
+          <GlassMenu tempo="quick">
+            <GlassButtonGroup size="sm" aria-label="Kontrol pemutar audio">
+              <GlassMenuTrigger asChild>
+                <GlassButtonGroupItem
+                  aria-label={repeatLabel}
+                  title={repeatLabel}
+                  className={
+                    repeatMode !== "off" && !(fullSurahMode && repeatMode === "ayat")
+                      ? "!text-[#0071E3] dark:!text-[#2997FF]"
+                      : ""
+                  }
+                >
+                  {repeatMode === "ayat" && !fullSurahMode ? (
+                    <Repeat1 strokeWidth={1.5} className="h-3.5 w-3.5" />
+                  ) : (
+                    <Repeat strokeWidth={1.5} className="h-3.5 w-3.5" />
+                  )}
+                </GlassButtonGroupItem>
+              </GlassMenuTrigger>
 
-            <button
-              type="button"
-              onClick={onPrev}
-              disabled={currentAyat <= 1}
-              title="Ayat sebelumnya"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/10 text-neutral-700 transition hover:bg-black/5 disabled:opacity-40 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/10"
-            >
-              <SkipBack className="h-3.5 w-3.5" />
-            </button>
+              <GlassButtonGroupSeparator />
 
-            <GlassButton
-              size="sm"
-              material="tinted"
-              className="bg-[#0071E3] text-white"
-              onClick={onTogglePlay}
-            >
-              {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            </GlassButton>
+              <GlassButtonGroupItem
+                onClick={onPrev}
+                disabled={fullSurahMode || currentAyat <= 1}
+                aria-label="Ayat sebelumnya"
+                title={fullSurahMode ? "Mode Full Surah" : "Ayat sebelumnya"}
+              >
+                <SkipBack strokeWidth={1.5} className="h-3.5 w-3.5" />
+              </GlassButtonGroupItem>
 
-            <button
-              type="button"
-              onClick={onNext}
-              disabled={currentAyat >= totalAyat}
-              title="Ayat berikutnya"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/10 text-neutral-700 transition hover:bg-black/5 disabled:opacity-40 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/10"
-            >
-              <SkipForward className="h-3.5 w-3.5" />
-            </button>
+              <GlassButtonGroupItem
+                onClick={onTogglePlay}
+                aria-label={isPlaying ? "Jeda" : "Putar"}
+                title={isPlaying ? "Jeda" : "Putar"}
+                className="!text-[#0071E3] dark:!text-[#2997FF]"
+              >
+                {isPlaying ? (
+                  <Pause strokeWidth={1.5} className="h-4 w-4 fill-current" />
+                ) : (
+                  <Play strokeWidth={1.5} className="ml-0.5 h-4 w-4 fill-current" />
+                )}
+              </GlassButtonGroupItem>
 
-            <button
-              type="button"
-              onClick={onToggleAutoNext}
-              title="Lanjut otomatis ke ayat berikutnya"
-              className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                autoNext
-                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                  : "border-black/10 text-neutral-500 dark:border-white/10 dark:text-neutral-400"
-              }`}
-            >
-              Auto
-            </button>
+              <GlassButtonGroupItem
+                onClick={onNext}
+                disabled={fullSurahMode || currentAyat >= totalAyat}
+                aria-label="Ayat berikutnya"
+                title={fullSurahMode ? "Mode Full Surah" : "Ayat berikutnya"}
+              >
+                <SkipForward strokeWidth={1.5} className="h-3.5 w-3.5" />
+              </GlassButtonGroupItem>
 
-            <button
-              type="button"
-              onClick={onStop}
-              title="Tutup pemutar"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/10 text-neutral-500 transition hover:bg-rose-500/10 hover:text-rose-600 dark:border-white/10 dark:text-neutral-400 dark:hover:text-rose-400"
+              <GlassButtonGroupSeparator />
+
+              <GlassButtonGroupItem
+                onClick={onToggleAutoNext}
+                disabled={fullSurahMode}
+                aria-label="Lanjut otomatis ke ayat berikutnya"
+                title={fullSurahMode ? "Otomatis penuh 1 surah" : "Lanjut otomatis ke ayat berikutnya"}
+                className={`text-[11px] font-medium ${
+                  autoNext && !fullSurahMode
+                    ? "!text-[#0071E3] dark:!text-[#2997FF]"
+                    : "opacity-60"
+                }`}
+              >
+                Auto
+              </GlassButtonGroupItem>
+
+              <GlassButtonGroupItem
+                onClick={onStop}
+                aria-label="Tutup pemutar"
+                title="Tutup pemutar"
+                className="hover:!text-rose-600 dark:hover:!text-rose-400"
+              >
+                <Square strokeWidth={1.5} className="h-3 w-3" />
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
+
+            <GlassMenuContent
+              side="top"
+              align="start"
+              sideOffset={10}
+              className="z-[60] min-w-[168px]"
             >
-              <Square className="h-3.5 w-3.5" />
-            </button>
-          </div>
+              <GlassMenuGroup>
+                <GlassMenuLabel>Mode Ulangi</GlassMenuLabel>
+                <GlassMenuRadioGroup
+                  value={fullSurahMode && repeatMode === "ayat" ? "off" : repeatMode}
+                  onValueChange={(val) => onChangeRepeatMode(val as RepeatMode)}
+                >
+                  <GlassMenuRadioItem value="off">Mati</GlassMenuRadioItem>
+                  <GlassMenuRadioItem value="ayat" disabled={fullSurahMode} className={fullSurahMode ? "opacity-45" : ""}>
+                    Ulangi 1 Ayat
+                  </GlassMenuRadioItem>
+                  <GlassMenuRadioItem value="surah">Ulangi 1 Surah</GlassMenuRadioItem>
+                </GlassMenuRadioGroup>
+              </GlassMenuGroup>
+            </GlassMenuContent>
+          </GlassMenu>
         </div>
       </GlassCard>
     </div>

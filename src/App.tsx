@@ -24,12 +24,11 @@ import {
   User,
   X,
 } from "lucide-react";
-import { AudioPlayerBar } from "./components/AudioPlayerBar";
+import { AudioPlayerBar, QARIS, getQariAudioUrl, isFullSurahQari, isQariAvailableForSurah, type QariId } from "./components/AudioPlayerBar";
 import { ProfileView } from "./components/ProfileView";
 import { ShareAyatModal } from "./components/ShareAyatModal";
 import {
   GlassActionButton,
-  GlassBadge,
   GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
@@ -63,7 +62,6 @@ interface AyahItem {
 }
 
 const API_BASE = "https://api.alquran.cloud/v1";
-const AUDIO_BASE = "https://cdn.islamic.network/quran/audio/128/ar.alafasy";
 
 function syncDomTheme(isDark: boolean) {
   const root = document.documentElement;
@@ -149,8 +147,12 @@ export function App() {
   const [playerVisible, setPlayerVisible] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playingAyatNum, setPlayingAyatNum] = useState<number | null>(null);
-  const [repeatAyat, setRepeatAyat] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<"off" | "ayat" | "surah">("off");
   const [autoNext, setAutoNext] = useState(true);
+  const [qariId, setQariId] = useState<QariId>(() => {
+    const saved = localStorage.getItem("quran_qari");
+    return QARIS.some((q) => q.id === saved) ? (saved as QariId) : "ar.alafasy";
+  });
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -324,8 +326,16 @@ export function App() {
     );
   }, [searchQuery]);
 
+  const repeatModeRef = useRef(repeatMode);
+  repeatModeRef.current = repeatMode;
+  const autoNextRef = useRef(autoNext);
+  autoNextRef.current = autoNext;
+  const qariIdRef = useRef<QariId>(qariId);
+  qariIdRef.current = qariId;
+
   const stopAudio = useCallback(() => {
     if (audioRef.current) {
+      audioRef.current.onended = null;
       audioRef.current.pause();
       audioRef.current = null;
     }
@@ -335,15 +345,25 @@ export function App() {
   }, []);
 
   const playSpecificAyat = useCallback(
-    (numberInSurah: number) => {
+    (numberInSurah: number, overrideQariId?: QariId) => {
       const target = ayahs.find((a) => a.numberInSurah === numberInSurah);
       if (!target) return;
 
       if (audioRef.current) {
+        audioRef.current.onended = null;
         audioRef.current.pause();
       }
 
-      const audio = new Audio(`${AUDIO_BASE}/${target.globalNumber}.mp3`);
+      const surahNum = currentSurahNum || 1;
+      let activeQariId = overrideQariId ?? qariIdRef.current;
+      if (!isQariAvailableForSurah(activeQariId, surahNum)) {
+        activeQariId = "ar.alafasy";
+        setQariId("ar.alafasy");
+        qariIdRef.current = "ar.alafasy";
+      }
+      const audio = new Audio(
+        getQariAudioUrl(activeQariId, surahNum, numberInSurah, target.globalNumber)
+      );
       audioRef.current = audio;
       setPlayerVisible(true);
       setPlayingAyatNum(numberInSurah);
@@ -357,19 +377,41 @@ export function App() {
       });
 
       audio.onended = () => {
-        if (repeatAyat) {
+        if (isFullSurahQari(activeQariId)) {
+          if (repeatModeRef.current === "surah") {
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+            return;
+          }
+          setIsPlaying(false);
+          return;
+        }
+        if (repeatModeRef.current === "ayat") {
           playSpecificAyat(numberInSurah);
           return;
         }
-        if (autoNext && numberInSurah < ayahs.length) {
+        if (numberInSurah < ayahs.length && (autoNextRef.current || repeatModeRef.current === "surah")) {
           playSpecificAyat(numberInSurah + 1);
+          return;
+        }
+        if (repeatModeRef.current === "surah" && ayahs.length > 0) {
+          playSpecificAyat(1);
           return;
         }
         setIsPlaying(false);
       };
     },
-    [ayahs, repeatAyat, autoNext]
+    [ayahs, currentSurahNum]
   );
+
+  const handleChangeQari = (nextId: QariId) => {
+    setQariId(nextId);
+    qariIdRef.current = nextId;
+    localStorage.setItem("quran_qari", nextId);
+    if (playingAyatNum && isPlaying) {
+      playSpecificAyat(playingAyatNum, nextId);
+    }
+  };
 
   const togglePlayPause = () => {
     if (!audioRef.current) {
@@ -377,7 +419,12 @@ export function App() {
       return;
     }
     if (audioRef.current.paused) {
-      audioRef.current.play().catch(() => {});
+      if (audioRef.current.ended) {
+        audioRef.current.currentTime = 0;
+      }
+      audioRef.current.play().catch(() => {
+        setIsPlaying(false);
+      });
       setIsPlaying(true);
     } else {
       audioRef.current.pause();
@@ -744,7 +791,7 @@ export function App() {
     <div className="min-h-screen bg-[#fbfbfd] text-[#1d1d1f] transition-colors dark:bg-[#000000] dark:text-[#f5f5f7]">
       {/* GLOBAL NAV */}
       <nav className="sticky top-0 z-40 border-b border-black/[0.06] bg-[#fbfbfd]/80 backdrop-blur-2xl saturate-150 dark:border-white/[0.08] dark:bg-[#161617]/75">
-        <div className="mx-auto flex h-12 max-w-[1440px] items-center justify-between px-4 sm:px-6">
+        <div className="flex h-12 w-full items-center justify-between px-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -924,9 +971,6 @@ export function App() {
         ) : !currentSurahMeta ? (
           <div className="flex min-h-[calc(100vh-7.5rem)] flex-col items-center justify-center px-4 py-12 text-center">
             <div className="w-full max-w-2xl">
-              <div className="font-mushaf text-2xl text-[#86868b] sm:text-3xl dark:text-[#a1a1a6]">
-                بسم الله
-              </div>
 
               <h1 className="apple-hero-title mt-4 text-5xl font-bold tracking-[-0.04em] sm:text-7xl">
                 Quran Digital
@@ -1137,7 +1181,9 @@ export function App() {
                       )}
 
                       <div className="mb-4 flex items-center justify-between gap-2">
-                        <GlassBadge>{`${currentSurahMeta.n}:${ayah.numberInSurah}`}</GlassBadge>
+                        <span className="inline-flex h-7 items-center rounded-full border border-black/10 bg-black/[0.03] px-2.5 text-[11px] font-medium tabular-nums text-zinc-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400">
+                          {currentSurahMeta.n}:{ayah.numberInSurah}
+                        </span>
 
                         <div className="flex items-center gap-1.5">
                           <button
@@ -1493,19 +1539,22 @@ export function App() {
       <AudioPlayerBar
         visible={playerVisible && mainView === "reader" && !!currentSurahMeta}
         dark={dark}
+        surahNum={currentSurahNum || 1}
         surahName={currentSurahMeta?.l || ""}
         currentAyat={playingAyatNum || 1}
         totalAyat={currentSurahMeta?.ay || 1}
         isPlaying={isPlaying}
-        repeatAyat={repeatAyat}
+        repeatMode={repeatMode}
         autoNext={autoNext}
+        qariId={qariId}
         onTogglePlay={togglePlayPause}
         onPrev={() => playSpecificAyat(Math.max(1, (playingAyatNum || 1) - 1))}
         onNext={() =>
           playSpecificAyat(Math.min(currentSurahMeta?.ay || 1, (playingAyatNum || 1) + 1))
         }
-        onToggleRepeat={() => setRepeatAyat((r) => !r)}
+        onChangeRepeatMode={setRepeatMode}
         onToggleAutoNext={() => setAutoNext((a) => !a)}
+        onChangeQari={handleChangeQari}
         onStop={stopAudio}
       />
 
