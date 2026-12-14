@@ -2611,7 +2611,11 @@ function createEngine(): GlassEngine | null {
       st.width = `${m.width}px`
       st.height = `${m.height}px`
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const maxDpr =
+      window.matchMedia?.('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 8
+        ? 1.25
+        : 1.75
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
     const devW = Math.max(2, Math.round(m.width * dpr))
     const devH = Math.max(2, Math.round(m.height * dpr))
     if (v.canvas.width !== devW || v.canvas.height !== devH) {

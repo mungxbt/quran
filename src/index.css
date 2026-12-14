@@ -99,24 +99,33 @@ html.theme-switching *::after {
   background: rgba(255, 255, 255, 0.26);
 }
 
-@property --spectrum-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
+.ayat-card-opt {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
 }
 
-@keyframes playerSpectrumSpin {
+@keyframes playerSpectrumRotate {
   from {
-    --spectrum-angle: 0deg;
+    transform: translate(-50%, -50%) rotate(0deg);
   }
   to {
-    --spectrum-angle: 360deg;
+    transform: translate(-50%, -50%) rotate(360deg);
   }
 }
 
 .player-spectrum-ring {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.player-spectrum-ring::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220%;
+  aspect-ratio: 1;
   background: conic-gradient(
-    from var(--spectrum-angle, 0deg),
     rgba(0, 113, 227, 0.72),
     rgba(100, 210, 255, 0.78),
     rgba(168, 85, 247, 0.68),
@@ -125,9 +134,17 @@ html.theme-switching *::after {
     rgba(52, 211, 153, 0.68),
     rgba(0, 113, 227, 0.72)
   );
-  animation: playerSpectrumSpin 7s linear infinite;
+  will-change: transform;
+  animation: playerSpectrumRotate 7s linear infinite;
+  pointer-events: none;
+  z-index: 0;
 }
 
-.player-spectrum-ring.paused {
+.player-spectrum-ring > * {
+  position: relative;
+  z-index: 1;
+}
+
+.player-spectrum-ring.paused::before {
   animation-play-state: paused;
 }

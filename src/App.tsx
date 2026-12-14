@@ -1,10 +1,9 @@
 import { flushSync } from "react-dom";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUp,
   Bookmark,
   BookOpen,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -19,14 +18,19 @@ import {
   Moon,
   Play,
   Search,
-  Share2,
   Sun,
   User,
   X,
 } from "lucide-react";
 import { AudioPlayerBar, QARIS, getQariAudioUrl, getQariWordSyncId, isFullSurahQari, isQariAvailableForSurah, type QariId } from "./components/AudioPlayerBar";
-import { ProfileView } from "./components/ProfileView";
-import { ShareAyatModal } from "./components/ShareAyatModal";
+import { AyatCard, type AyahItem } from "./components/AyatCard";
+
+const ProfileView = lazy(() =>
+  import("./components/ProfileView").then((m) => ({ default: m.ProfileView }))
+);
+const ShareAyatModal = lazy(() =>
+  import("./components/ShareAyatModal").then((m) => ({ default: m.ShareAyatModal }))
+);
 import {
   GlassActionButton,
   GlassButton,
@@ -64,23 +68,12 @@ import {
 } from "./lib/supabase";
 import { parseTajweedHtml } from "./lib/tajweed";
 import {
-  type AyahWord,
   type ChapterAudioSync,
   fetchChapterAudioSync,
   fetchSurahWords,
   findActiveWordPosition,
   findAyahTimingAtMs,
 } from "./lib/wordSync";
-
-interface AyahItem {
-  numberInSurah: number;
-  globalNumber: number;
-  arabic: string;
-  tajweedHtml: string;
-  translation: string;
-  latin: string;
-  words?: AyahWord[];
-}
 
 const API_BASE = "https://api.alquran.cloud/v1";
 
@@ -665,62 +658,85 @@ export function App() {
     }
   };
 
-  const handleToggleBookmark = async (ayatNum: number) => {
-    if (!currentSurahNum || !currentSurahMeta) return;
-    const exists = bookmarks.some(
-      (b) => b.surah === currentSurahNum && b.ayat === ayatNum
-    );
-    const updated = exists
-      ? bookmarks.filter((b) => !(b.surah === currentSurahNum && b.ayat === ayatNum))
-      : [
-          {
-            surah: currentSurahNum,
-            ayat: ayatNum,
-            surahName: currentSurahMeta.l,
-            createdAt: new Date().toISOString(),
-          },
-          ...bookmarks,
-        ];
-    setBookmarks(updated);
-    showToast(exists ? "Bookmark dihapus" : `QS. ${currentSurahMeta.l}:${ayatNum} disimpan`);
-    await saveBookmarksAndLastRead(user, {
-      lastSurah: lastRead.surah,
-      lastAyat: lastRead.ayat,
-      bookmarks: updated,
-    });
-  };
+  const bookmarkedKeySet = useMemo(
+    () => new Set(bookmarks.map((b) => `${b.surah}:${b.ayat}`)),
+    [bookmarks]
+  );
 
-  const handleMarkRead = async (ayatNum: number) => {
-    if (!currentSurahNum || !currentSurahMeta) return;
-    const nextSet = new Set(readAyatSet);
-    nextSet.add(ayatNum);
-    setReadAyatSet(nextSet);
+  const bookmarksRef = useRef(bookmarks);
+  bookmarksRef.current = bookmarks;
+  const lastReadRef = useRef(lastRead);
+  lastReadRef.current = lastRead;
+  const readAyatSetRef = useRef(readAyatSet);
+  readAyatSetRef.current = readAyatSet;
+  const userRef = useRef(user);
+  userRef.current = user;
+  const currentSurahMetaRef = useRef(currentSurahMeta);
+  currentSurahMetaRef.current = currentSurahMeta;
 
-    const nextLastRead = { surah: currentSurahNum, ayat: ayatNum };
-    setLastRead(nextLastRead);
-    setRecentReads((prev) => {
-      const updated: RecentReadItem[] = [
-        { surah: currentSurahNum, ayat: ayatNum, updatedAt: new Date().toISOString() },
-        ...prev.filter((item) => item.surah !== currentSurahNum),
-      ].slice(0, 20);
-      saveLocalRecentReads(updated);
-      return updated;
-    });
-    showToast(`QS. ${currentSurahMeta.l}:${ayatNum} ditandai dibaca`);
+  const handleToggleBookmark = useCallback(
+    async (ayatNum: number) => {
+      const meta = currentSurahMetaRef.current;
+      if (!meta) return;
+      const curBookmarks = bookmarksRef.current;
+      const exists = curBookmarks.some((b) => b.surah === meta.n && b.ayat === ayatNum);
+      const updated = exists
+        ? curBookmarks.filter((b) => !(b.surah === meta.n && b.ayat === ayatNum))
+        : [
+            {
+              surah: meta.n,
+              ayat: ayatNum,
+              surahName: meta.l,
+              createdAt: new Date().toISOString(),
+            },
+            ...curBookmarks,
+          ];
+      setBookmarks(updated);
+      showToast(exists ? "Bookmark dihapus" : `QS. ${meta.l}:${ayatNum} disimpan`);
+      await saveBookmarksAndLastRead(userRef.current, {
+        lastSurah: lastReadRef.current.surah,
+        lastAyat: lastReadRef.current.ayat,
+        bookmarks: updated,
+      });
+    },
+    [showToast]
+  );
 
-    await Promise.all([
-      markAyatAsRead(user, currentSurahNum, ayatNum, currentSurahMeta.ay, nextSet.size),
-      saveBookmarksAndLastRead(user, {
-        lastSurah: currentSurahNum,
-        lastAyat: ayatNum,
-        bookmarks,
-      }),
-    ]);
+  const handleMarkRead = useCallback(
+    async (ayatNum: number) => {
+      const meta = currentSurahMetaRef.current;
+      if (!meta) return;
+      const nextSet = new Set(readAyatSetRef.current);
+      nextSet.add(ayatNum);
+      setReadAyatSet(nextSet);
 
-    if (nextSet.size === currentSurahMeta.ay) {
-      showToast(`Alhamdulillah! ${currentSurahMeta.l} selesai dibaca`);
-    }
-  };
+      const nextLastRead = { surah: meta.n, ayat: ayatNum };
+      setLastRead(nextLastRead);
+      setRecentReads((prev) => {
+        const updated: RecentReadItem[] = [
+          { surah: meta.n, ayat: ayatNum, updatedAt: new Date().toISOString() },
+          ...prev.filter((item) => item.surah !== meta.n),
+        ].slice(0, 20);
+        saveLocalRecentReads(updated);
+        return updated;
+      });
+      showToast(`QS. ${meta.l}:${ayatNum} ditandai dibaca`);
+
+      await Promise.all([
+        markAyatAsRead(userRef.current, meta.n, ayatNum, meta.ay, nextSet.size),
+        saveBookmarksAndLastRead(userRef.current, {
+          lastSurah: meta.n,
+          lastAyat: ayatNum,
+          bookmarks: bookmarksRef.current,
+        }),
+      ]);
+
+      if (nextSet.size === meta.ay) {
+        showToast(`Alhamdulillah! ${meta.l} selesai dibaca`);
+      }
+    },
+    [showToast]
+  );
 
   const handleResetSurah = async () => {
     if (!currentSurahNum || !currentSurahMeta) return;
@@ -746,7 +762,7 @@ export function App() {
     ? Math.min(100, Math.round((readAyatSet.size / Math.max(1, currentSurahMeta.ay)) * 100))
     : 0;
 
-  const handleArabicClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleArabicClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const target = (e.target as HTMLElement).closest("[data-tj]") as HTMLElement | null;
     if (!target) return;
     const key = target.getAttribute("data-tj") || "";
@@ -754,7 +770,7 @@ export function App() {
     if (rule) {
       setActiveTajwidRule({ key, ...rule });
     }
-  };
+  }, []);
 
   const sidebarInner = (
     <div className="flex h-full flex-col">
@@ -1357,24 +1373,32 @@ export function App() {
                 </span>
               </GlassButton>
             </div>
-            <ProfileView
-              dark={dark}
-              user={user}
-              onSignIn={authSignInGoogle}
-              onSignOut={async () => {
-                await authSignOut(user);
-                setUser(null);
-                showToast("Berhasil logout");
-              }}
-              onOpenSurah={(sNum) => openSurah(sNum, 1)}
-              onResetComplete={() => {
-                setBookmarks([]);
-                setLastRead({ surah: null, ayat: null });
-                setRecentReads([]);
-                setReadAyatSet(new Set());
-                showToast("Semua progress berhasil direset ke default");
-              }}
-            />
+            <Suspense
+              fallback={
+                <div className="py-16 text-center text-xs text-[#86868b]">
+                  Memuat statistik tilawah…
+                </div>
+              }
+            >
+              <ProfileView
+                dark={dark}
+                user={user}
+                onSignIn={authSignInGoogle}
+                onSignOut={async () => {
+                  await authSignOut(user);
+                  setUser(null);
+                  showToast("Berhasil logout");
+                }}
+                onOpenSurah={(sNum) => openSurah(sNum, 1)}
+                onResetComplete={() => {
+                  setBookmarks([]);
+                  setLastRead({ surah: null, ayat: null });
+                  setRecentReads([]);
+                  setReadAyatSet(new Set());
+                  showToast("Semua progress berhasil direset ke default");
+                }}
+              />
+            </Suspense>
           </div>
         ) : !currentSurahMeta ? (
           <div className="flex min-h-[calc(100vh-7.5rem)] flex-col items-center justify-center px-4 py-12 text-center">
@@ -1556,173 +1580,30 @@ export function App() {
             ) : (
               <div className="space-y-3">
                 {ayahs.map((ayah) => {
-                  const isRead = readAyatSet.has(ayah.numberInSurah);
-                  const isBookmarked = bookmarks.some(
-                    (b) => b.surah === currentSurahMeta.n && b.ayat === ayah.numberInSurah
-                  );
                   const isCurrentlyPlaying =
                     playingAyatNum === ayah.numberInSurah && isPlaying;
 
                   return (
-                    <article
+                    <AyatCard
                       key={ayah.numberInSurah}
-                      id={`ayat-card-${ayah.numberInSurah}`}
-                      onDoubleClick={() => handleMarkRead(ayah.numberInSurah)}
-                      title="Double-tap untuk menandai ayat sudah dibaca"
-                      className={`relative overflow-hidden rounded-[22px] border p-5 transition-colors sm:p-6 ${
-                        isCurrentlyPlaying
-                          ? "border-[#0071E3]/45 bg-white shadow-[0_6px_24px_rgba(0,113,227,0.08)] dark:border-[#2997FF]/50 dark:bg-[#161617] dark:shadow-none"
-                          : isRead
-                          ? "border-emerald-500/35 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:bg-[#161617] dark:shadow-none"
-                          : "border-black/[0.07] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:border-black/[0.12] dark:border-white/[0.08] dark:bg-[#161617] dark:shadow-none dark:hover:bg-[#1c1c1e]"
-                      }`}
-                    >
-                      {(isRead || isCurrentlyPlaying) && (
-                        <span
-                          aria-hidden="true"
-                          className={`absolute inset-y-0 left-0 w-1 ${
-                            isCurrentlyPlaying
-                              ? "bg-[#0071E3] dark:bg-[#2997FF]"
-                              : "bg-emerald-500"
-                          }`}
-                        />
+                      ayah={ayah}
+                      surahNum={currentSurahMeta.n}
+                      surahName={currentSurahMeta.l}
+                      isRead={readAyatSet.has(ayah.numberInSurah)}
+                      isBookmarked={bookmarkedKeySet.has(
+                        `${currentSurahMeta.n}:${ayah.numberInSurah}`
                       )}
-
-                      <div className="mb-4 flex items-center justify-between gap-2">
-                        <span className="inline-flex h-7 items-center rounded-full border border-black/10 bg-black/[0.03] px-2.5 text-[11px] font-medium tabular-nums text-zinc-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400">
-                          {currentSurahMeta.n}:{ayah.numberInSurah}
-                        </span>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => playSpecificAyat(ayah.numberInSurah)}
-                            title="Putar audio"
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${
-                              isCurrentlyPlaying
-                                ? "border-[#0071E3] bg-[#0071E3] text-white dark:border-[#2997FF] dark:bg-[#2997FF]"
-                                : "border-black/[0.08] text-[#6e6e73] hover:bg-black/[0.04] hover:text-[#1d1d1f] dark:border-white/[0.10] dark:text-[#86868b] dark:hover:bg-white/[0.08] dark:hover:text-white"
-                            }`}
-                          >
-                            <Play strokeWidth={1.5} className="h-3.5 w-3.5" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setShareAyatData({
-                                surahName: currentSurahMeta.l,
-                                surahNum: currentSurahMeta.n,
-                                ayatNum: ayah.numberInSurah,
-                                arabicText: ayah.arabic,
-                                translationText: ayah.translation,
-                              })
-                            }
-                            title="Bagikan ayat"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/[0.08] text-[#6e6e73] transition hover:bg-black/[0.04] hover:text-[#1d1d1f] dark:border-white/[0.10] dark:text-[#86868b] dark:hover:bg-white/[0.08] dark:hover:text-white"
-                          >
-                            <Share2 strokeWidth={1.5} className="h-3.5 w-3.5" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleToggleBookmark(ayah.numberInSurah)}
-                            title="Bookmark ayat"
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${
-                              isBookmarked
-                                ? "border-[#0071E3]/40 bg-[#0071E3]/10 text-[#0071E3] dark:border-[#2997FF]/40 dark:bg-[#2997FF]/15 dark:text-[#2997FF]"
-                                : "border-black/[0.08] text-[#6e6e73] hover:bg-black/[0.04] hover:text-[#1d1d1f] dark:border-white/[0.10] dark:text-[#86868b] dark:hover:bg-white/[0.08] dark:hover:text-white"
-                            }`}
-                          >
-                            <Bookmark
-                              strokeWidth={1.5}
-                              className={`h-3.5 w-3.5 ${isBookmarked ? "fill-current" : ""}`}
-                            />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleMarkRead(ayah.numberInSurah)}
-                            title={isRead ? "Ayat sudah dibaca" : "Tandai ayat sudah dibaca"}
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${
-                              isRead
-                                ? "border-emerald-500 bg-emerald-500 text-white"
-                                : "border-black/[0.08] text-[#6e6e73] hover:bg-black/[0.04] hover:text-[#1d1d1f] dark:border-white/[0.10] dark:text-[#86868b] dark:hover:bg-white/[0.08] dark:hover:text-white"
-                            }`}
-                          >
-                            <Check strokeWidth={1.75} className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {ayah.words && ayah.words.length > 0 ? (
-                        <div
-                          onClick={showTajwid ? handleArabicClick : undefined}
-                          className="font-mushaf text-right text-[25px] leading-[2.3] text-[#1d1d1f] sm:text-[30px] sm:leading-[2.35] dark:text-[#f5f5f7]"
-                        >
-                          {ayah.words.map((w) => {
-                            const isActiveWord =
-                              isCurrentlyPlaying && activeWordPos === w.position;
-                            return (
-                              <React.Fragment key={w.position}>
-                                {showTajwid ? (
-                                  <span
-                                    className={`inline rounded-xl transition-all duration-150 ${
-                                      isActiveWord
-                                        ? "bg-[#0071E3]/16 px-1.5 py-0.5 shadow-[0_0_18px_rgba(0,113,227,0.18)] ring-1 ring-[#0071E3]/30 dark:bg-[#2997FF]/22 dark:shadow-[0_0_20px_rgba(41,151,255,0.22)] dark:ring-[#2997FF]/40"
-                                        : "px-0.5"
-                                    }`}
-                                    dangerouslySetInnerHTML={{ __html: w.tajweedHtml }}
-                                  />
-                                ) : (
-                                  <span
-                                    className={`inline rounded-xl transition-all duration-150 ${
-                                      isActiveWord
-                                        ? "bg-[#0071E3]/16 px-1.5 py-0.5 text-[#0071E3] shadow-[0_0_18px_rgba(0,113,227,0.18)] ring-1 ring-[#0071E3]/30 dark:bg-[#2997FF]/22 dark:text-[#64D2FF] dark:shadow-[0_0_20px_rgba(41,151,255,0.22)] dark:ring-[#2997FF]/40"
-                                        : "px-0.5"
-                                    }`}
-                                  >
-                                    {w.text}
-                                  </span>
-                                )}{" "}
-                              </React.Fragment>
-                            );
-                          })}
-                          <span className="text-[0.75em] text-[#0071E3] dark:text-[#2997FF]">
-                            ﴿{ayah.numberInSurah.toLocaleString("ar-EG")}﴾
-                          </span>
-                        </div>
-                      ) : showTajwid ? (
-                        <div
-                          onClick={handleArabicClick}
-                          className="font-mushaf text-right text-[25px] leading-[2.3] text-[#1d1d1f] sm:text-[30px] sm:leading-[2.35] dark:text-[#f5f5f7]"
-                          dangerouslySetInnerHTML={{
-                            __html: `${ayah.tajweedHtml} <span class="text-[#0071E3] dark:text-[#2997FF] text-[0.75em]">﴿${ayah.numberInSurah.toLocaleString(
-                              "ar-EG"
-                            )}﴾</span>`,
-                          }}
-                        />
-                      ) : (
-                        <div className="font-mushaf text-right text-[25px] leading-[2.3] text-[#1d1d1f] sm:text-[30px] sm:leading-[2.35] dark:text-[#f5f5f7]">
-                          {ayah.arabic}{" "}
-                          <span className="text-[0.75em] text-[#0071E3] dark:text-[#2997FF]">
-                            ﴿{ayah.numberInSurah.toLocaleString("ar-EG")}﴾
-                          </span>
-                        </div>
-                      )}
-
-                      {showLatin && ayah.latin && (
-                        <p className="mt-3 text-xs leading-relaxed italic text-[#0071E3] dark:text-[#2997FF]">
-                          {ayah.latin}
-                        </p>
-                      )}
-
-                      {showTerjemah && (
-                        <p className="mt-3 text-sm leading-relaxed text-[#6e6e73] dark:text-[#a1a1a6]">
-                          {ayah.translation}
-                        </p>
-                      )}
-                    </article>
+                      isCurrentlyPlaying={isCurrentlyPlaying}
+                      activeWordPos={isCurrentlyPlaying ? activeWordPos : null}
+                      showTajwid={showTajwid}
+                      showLatin={showLatin}
+                      showTerjemah={showTerjemah}
+                      onPlay={playSpecificAyat}
+                      onShare={setShareAyatData}
+                      onToggleBookmark={handleToggleBookmark}
+                      onMarkRead={handleMarkRead}
+                      onArabicClick={handleArabicClick}
+                    />
                   );
                 })}
               </div>
@@ -1899,16 +1780,20 @@ export function App() {
         </div>
       )}
 
-      <ShareAyatModal
-        open={!!shareAyatData}
-        dark={dark}
-        surahName={shareAyatData?.surahName || ""}
-        surahNum={shareAyatData?.surahNum || 1}
-        ayatNum={shareAyatData?.ayatNum || 1}
-        arabicText={shareAyatData?.arabicText || ""}
-        translationText={shareAyatData?.translationText || ""}
-        onClose={() => setShareAyatData(null)}
-      />
+      {shareAyatData && (
+        <Suspense fallback={null}>
+          <ShareAyatModal
+            open={!!shareAyatData}
+            dark={dark}
+            surahName={shareAyatData.surahName}
+            surahNum={shareAyatData.surahNum}
+            ayatNum={shareAyatData.ayatNum}
+            arabicText={shareAyatData.arabicText}
+            translationText={shareAyatData.translationText}
+            onClose={() => setShareAyatData(null)}
+          />
+        </Suspense>
+      )}
 
       <AudioPlayerBar
         visible={playerVisible && mainView === "reader" && !!currentSurahMeta}
