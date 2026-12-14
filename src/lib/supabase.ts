@@ -610,3 +610,81 @@ export async function loadFullProfileStats(user: AuthUser): Promise<ProfileStats
     unlockedIds,
   };
 }
+
+export async function resetAllUserProgress(
+  user: AuthUser | null
+): Promise<{ ok: boolean; failedTables: string[] }> {
+  // 1. Clear all local progress & bookmark keys (keep auth session & theme/qari prefs)
+  try {
+    const keysToRemove: string[] = [
+      "q_surah_reset",
+      "q_last_surah",
+      "q_last_ayat",
+      "mungxbt_quran",
+    ];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("q_local_read_")) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+
+  if (!user) {
+    return { ok: true, failedTables: [] };
+  }
+
+  // 2. Delete all user rows from Supabase tables
+  const tables = [
+    "quran_ayat_log",
+    "quran_surah_progress",
+    "quran_daily_log",
+    "quran_achievements",
+    "quran_progress",
+  ] as const;
+
+  const failedTables: string[] = [];
+
+  await Promise.all(
+    tables.map(async (table) => {
+      try {
+        const res = await supaFetch(
+          `/rest/v1/${table}?user_id=eq.${user.id}`,
+          { method: "DELETE" },
+          user.accessToken
+        );
+        if (!res.ok) {
+          // Fallback for quran_progress if RLS blocks DELETE but allows UPSERT/UPDATE
+          if (table === "quran_progress") {
+            const fallback = await supaFetch(
+              "/rest/v1/quran_progress",
+              {
+                method: "POST",
+                headers: { Prefer: "resolution=merge-duplicates" },
+                body: JSON.stringify({
+                  user_id: user.id,
+                  last_surah: null,
+                  last_ayat: null,
+                  bookmarks: [],
+                  khatam_count: 0,
+                  kahf_friday_count: 0,
+                  updated_at: new Date().toISOString(),
+                }),
+              },
+              user.accessToken
+            );
+            if (fallback.ok) return;
+          }
+          failedTables.push(table);
+        }
+      } catch {
+        failedTables.push(table);
+      }
+    })
+  );
+
+  return { ok: failedTables.length === 0, failedTables };
+}

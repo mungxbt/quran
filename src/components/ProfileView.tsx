@@ -17,6 +17,7 @@ import {
   Search,
   Share2,
   Sparkles,
+  Trash2,
   Trophy,
   X,
 } from "lucide-react";
@@ -26,12 +27,14 @@ import {
   loadFullProfileStats,
   localDateStr,
   type ProfileStats,
+  resetAllUserProgress,
 } from "../lib/supabase";
 import {
   GlassActionButton,
   GlassBadge,
   GlassButton,
   GlassCard,
+  GlassSlideToConfirm,
   GlassTabs,
 } from "./liquid-glass";
 
@@ -41,6 +44,7 @@ interface ProfileViewProps {
   onSignIn: () => void;
   onSignOut: () => void;
   onOpenSurah: (surahNum: number) => void;
+  onResetComplete?: () => void;
 }
 
 const TOTAL_QURAN_AYAT = 6236;
@@ -79,10 +83,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onSignIn,
   onSignOut,
   onOpenSurah,
+  onResetComplete,
 }) => {
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [resetNote, setResetNote] = useState<string | null>(null);
   const [surahFilter, setSurahFilter] = useState<"all" | "progress" | "done">("all");
   const [surahQuery, setSurahQuery] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
@@ -1068,6 +1074,62 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </button>
                   ))}
                 </div>
+              )}
+            </GlassCard>
+
+            {/* Reset to Default Zone */}
+            <GlassCard
+              tint={dark ? 0.54 : 0.76}
+              blur={3.5}
+              className="rounded-[26px] border border-rose-500/20 p-5 sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600 dark:bg-rose-500/18 dark:text-rose-400">
+                    <Trash2 strokeWidth={1.75} className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-semibold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
+                      Reset ke Default
+                    </h3>
+                    <p className="mt-0.5 max-w-md text-xs leading-relaxed text-[#6e6e73] dark:text-[#a1a1a6]">
+                      Menghapus seluruh progres ceklis ayat, bookmark tersimpan, streak harian,
+                      heatmap, dan pencapaian — baik di perangkat ini maupun di Supabase. Akun tetap login.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="w-full sm:w-72">
+                  <GlassSlideToConfirm
+                    size="md"
+                    fillClassName="bg-rose-500 text-white"
+                    pendingLabel="Menghapus data…"
+                    successLabel="Berhasil Direset"
+                    errorLabel="Sebagian gagal — cek RLS"
+                    resetAfter={2600}
+                    onConfirm={async () => {
+                      setResetNote(null);
+                      const res = await resetAllUserProgress(user);
+                      onResetComplete?.();
+                      await fetchStats();
+                      if (!res.ok) {
+                        setResetNote(
+                          `Data lokal terhapus, tapi Supabase menolak DELETE pada tabel: ${res.failedTables.join(", ")} (pastikan RLS policy DELETE aktif).`
+                        );
+                        throw new Error("Partial reset");
+                      }
+                      setResetNote("Semua progress lokal & Supabase berhasil direset ke default.");
+                    }}
+                  >
+                    Geser untuk Reset Semua
+                  </GlassSlideToConfirm>
+                </div>
+              </div>
+
+              {resetNote && (
+                <p className="mt-3 text-xs text-[#6e6e73] dark:text-[#a1a1a6]">
+                  {resetNote}
+                </p>
               )}
             </GlassCard>
           </>

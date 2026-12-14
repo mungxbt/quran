@@ -1263,6 +1263,12 @@ export function App() {
                 showToast("Berhasil logout");
               }}
               onOpenSurah={(sNum) => openSurah(sNum, 1)}
+              onResetComplete={() => {
+                setBookmarks([]);
+                setLastRead({ surah: null, ayat: null });
+                setReadAyatSet(new Set());
+                showToast("Semua progress berhasil direset ke default");
+              }}
             />
           </div>
         ) : !currentSurahMeta ? (
