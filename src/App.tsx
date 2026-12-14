@@ -35,6 +35,15 @@ import {
   GlassCard,
   GlassTabs,
 } from "./components/liquid-glass";
+import {
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuGroup,
+  GlassMenuItem,
+  GlassMenuLabel,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from "./components/liquid-glass/glass-menu";
 import { JUZ_START, SURAHS, type SurahMeta, TAJWEED_MAP } from "./data/quranData";
 import { TEMA_DB, type TemaEntry } from "./data/temaDb";
 import {
@@ -142,7 +151,6 @@ export function App() {
     color: string;
   } | null>(null);
 
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [shareAyatData, setShareAyatData] = useState<{
     surahName: string;
@@ -1085,20 +1093,87 @@ export function App() {
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              title={user ? user.email : "Akun"}
-              className="inline-flex h-7.5 w-7.5 items-center justify-center overflow-hidden rounded-full border border-black/[0.08] bg-black/[0.03] text-xs font-medium text-[#1d1d1f] transition hover:bg-black/[0.06] dark:border-white/[0.10] dark:bg-white/[0.05] dark:text-[#f5f5f7] dark:hover:bg-white/[0.10]"
-            >
-              {user?.avatar ? (
-                <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
-              ) : user ? (
-                user.name.slice(0, 1).toUpperCase()
-              ) : (
-                <User strokeWidth={1.5} className="h-3.5 w-3.5" />
-              )}
-            </button>
+            <GlassMenu tempo="quick">
+              <GlassMenuTrigger
+                aria-label={user ? user.email : "Akun"}
+                title={user ? user.email : "Akun"}
+                className="!h-8 !w-8 !p-0 overflow-hidden !border-black/[0.08] !bg-black/[0.03] !text-xs !font-medium !text-[#1d1d1f] dark:!border-white/[0.10] dark:!bg-white/[0.05] dark:!text-[#f5f5f7]"
+              >
+                {user?.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.name}
+                    className="h-8 w-8 rounded-full object-cover"
+                  />
+                ) : user ? (
+                  <span>{user.name.slice(0, 1).toUpperCase()}</span>
+                ) : (
+                  <User strokeWidth={1.5} className="h-3.5 w-3.5" />
+                )}
+              </GlassMenuTrigger>
+
+              <GlassMenuContent
+                side="bottom"
+                align="end"
+                sideOffset={8}
+                className="z-[60] min-w-[232px] !text-[13px]"
+              >
+                {user ? (
+                  <>
+                    <GlassMenuGroup>
+                      <GlassMenuLabel className="!py-2">
+                        <div className="truncate text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+                          {user.name}
+                        </div>
+                        <div className="truncate text-[11px] font-normal text-emerald-600 dark:text-emerald-400">
+                          ✓ {user.email}
+                        </div>
+                      </GlassMenuLabel>
+                    </GlassMenuGroup>
+                    <GlassMenuSeparator />
+                    <GlassMenuItem
+                      onSelect={() => {
+                        setMainView("profile");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      <LayoutGrid strokeWidth={1.6} className="h-4 w-4 text-[#0071E3] dark:text-[#2997FF]" />
+                      Activity & Statistik
+                    </GlassMenuItem>
+                    <GlassMenuSeparator />
+                    <GlassMenuItem
+                      destructive
+                      onSelect={async () => {
+                        await authSignOut(user);
+                        setUser(null);
+                        showToast("Berhasil logout");
+                      }}
+                    >
+                      <LogOut strokeWidth={1.6} className="h-4 w-4" />
+                      Logout
+                    </GlassMenuItem>
+                  </>
+                ) : (
+                  <>
+                    <GlassMenuGroup>
+                      <GlassMenuLabel className="!py-2">
+                        <div className="text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+                          Sinkronisasi Cloud
+                        </div>
+                        <div className="mt-0.5 text-[11px] font-normal text-[#86868b]">
+                          Simpan progres, bookmark & streak
+                        </div>
+                      </GlassMenuLabel>
+                    </GlassMenuGroup>
+                    <GlassMenuSeparator />
+                    <GlassMenuItem onSelect={authSignInGoogle}>
+                      <LogIn strokeWidth={1.6} className="h-4 w-4 text-[#0071E3] dark:text-[#2997FF]" />
+                      Lanjutkan dengan Google
+                    </GlassMenuItem>
+                  </>
+                )}
+              </GlassMenuContent>
+            </GlassMenu>
 
             <button
               type="button"
@@ -1613,104 +1688,6 @@ export function App() {
               <p className="mt-3 text-sm leading-relaxed text-[#6e6e73] dark:text-[#a1a1a6]">
                 {activeTajwidRule.desc}
               </p>
-            </GlassCard>
-          </div>
-        </div>
-      )}
-
-      {authModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
-          onClick={() => setAuthModalOpen(false)}
-        >
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm">
-            <GlassCard
-              tint={dark ? 0.8 : 0.92}
-              blur={4}
-              className="rounded-3xl p-6 text-center shadow-2xl"
-            >
-              {user ? (
-                <>
-                  <div className="text-base font-semibold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
-                    Akun
-                  </div>
-                  <div className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                    Progress tersinkron · {user.email}
-                  </div>
-
-                  <div className="mt-5 space-y-2.5">
-                    <GlassButton
-                      size="md"
-                      material="tinted"
-                      className="w-full bg-[#0071E3] text-white"
-                      onClick={() => {
-                        setAuthModalOpen(false);
-                        setMainView("profile");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                    >
-                      <span className="inline-flex items-center justify-center gap-2">
-                        <LayoutGrid strokeWidth={1.5} className="h-4 w-4" />
-                        Activity & Statistik
-                      </span>
-                    </GlassButton>
-
-                    <GlassButton
-                      size="md"
-                      className="w-full"
-                      onClick={async () => {
-                        await authSignOut(user);
-                        setUser(null);
-                        setAuthModalOpen(false);
-                        showToast("Berhasil logout");
-                      }}
-                    >
-                      <span className="inline-flex items-center justify-center gap-2 text-rose-500">
-                        <LogOut strokeWidth={1.5} className="h-4 w-4" />
-                        Logout
-                      </span>
-                    </GlassButton>
-
-                    <button
-                      type="button"
-                      onClick={() => setAuthModalOpen(false)}
-                      className="w-full pt-1 text-xs text-[#86868b] hover:text-[#1d1d1f] dark:hover:text-white"
-                    >
-                      Tutup
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="text-base font-semibold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
-                    Sign In
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#86868b]">
-                    Masuk untuk menyinkronkan progres baca, bookmark, dan streak harian di semua perangkat.
-                  </p>
-                  <div className="mt-5 space-y-2.5">
-                    <GlassButton
-                      size="md"
-                      material="tinted"
-                      className="w-full bg-[#0071E3] text-white"
-                      onClick={authSignInGoogle}
-                    >
-                      <span className="inline-flex items-center justify-center gap-2">
-                        <LogIn strokeWidth={1.5} className="h-4 w-4" />
-                        Lanjutkan dengan Google
-                      </span>
-                    </GlassButton>
-
-                    <button
-                      type="button"
-                      onClick={() => setAuthModalOpen(false)}
-                      className="w-full pt-1 text-xs text-[#86868b] hover:text-[#1d1d1f] dark:hover:text-white"
-                    >
-                      Tutup
-                    </button>
-                  </div>
-                </>
-              )}
             </GlassCard>
           </div>
         </div>
