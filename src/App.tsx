@@ -118,6 +118,9 @@ export function App() {
   const [currentSurahNum, setCurrentSurahNum] = useState<number | null>(null);
   const [activeJuzNum, setActiveJuzNum] = useState<number | null>(null);
   const [targetScrollAyat, setTargetScrollAyat] = useState<number | null>(null);
+  const [highlightedAyatNum, setHighlightedAyatNum] = useState<number | null>(null);
+  const shouldHighlightTargetRef = useRef(false);
+  const highlightTimerRef = useRef<number | null>(null);
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
@@ -288,11 +291,24 @@ export function App() {
 
   useEffect(() => {
     if (loadingSurah || !targetScrollAyat) return;
+    const ayatToScroll = targetScrollAyat;
+    const shouldBlink = shouldHighlightTargetRef.current;
     const timer = window.setTimeout(() => {
-      const el = document.getElementById(`ayat-card-${targetScrollAyat}`);
+      const el = document.getElementById(`ayat-card-${ayatToScroll}`);
       if (el) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
       }
+      if (shouldBlink) {
+        setHighlightedAyatNum(null);
+        requestAnimationFrame(() => {
+          setHighlightedAyatNum(ayatToScroll);
+        });
+        if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
+        highlightTimerRef.current = window.setTimeout(() => {
+          setHighlightedAyatNum((prev) => (prev === ayatToScroll ? null : prev));
+        }, 2300);
+      }
+      shouldHighlightTargetRef.current = false;
       setTargetScrollAyat(null);
     }, 180);
     return () => window.clearTimeout(timer);
@@ -310,6 +326,7 @@ export function App() {
     setMainView("reader");
     setCurrentSurahNum(surahNum);
     setActiveJuzNum(juzNum ?? null);
+    shouldHighlightTargetRef.current = typeof ayatNum === "number";
     setTargetScrollAyat(ayatNum ?? 1);
     setMobileSidebarOpen(false);
   };
@@ -1594,6 +1611,7 @@ export function App() {
                         `${currentSurahMeta.n}:${ayah.numberInSurah}`
                       )}
                       isCurrentlyPlaying={isCurrentlyPlaying}
+                      isHighlighted={highlightedAyatNum === ayah.numberInSurah}
                       activeWordPos={isCurrentlyPlaying ? activeWordPos : null}
                       showTajwid={showTajwid}
                       showLatin={showLatin}

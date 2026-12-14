@@ -104,6 +104,54 @@ html.theme-switching *::after {
   contain-intrinsic-size: auto 190px;
 }
 
+@keyframes ayatTargetBlinkLight {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 113, 227, 0);
+  }
+  20%,
+  62% {
+    box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.24), 0 12px 30px rgba(0, 113, 227, 0.16);
+    border-color: rgba(0, 113, 227, 0.85);
+    background-color: rgba(0, 113, 227, 0.08);
+  }
+  42% {
+    box-shadow: 0 0 0 1px rgba(0, 113, 227, 0.10);
+    border-color: rgba(0, 113, 227, 0.32);
+    background-color: rgba(0, 113, 227, 0.02);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 113, 227, 0);
+  }
+}
+
+@keyframes ayatTargetBlinkDark {
+  0% {
+    box-shadow: 0 0 0 0 rgba(41, 151, 255, 0);
+  }
+  20%,
+  62% {
+    box-shadow: 0 0 0 4px rgba(41, 151, 255, 0.28), 0 12px 32px rgba(41, 151, 255, 0.22);
+    border-color: rgba(41, 151, 255, 0.9);
+    background-color: rgba(41, 151, 255, 0.14);
+  }
+  42% {
+    box-shadow: 0 0 0 1px rgba(41, 151, 255, 0.12);
+    border-color: rgba(41, 151, 255, 0.35);
+    background-color: rgba(41, 151, 255, 0.03);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(41, 151, 255, 0);
+  }
+}
+
+.animate-ayat-blink {
+  animation: ayatTargetBlinkLight 2.1s ease-in-out 1;
+}
+
+.dark .animate-ayat-blink {
+  animation: ayatTargetBlinkDark 2.1s ease-in-out 1;
+}
+
 @keyframes playerSpectrumRotate {
   from {
     transform: translate(-50%, -50%) rotate(0deg);

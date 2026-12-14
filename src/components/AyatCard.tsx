@@ -19,6 +19,7 @@ interface AyatCardProps {
   isRead: boolean;
   isBookmarked: boolean;
   isCurrentlyPlaying: boolean;
+  isHighlighted: boolean;
   activeWordPos: number | null;
   showTajwid: boolean;
   showLatin: boolean;
@@ -43,6 +44,7 @@ export const AyatCard = React.memo<AyatCardProps>(function AyatCard({
   isRead,
   isBookmarked,
   isCurrentlyPlaying,
+  isHighlighted,
   activeWordPos,
   showTajwid,
   showLatin,
@@ -59,6 +61,8 @@ export const AyatCard = React.memo<AyatCardProps>(function AyatCard({
       onDoubleClick={() => onMarkRead(ayah.numberInSurah)}
       title="Double-tap untuk menandai ayat sudah dibaca"
       className={`ayat-card-opt relative overflow-hidden rounded-[22px] border p-5 transition-colors sm:p-6 ${
+        isHighlighted ? "animate-ayat-blink " : ""
+      }${
         isCurrentlyPlaying
           ? "border-[#0071E3]/45 bg-white shadow-[0_6px_24px_rgba(0,113,227,0.08)] dark:border-[#2997FF]/50 dark:bg-[#161617] dark:shadow-none"
           : isRead
