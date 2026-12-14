@@ -31,7 +31,6 @@ import {
 } from "../lib/supabase";
 import {
   GlassActionButton,
-  GlassBadge,
   GlassButton,
   GlassCard,
   GlassSlideToConfirm,
@@ -485,9 +484,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <h2 className="truncate text-lg font-semibold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
                   {user.name}
                 </h2>
-                <GlassBadge className="text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300">
                   ✓ Tersinkron Cloud
-                </GlassBadge>
+                </span>
               </div>
               <p className="mt-0.5 truncate text-xs text-[#6e6e73] dark:text-[#a1a1a6]">
                 {user.email}
@@ -540,9 +539,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </div>
                 </div>
               </div>
-              <GlassBadge className="shrink-0 tabular-nums">
-                {`7h: ${stats.weekAyat.toLocaleString("id-ID")} ayat`}
-              </GlassBadge>
+              <span className="inline-flex shrink-0 items-center rounded-full border border-amber-500/25 bg-amber-500/12 px-2.5 py-1 text-[11px] font-medium tabular-nums text-amber-800 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-200">
+                7 Hari: {stats.weekAyat.toLocaleString("id-ID")} ayat
+              </span>
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#0071E3]/20 bg-[#0071E3]/[0.06] px-4 py-3.5 dark:border-[#2997FF]/20 dark:bg-[#2997FF]/[0.09]">
