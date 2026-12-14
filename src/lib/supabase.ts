@@ -72,21 +72,66 @@ export function getStoredToken(): string | null {
   return null;
 }
 
+async function refreshStoredAccessToken(): Promise<string | null> {
+  const refreshToken = localStorage.getItem("q_auth_refresh");
+  if (!refreshToken) return null;
+  try {
+    const r = await fetch(`${SUPA_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: {
+        apikey: SUPA_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    if (!r.ok) return null;
+    const data = await r.json();
+    if (!data?.access_token) return null;
+    localStorage.setItem("q_auth_token", data.access_token);
+    if (data.refresh_token) localStorage.setItem("q_auth_refresh", data.refresh_token);
+    localStorage.setItem("q_auth_time", String(Date.now()));
+    try {
+      const shared = JSON.parse(localStorage.getItem("mungxbt_session") || "null");
+      if (shared) {
+        localStorage.setItem(
+          "mungxbt_session",
+          JSON.stringify({ ...shared, accessToken: data.access_token })
+        );
+      }
+    } catch {
+      // ignore
+    }
+    return data.access_token;
+  } catch {
+    return null;
+  }
+}
+
 export async function supaFetch(
   path: string,
   opts: RequestInit = {},
   tokenOverride?: string | null
 ): Promise<Response> {
   const token = tokenOverride ?? getStoredToken();
-  return fetch(`${SUPA_URL}${path}`, {
-    ...opts,
-    headers: {
-      apikey: SUPA_KEY,
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(opts.headers || {}),
-    },
-  });
+  const doFetch = (tok: string | null) =>
+    fetch(`${SUPA_URL}${path}`, {
+      ...opts,
+      headers: {
+        apikey: SUPA_KEY,
+        "Content-Type": "application/json",
+        ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+        ...(opts.headers || {}),
+      },
+    });
+
+  const res = await doFetch(token);
+  if (res.status === 401 && token) {
+    const refreshed = await refreshStoredAccessToken();
+    if (refreshed) {
+      return doFetch(refreshed);
+    }
+  }
+  return res;
 }
 
 export async function handleOAuthHashCallback(): Promise<string | null> {
@@ -169,6 +214,35 @@ export async function authSignOut(user: AuthUser | null): Promise<void> {
   localStorage.removeItem("mungxbt_session");
 }
 
+function parseBookmarksField(raw: unknown): BookmarkItem[] | null {
+  let parsed: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(parsed)) return null;
+  const out: BookmarkItem[] = [];
+  for (const item of parsed) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    const surah = Number(obj.surah ?? obj.s ?? 0);
+    const ayat = Number(obj.ayat ?? obj.a ?? 0);
+    if (surah > 0 && ayat > 0) {
+      out.push({
+        surah,
+        ayat,
+        surahName: typeof obj.surahName === "string" ? obj.surahName : undefined,
+        note: typeof obj.note === "string" ? obj.note : undefined,
+        createdAt: typeof obj.createdAt === "string" ? obj.createdAt : undefined,
+      });
+    }
+  }
+  return out;
+}
+
 export async function loadUserProgress(user: AuthUser | null): Promise<{
   lastSurah: number | null;
   lastAyat: number | null;
@@ -183,7 +257,8 @@ export async function loadUserProgress(user: AuthUser | null): Promise<{
     if (raw) {
       if (!localLastSurah && raw.last_surah) localLastSurah = Number(raw.last_surah);
       if (!localLastAyat && raw.last_ayat) localLastAyat = Number(raw.last_ayat);
-      if (Array.isArray(raw.bookmarks)) localBookmarks = raw.bookmarks;
+      const parsedLocal = parseBookmarksField(raw.bookmarks);
+      if (parsedLocal) localBookmarks = parsedLocal;
     }
   } catch {
     // ignore
@@ -203,7 +278,8 @@ export async function loadUserProgress(user: AuthUser | null): Promise<{
       const rows = await r.json();
       if (rows?.[0]) {
         const row = rows[0];
-        const bms = Array.isArray(row.bookmarks) ? row.bookmarks : localBookmarks;
+        const parsedCloud = parseBookmarksField(row.bookmarks);
+        const bms = parsedCloud !== null ? parsedCloud : localBookmarks;
         const ls = row.last_surah || localLastSurah;
         const la = row.last_ayat || localLastAyat;
         localStorage.setItem(
@@ -340,7 +416,33 @@ export async function saveBookmarksAndLastRead(
   );
 
   if (!user) return;
+  const serializedBookmarks = JSON.stringify(payload.bookmarks);
+  const nowIso = new Date().toISOString();
   try {
+    // Try PATCH existing row first (works regardless of PK vs UNIQUE constraint)
+    const patchRes = await supaFetch(
+      `/rest/v1/quran_progress?user_id=eq.${user.id}`,
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          last_surah: payload.lastSurah,
+          last_ayat: payload.lastAyat,
+          bookmarks: serializedBookmarks,
+          updated_at: nowIso,
+        }),
+      },
+      user.accessToken
+    );
+
+    if (patchRes.ok) {
+      const updatedRows = await patchRes.json().catch(() => []);
+      if (Array.isArray(updatedRows) && updatedRows.length > 0) {
+        return;
+      }
+    }
+
+    // Row does not exist yet — insert / upsert
     await supaFetch(
       "/rest/v1/quran_progress",
       {
@@ -350,8 +452,8 @@ export async function saveBookmarksAndLastRead(
           user_id: user.id,
           last_surah: payload.lastSurah,
           last_ayat: payload.lastAyat,
-          bookmarks: payload.bookmarks,
-          updated_at: new Date().toISOString(),
+          bookmarks: serializedBookmarks,
+          updated_at: nowIso,
         }),
       },
       user.accessToken
@@ -777,7 +879,7 @@ export async function resetAllUserProgress(
                   user_id: user.id,
                   last_surah: null,
                   last_ayat: null,
-                  bookmarks: [],
+                  bookmarks: "[]",
                   khatam_count: 0,
                   kahf_friday_count: 0,
                   updated_at: new Date().toISOString(),
