@@ -162,8 +162,9 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         : "Mode Ulangi";
 
   return (
-    <div className="fixed inset-x-0 bottom-3 z-50 mx-auto max-w-2xl px-3 pb-[env(safe-area-inset-bottom)] sm:bottom-4 sm:px-4">
-      <div className="relative rounded-[26px]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-50 px-3 pb-[env(safe-area-inset-bottom)] sm:bottom-4 sm:px-4 lg:pr-[22rem]">
+      <div className="pointer-events-auto mx-auto max-w-2xl">
+        <div className="relative rounded-[26px]">
         {/* Subtle outer prismatic mini-spectrum halo */}
         <div
           aria-hidden="true"
@@ -394,6 +395,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         </div>
           </GlassCard>
         </div>
+      </div>
       </div>
     </div>
   );
