@@ -6,13 +6,11 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Sunrise,
   Sunset,
   Trash2,
-  Vibrate,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import {
   DZIKIR_PAGI,
@@ -22,13 +20,11 @@ import {
 } from "../data/dzikirData";
 import { localDateStr } from "../lib/supabase";
 import {
-  GlassButtonGroup,
-  GlassButtonGroupItem,
-  GlassButtonGroupSeparator,
   GlassCard,
   GlassSlideToConfirm,
   GlassTabs,
 } from "./liquid-glass";
+import { Switch } from "./liquid-glass/controls/Switch";
 import {
   GlassMenu,
   GlassMenuContent,
@@ -38,6 +34,13 @@ import {
   GlassMenuRadioItem,
   GlassMenuTrigger,
 } from "./liquid-glass/glass-menu";
+import {
+  GlassPopover,
+  GlassPopoverClose,
+  GlassPopoverContent,
+  GlassPopoverTitle,
+  GlassPopoverTrigger,
+} from "./liquid-glass/glass-popover";
 
 interface DzikirViewProps {
   dark: boolean;
@@ -596,11 +599,76 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
                 </GlassMenuContent>
               </GlassMenu>
 
-              <div className="text-right text-[11px] font-medium tabular-nums text-[#86868b]">
-                Hari ini{" "}
-                <span className="font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
-                  {tasbih.todayTotal.toLocaleString("id-ID")}
-                </span>
+              <div className="flex items-center gap-2.5">
+                <div className="text-right text-[11px] font-medium tabular-nums text-[#86868b]">
+                  Hari ini{" "}
+                  <span className="font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+                    {tasbih.todayTotal.toLocaleString("id-ID")}
+                  </span>
+                </div>
+
+                <GlassPopover from="top" tempo="quick">
+                  <GlassPopoverTrigger
+                    aria-label="Pengaturan tasbih"
+                    title="Pengaturan tasbih"
+                    className="!h-8 !w-8 !p-0 !border-black/[0.08] !bg-black/[0.03] !text-[#1d1d1f] dark:!border-white/[0.10] dark:!bg-white/[0.06] dark:!text-[#f5f5f7]"
+                  >
+                    <SlidersHorizontal strokeWidth={1.7} className="!h-3.5 !w-3.5" />
+                  </GlassPopoverTrigger>
+
+                  <GlassPopoverContent
+                    over="edge"
+                    side="bottom"
+                    align="end"
+                    sideOffset={8}
+                    className="z-[60] w-64"
+                  >
+                    <GlassPopoverTitle className="text-sm">Pengaturan Tasbih</GlassPopoverTitle>
+
+                    <div className="space-y-3 px-1">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-medium">Suara Klik</span>
+                        <Switch
+                          size="sm"
+                          theme={dark ? "dark" : "light"}
+                          color="#0071E3"
+                          label=""
+                          checked={tasbih.soundOn}
+                          onChange={(checked) =>
+                            setTasbih((prev) => ({ ...prev, soundOn: checked }))
+                          }
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-medium">Getar Haptic</span>
+                        <Switch
+                          size="sm"
+                          theme={dark ? "dark" : "light"}
+                          color="#0071E3"
+                          label=""
+                          checked={tasbih.vibrateOn}
+                          onChange={(checked) =>
+                            setTasbih((prev) => ({ ...prev, vibrateOn: checked }))
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className="border-t border-black/[0.08] pt-2.5 dark:border-white/[0.10]">
+                      <GlassPopoverClose
+                        variant="quiet"
+                        className="w-full !h-9 text-xs text-rose-600 dark:text-rose-400"
+                        onClick={() =>
+                          setTasbih((prev) => ({ ...prev, count: 0, rounds: 0 }))
+                        }
+                      >
+                        <RotateCcw strokeWidth={1.7} className="h-3.5 w-3.5" />
+                        Reset Hitungan
+                      </GlassPopoverClose>
+                    </div>
+                  </GlassPopoverContent>
+                </GlassPopover>
               </div>
             </div>
 
@@ -698,8 +766,8 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
               </button>
             </div>
 
-            {/* Target Selector + Sound / Vibrate / Reset Controls */}
-            <div className="mt-4 flex w-full flex-col items-center gap-3 sm:mt-6 sm:gap-4">
+            {/* Target Selector + Swipeable Virtues */}
+            <div className="mt-4 flex w-full flex-col items-center gap-3.5 sm:mt-6 sm:gap-4">
               <GlassTabs
                 aria-label="Target hitungan tasbih"
                 size="sm"
@@ -718,61 +786,6 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
                   { value: "0", label: "∞ Bebas" },
                 ]}
               />
-
-              <GlassButtonGroup size="sm" aria-label="Kontrol tasbih">
-                <GlassButtonGroupItem
-                  onClick={() =>
-                    setTasbih((prev) => ({ ...prev, soundOn: !prev.soundOn }))
-                  }
-                  aria-label="Suara klik"
-                  className={
-                    tasbih.soundOn
-                      ? "!text-[#0071E3] dark:!text-[#2997FF]"
-                      : "opacity-60"
-                  }
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    {tasbih.soundOn ? (
-                      <Volume2 strokeWidth={1.6} className="h-3.5 w-3.5" />
-                    ) : (
-                      <VolumeX strokeWidth={1.6} className="h-3.5 w-3.5" />
-                    )}
-                    Suara
-                  </span>
-                </GlassButtonGroupItem>
-
-                <GlassButtonGroupItem
-                  onClick={() =>
-                    setTasbih((prev) => ({ ...prev, vibrateOn: !prev.vibrateOn }))
-                  }
-                  aria-label="Getar"
-                  className={
-                    tasbih.vibrateOn
-                      ? "!text-[#0071E3] dark:!text-[#2997FF]"
-                      : "opacity-60"
-                  }
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Vibrate strokeWidth={1.6} className="h-3.5 w-3.5" />
-                    Getar
-                  </span>
-                </GlassButtonGroupItem>
-
-                <GlassButtonGroupSeparator />
-
-                <GlassButtonGroupItem
-                  onClick={() =>
-                    setTasbih((prev) => ({ ...prev, count: 0, rounds: 0 }))
-                  }
-                  aria-label="Reset hitungan"
-                  className="hover:!text-rose-600 dark:hover:!text-rose-400"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <RotateCcw strokeWidth={1.6} className="h-3.5 w-3.5" />
-                    Reset
-                  </span>
-                </GlassButtonGroupItem>
-              </GlassButtonGroup>
 
               {/* Swipeable Keutamaan & Dalil Shahih Card */}
               <div
