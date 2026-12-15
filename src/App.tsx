@@ -31,6 +31,9 @@ const ProfileView = lazy(() =>
 const ShareAyatModal = lazy(() =>
   import("./components/ShareAyatModal").then((m) => ({ default: m.ShareAyatModal }))
 );
+const DzikirView = lazy(() =>
+  import("./components/DzikirView").then((m) => ({ default: m.DzikirView }))
+);
 import {
   GlassActionButton,
   GlassButton,
@@ -113,9 +116,11 @@ export function App() {
     setDark(nextDark);
   }, []);
 
-  const [mainView, setMainView] = useState<"reader" | "profile">(() =>
-    window.location.pathname.includes("profile") ? "profile" : "reader"
-  );
+  const [mainView, setMainView] = useState<"reader" | "profile" | "dzikir">(() => {
+    if (window.location.pathname.includes("profile")) return "profile";
+    if (window.location.pathname.includes("dzikir")) return "dzikir";
+    return "reader";
+  });
 
   const [currentSurahNum, setCurrentSurahNum] = useState<number | null>(null);
   const [activeJuzNum, setActiveJuzNum] = useState<number | null>(null);
@@ -1129,11 +1134,41 @@ export function App() {
             <button
               type="button"
               onClick={goHome}
-              className="whitespace-nowrap text-xs font-medium tracking-tight text-[#6e6e73] transition-colors hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:text-[#f5f5f7]"
+              className="hidden whitespace-nowrap text-xs font-medium tracking-tight text-[#6e6e73] transition-colors hover:text-[#1d1d1f] md:inline dark:text-[#a1a1a6] dark:hover:text-[#f5f5f7]"
             >
-              <span className="hidden sm:inline">Al-Quran Digital</span>
-              <span className="sm:hidden">Al-Quran</span>
+              Al-Quran Digital
             </button>
+            <div className="inline-flex items-center rounded-full border border-black/[0.08] bg-black/[0.04] p-0.5 dark:border-white/[0.10] dark:bg-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => {
+                  setMainView("reader");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-all ${
+                  mainView === "reader"
+                    ? "bg-white text-[#1d1d1f] shadow-2xs dark:bg-[#2c2c2e] dark:text-white"
+                    : "text-[#6e6e73] hover:text-[#1d1d1f] dark:text-[#86868b] dark:hover:text-[#f5f5f7]"
+                }`}
+              >
+                Mushaf
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMainView("dzikir");
+                  setMobileSidebarOpen(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-all ${
+                  mainView === "dzikir"
+                    ? "bg-white text-[#1d1d1f] shadow-2xs dark:bg-[#2c2c2e] dark:text-white"
+                    : "text-[#6e6e73] hover:text-[#1d1d1f] dark:text-[#86868b] dark:hover:text-[#f5f5f7]"
+                }`}
+              >
+                Dzikir
+              </button>
+            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -1357,28 +1392,32 @@ export function App() {
       </nav>
 
       {/* DESKTOP RIGHT SIDEBAR */}
-      <aside className="fixed top-16 right-4 bottom-4 z-30 hidden w-80 lg:block">
-        <GlassCard tint={dark ? 0.65 : 0.82} blur={3.5} className="h-full rounded-[26px] p-4">
-          {sidebarInner}
-        </GlassCard>
-      </aside>
+      {mainView !== "dzikir" && (
+        <aside className="fixed top-16 right-4 bottom-4 z-30 hidden w-80 lg:block">
+          <GlassCard tint={dark ? 0.65 : 0.82} blur={3.5} className="h-full rounded-[26px] p-4">
+            {sidebarInner}
+          </GlassCard>
+        </aside>
+      )}
 
       {/* MOBILE FLOATING SIDEBAR TRIGGER */}
-      <button
-        type="button"
-        onClick={() => setMobileSidebarOpen((v) => !v)}
-        aria-label="Buka navigasi surah"
-        title="Navigasi Surah"
-        className={`fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.14] bg-[#1d1d1f]/90 text-white shadow-xl backdrop-blur-xl transition-all active:scale-95 lg:hidden ${
-          playerVisible ? "bottom-40 sm:bottom-26" : "bottom-6"
-        }`}
-      >
-        <div className="flex flex-col gap-1">
-          <span className="h-0.5 w-4 rounded-full bg-current" />
-          <span className="h-0.5 w-4 rounded-full bg-current" />
-          <span className="h-0.5 w-4 rounded-full bg-current" />
-        </div>
-      </button>
+      {mainView !== "dzikir" && (
+        <button
+          type="button"
+          onClick={() => setMobileSidebarOpen((v) => !v)}
+          aria-label="Buka navigasi surah"
+          title="Navigasi Surah"
+          className={`fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.14] bg-[#1d1d1f]/90 text-white shadow-xl backdrop-blur-xl transition-all active:scale-95 lg:hidden ${
+            playerVisible ? "bottom-40 sm:bottom-26" : "bottom-6"
+          }`}
+        >
+          <div className="flex flex-col gap-1">
+            <span className="h-0.5 w-4 rounded-full bg-current" />
+            <span className="h-0.5 w-4 rounded-full bg-current" />
+            <span className="h-0.5 w-4 rounded-full bg-current" />
+          </div>
+        </button>
+      )}
 
       {/* MOBILE SLIDE-OVER SIDEBAR */}
       {mobileSidebarOpen && (
@@ -1420,11 +1459,21 @@ export function App() {
 
       {/* MAIN CONTENT AREA */}
       <main
-        className={`mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 lg:pr-[22rem] ${
-          playerVisible ? "pb-48" : "pb-28"
-        }`}
+        className={`mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 ${
+          mainView === "dzikir" ? "" : "lg:pr-[22rem]"
+        } ${playerVisible && mainView === "reader" ? "pb-48" : "pb-28"}`}
       >
-        {mainView === "profile" ? (
+        {mainView === "dzikir" ? (
+          <Suspense
+            fallback={
+              <div className="py-16 text-center text-xs text-[#86868b]">
+                Memuat halaman Dzikir & Tasbih…
+              </div>
+            }
+          >
+            <DzikirView dark={dark} />
+          </Suspense>
+        ) : mainView === "profile" ? (
           <div>
             <div className="mb-4 flex items-center justify-between">
               <GlassButton size="sm" onClick={() => setMainView("reader")}>
