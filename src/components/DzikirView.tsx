@@ -45,11 +45,6 @@ interface TasbihState {
   vibrateOn: boolean;
 }
 
-function getDefaultDzikirTab(): DzikirTab {
-  const hr = new Date().getHours();
-  return hr >= 4 && hr < 15 ? "pagi" : "petang";
-}
-
 function playBeadTick(ctxRef: React.MutableRefObject<AudioContext | null>, isMilestone: boolean) {
   try {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -104,8 +99,8 @@ function triggerHaptic(pattern: number | number[]) {
 
 export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
   const todayStr = useMemo(() => localDateStr(), []);
-  const [tab, setTab] = useState<DzikirTab>(getDefaultDzikirTab);
-  const [showLatin, setShowLatin] = useState(true);
+  const [tab, setTab] = useState<DzikirTab>("tasbih");
+  const [showLatin, setShowLatin] = useState(false);
   const [showMeaning, setShowMeaning] = useState(true);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
@@ -347,6 +342,11 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
             onValueChange={(v) => setTab(v as DzikirTab)}
             options={[
               {
+                value: "tasbih",
+                label: "Tasbih",
+                icon: <Sparkles strokeWidth={1.6} className="h-3.5 w-3.5" />,
+              },
+              {
                 value: "pagi",
                 label: "Pagi",
                 icon: <Sunrise strokeWidth={1.6} className="h-3.5 w-3.5" />,
@@ -355,11 +355,6 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
                 value: "petang",
                 label: "Petang",
                 icon: <Sunset strokeWidth={1.6} className="h-3.5 w-3.5" />,
-              },
-              {
-                value: "tasbih",
-                label: "Tasbih",
-                icon: <Sparkles strokeWidth={1.6} className="h-3.5 w-3.5" />,
               },
             ]}
           />
@@ -589,7 +584,7 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
             blur={4}
             className="flex flex-col items-center rounded-[28px] px-5 py-7 text-center sm:py-9"
           >
-            {/* Active Dhikr Text, Meaning & Swipeable Virtues Carousel */}
+            {/* Active Dhikr Text & Meaning */}
             <div className="mb-6 w-full max-w-lg">
               <div className="font-mushaf text-3xl text-[#1d1d1f] sm:text-4xl dark:text-[#f5f5f7]">
                 {activePreset.arabic}
@@ -600,96 +595,6 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
               <p className="mt-1 text-sm text-[#1d1d1f]/85 dark:text-[#f5f5f7]/85">
                 “{activePreset.meaning}”
               </p>
-
-              {/* Swipeable Keutamaan & Dalil Shahih Card */}
-              <div
-                className="mt-4 overflow-hidden rounded-2xl border border-[#0071E3]/15 bg-[#0071E3]/[0.05] text-left dark:border-[#2997FF]/20 dark:bg-[#2997FF]/[0.09]"
-                onTouchStart={(e) => {
-                  touchStartXRef.current = e.touches[0]?.clientX ?? null;
-                }}
-                onTouchEnd={(e) => {
-                  const startX = touchStartXRef.current;
-                  touchStartXRef.current = null;
-                  if (startX === null) return;
-                  const endX = e.changedTouches[0]?.clientX ?? startX;
-                  const delta = endX - startX;
-                  const total = activePreset.benefits.length;
-                  if (delta < -36) {
-                    setBenefitIdx((i) => (i + 1) % total);
-                  } else if (delta > 36) {
-                    setBenefitIdx((i) => (i - 1 + total) % total);
-                  }
-                }}
-              >
-                <div className="flex items-center justify-between border-b border-[#0071E3]/10 px-3.5 py-2 dark:border-[#2997FF]/15">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0071E3] dark:text-[#64D2FF]">
-                    <BookOpen strokeWidth={1.75} className="h-3.5 w-3.5" />
-                    Keutamaan & Dalil
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <span className="mr-1 text-[10px] font-medium tabular-nums text-[#86868b]">
-                      {benefitIdx + 1}/{activePreset.benefits.length}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBenefitIdx(
-                          (i) => (i - 1 + activePreset.benefits.length) % activePreset.benefits.length
-                        )
-                      }
-                      aria-label="Keutamaan sebelumnya"
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6e6e73] transition hover:bg-black/[0.06] hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:bg-white/[0.10] dark:hover:text-white"
-                    >
-                      <ChevronLeft strokeWidth={1.75} className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBenefitIdx((i) => (i + 1) % activePreset.benefits.length)
-                      }
-                      aria-label="Keutamaan berikutnya"
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6e6e73] transition hover:bg-black/[0.06] hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:bg-white/[0.10] dark:hover:text-white"
-                    >
-                      <ChevronRight strokeWidth={1.75} className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="overflow-hidden">
-                  <div
-                    className="flex transition-transform duration-300 ease-out"
-                    style={{ transform: `translateX(-${benefitIdx * 100}%)` }}
-                  >
-                    {activePreset.benefits.map((b, i) => (
-                      <div key={i} className="w-full shrink-0 px-3.5 py-3">
-                        <p className="text-xs leading-relaxed text-[#1d1d1f]/85 dark:text-[#f5f5f7]/85">
-                          {b.text}
-                        </p>
-                        <div className="mt-2 inline-flex items-center rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[10px] font-semibold text-[#515154] dark:bg-white/[0.08] dark:text-[#a1a1a6]">
-                          {b.source}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Slide Indicator Dots */}
-                <div className="flex items-center justify-center gap-1.5 pb-2.5">
-                  {activePreset.benefits.map((_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setBenefitIdx(i)}
-                      aria-label={`Keutamaan ${i + 1}`}
-                      className={`h-1.5 rounded-full transition-all ${
-                        i === benefitIdx
-                          ? "w-4 bg-[#0071E3] dark:bg-[#2997FF]"
-                          : "w-1.5 bg-black/[0.16] hover:bg-black/[0.3] dark:bg-white/[0.20] dark:hover:bg-white/[0.35]"
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
             </div>
 
             {/* Tactile Circular Tasbih Ring + Liquid Glass Button */}
@@ -839,6 +744,96 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
                     Reset
                   </span>
                 </GlassButton>
+              </div>
+
+              {/* Swipeable Keutamaan & Dalil Shahih Card */}
+              <div
+                className="mt-2 w-full max-w-lg overflow-hidden rounded-2xl border border-[#0071E3]/15 bg-[#0071E3]/[0.05] text-left dark:border-[#2997FF]/20 dark:bg-[#2997FF]/[0.09]"
+                onTouchStart={(e) => {
+                  touchStartXRef.current = e.touches[0]?.clientX ?? null;
+                }}
+                onTouchEnd={(e) => {
+                  const startX = touchStartXRef.current;
+                  touchStartXRef.current = null;
+                  if (startX === null) return;
+                  const endX = e.changedTouches[0]?.clientX ?? startX;
+                  const delta = endX - startX;
+                  const total = activePreset.benefits.length;
+                  if (delta < -36) {
+                    setBenefitIdx((i) => (i + 1) % total);
+                  } else if (delta > 36) {
+                    setBenefitIdx((i) => (i - 1 + total) % total);
+                  }
+                }}
+              >
+                <div className="flex items-center justify-between border-b border-[#0071E3]/10 px-3.5 py-2 dark:border-[#2997FF]/15">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0071E3] dark:text-[#64D2FF]">
+                    <BookOpen strokeWidth={1.75} className="h-3.5 w-3.5" />
+                    Keutamaan & Dalil
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="mr-1 text-[10px] font-medium tabular-nums text-[#86868b]">
+                      {benefitIdx + 1}/{activePreset.benefits.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBenefitIdx(
+                          (i) => (i - 1 + activePreset.benefits.length) % activePreset.benefits.length
+                        )
+                      }
+                      aria-label="Keutamaan sebelumnya"
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6e6e73] transition hover:bg-black/[0.06] hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:bg-white/[0.10] dark:hover:text-white"
+                    >
+                      <ChevronLeft strokeWidth={1.75} className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBenefitIdx((i) => (i + 1) % activePreset.benefits.length)
+                      }
+                      aria-label="Keutamaan berikutnya"
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6e6e73] transition hover:bg-black/[0.06] hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:bg-white/[0.10] dark:hover:text-white"
+                    >
+                      <ChevronRight strokeWidth={1.75} className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-hidden">
+                  <div
+                    className="flex transition-transform duration-300 ease-out"
+                    style={{ transform: `translateX(-${benefitIdx * 100}%)` }}
+                  >
+                    {activePreset.benefits.map((b, i) => (
+                      <div key={i} className="w-full shrink-0 px-3.5 py-3">
+                        <p className="text-xs leading-relaxed text-[#1d1d1f]/85 dark:text-[#f5f5f7]/85">
+                          {b.text}
+                        </p>
+                        <div className="mt-2 inline-flex items-center rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[10px] font-semibold text-[#515154] dark:bg-white/[0.08] dark:text-[#a1a1a6]">
+                          {b.source}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Slide Indicator Dots */}
+                <div className="flex items-center justify-center gap-1.5 pb-2.5">
+                  {activePreset.benefits.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setBenefitIdx(i)}
+                      aria-label={`Keutamaan ${i + 1}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        i === benefitIdx
+                          ? "w-4 bg-[#0071E3] dark:bg-[#2997FF]"
+                          : "w-1.5 bg-black/[0.16] hover:bg-black/[0.3] dark:bg-white/[0.20] dark:hover:bg-white/[0.35]"
+                      }`}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
           </GlassCard>
