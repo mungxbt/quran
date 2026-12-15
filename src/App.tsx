@@ -58,9 +58,11 @@ import {
   type BookmarkItem,
   fetchReadAyatForSurah,
   handleOAuthHashCallback,
+  isSurahCompleted,
   loadRecentReads,
   loadUserProgress,
   markAyatAsRead,
+  pruneSequentialCompletedReads,
   type RecentReadItem,
   resetSurahReadProgress,
   saveBookmarksAndLastRead,
@@ -752,28 +754,38 @@ export function App() {
       nextSet.add(ayatNum);
       setReadAyatSet(nextSet);
 
+      const isSurahFinished = ayatNum >= meta.ay || nextSet.size >= meta.ay;
+
+      setRecentReads((prev) => {
+        const withoutCurrent = prev.filter((item) => item.surah !== meta.n);
+        const combined: RecentReadItem[] = [
+          {
+            surah: meta.n,
+            ayat: isSurahFinished ? meta.ay : ayatNum,
+            updatedAt: new Date().toISOString(),
+          },
+          ...withoutCurrent,
+        ];
+        const startedSurahs = new Set<number>(combined.map((item) => item.surah));
+        const pruned = pruneSequentialCompletedReads(combined, startedSurahs).slice(0, 20);
+        saveLocalRecentReads(pruned);
+        return pruned;
+      });
+
       const nextLastRead = { surah: meta.n, ayat: ayatNum };
       setLastRead(nextLastRead);
-      setRecentReads((prev) => {
-        const updated: RecentReadItem[] = [
-          { surah: meta.n, ayat: ayatNum, updatedAt: new Date().toISOString() },
-          ...prev.filter((item) => item.surah !== meta.n),
-        ].slice(0, 20);
-        saveLocalRecentReads(updated);
-        return updated;
-      });
       showToast(`QS. ${meta.l}:${ayatNum} ditandai dibaca`);
 
       await Promise.all([
         markAyatAsRead(userRef.current, meta.n, ayatNum, meta.ay, nextSet.size),
         saveBookmarksAndLastRead(userRef.current, {
-          lastSurah: meta.n,
-          lastAyat: ayatNum,
+          lastSurah: nextLastRead.surah,
+          lastAyat: nextLastRead.ayat,
           bookmarks: bookmarksRef.current,
         }),
       ]);
 
-      if (nextSet.size === meta.ay) {
+      if (isSurahFinished) {
         showToast(`Alhamdulillah! ${meta.l} selesai dibaca`);
       }
     },
@@ -1194,9 +1206,16 @@ export function App() {
                             </div>
                           </div>
                         </div>
-                        <span className="shrink-0 text-[11px] font-medium tabular-nums text-[#0071E3] dark:text-[#64D2FF]">
-                          Ayat {item.ayat}
-                          {meta ? `/${meta.ay}` : ""}
+                        <span
+                          className={`shrink-0 text-[11px] font-medium tabular-nums ${
+                            isSurahCompleted(item.surah, item.ayat)
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-[#0071E3] dark:text-[#64D2FF]"
+                          }`}
+                        >
+                          {isSurahCompleted(item.surah, item.ayat)
+                            ? `Selesai ${item.ayat}/${meta?.ay ?? item.ayat}`
+                            : `Ayat ${item.ayat}${meta ? `/${meta.ay}` : ""}`}
                         </span>
                       </GlassMenuItem>
                     );

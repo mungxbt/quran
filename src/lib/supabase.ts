@@ -318,6 +318,30 @@ export function saveLocalRecentReads(items: RecentReadItem[]): void {
   }
 }
 
+export function isSurahCompleted(surahNum: number, ayatNum: number, completed?: boolean): boolean {
+  if (completed) return true;
+  const meta = SURAHS.find((s) => s.n === surahNum);
+  return !!meta && ayatNum >= meta.ay;
+}
+
+/**
+ * Keep all in-progress surahs, plus any completed surah N ONLY IF the next
+ * sequential surah (N + 1) has NOT been started yet.
+ */
+export function pruneSequentialCompletedReads(
+  items: RecentReadItem[],
+  startedSurahs: Set<number>
+): RecentReadItem[] {
+  return items.filter((item) => {
+    if (!isSurahCompleted(item.surah, item.ayat)) return true;
+    // Completed surah: drop if the user already moved on to the next surah (N + 1)
+    if (item.surah < 114 && startedSurahs.has(item.surah + 1)) {
+      return false;
+    }
+    return true;
+  });
+}
+
 export async function loadRecentReads(
   user: AuthUser | null,
   lastSurah: number | null,
@@ -356,14 +380,19 @@ export async function loadRecentReads(
           completed?: boolean;
         }> = await r.json();
 
+        const startedSurahs = new Set<number>();
         const cloudMap = new Map<number, RecentReadItem>();
         for (const row of rows) {
           const s = Number(row.surah_num);
           const a = Number(row.last_ayat);
           if (s > 0 && a > 0) {
-            cloudMap.set(s, { surah: s, ayat: a });
+            startedSurahs.add(s);
+            const meta = SURAHS.find((m) => m.n === s);
+            const effectiveAyat = row.completed && meta ? meta.ay : a;
+            cloudMap.set(s, { surah: s, ayat: effectiveAyat });
           }
         }
+        if (lastSurah && lastAyat) startedSurahs.add(lastSurah);
 
         // Preserve local recency order ONLY for surahs that still exist in cloud
         const ordered: RecentReadItem[] = [];
@@ -384,9 +413,9 @@ export async function loadRecentReads(
           ordered.push({ surah: lastSurah, ayat: lastAyat }, ...filtered);
         }
 
-        const trimmed = ordered.slice(0, 20);
-        saveLocalRecentReads(trimmed);
-        return trimmed;
+        const pruned = pruneSequentialCompletedReads(ordered, startedSurahs).slice(0, 20);
+        saveLocalRecentReads(pruned);
+        return pruned;
       }
     } catch {
       // fall through to offline local fallback
@@ -394,27 +423,33 @@ export async function loadRecentReads(
   }
 
   // Offline or logged-out fallback: use localStorage
+  const startedSurahs = new Set<number>();
   const map = new Map<number, RecentReadItem>();
   for (const item of localOrder) {
     map.set(item.surah, item);
+    startedSurahs.add(item.surah);
   }
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k || !k.startsWith("q_local_read_")) continue;
       const s = Number(k.replace("q_local_read_", ""));
-      if (!s || map.has(s)) continue;
+      if (!s) continue;
       const arr = JSON.parse(localStorage.getItem(k) || "[]");
       if (Array.isArray(arr) && arr.length > 0) {
         const maxAyat = Math.max(...arr.map(Number).filter((n) => n > 0));
         if (maxAyat > 0) {
-          map.set(s, { surah: s, ayat: maxAyat });
+          startedSurahs.add(s);
+          if (!map.has(s)) {
+            map.set(s, { surah: s, ayat: maxAyat });
+          }
         }
       }
     }
   } catch {
     // ignore
   }
+  if (lastSurah && lastAyat) startedSurahs.add(lastSurah);
 
   const ordered = Array.from(map.values());
   if (lastSurah && lastAyat) {
@@ -427,9 +462,9 @@ export async function loadRecentReads(
     );
   }
 
-  const trimmed = ordered.slice(0, 20);
-  saveLocalRecentReads(trimmed);
-  return trimmed;
+  const pruned = pruneSequentialCompletedReads(ordered, startedSurahs).slice(0, 20);
+  saveLocalRecentReads(pruned);
+  return pruned;
 }
 
 export async function saveBookmarksAndLastRead(
