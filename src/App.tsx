@@ -1117,11 +1117,11 @@ export function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f] transition-colors dark:bg-[#000000] dark:text-[#f5f5f7]">
+    <div className="min-h-screen overflow-x-clip bg-[#f5f5f7] text-[#1d1d1f] transition-colors dark:bg-[#000000] dark:text-[#f5f5f7]">
       {/* GLOBAL NAV */}
       <nav className="sticky top-0 z-40 border-b border-black/[0.07] bg-[#f5f5f7]/80 backdrop-blur-2xl saturate-150 dark:border-white/[0.08] dark:bg-[#161617]/75">
-        <div className="flex h-12 w-full items-center justify-between gap-2 px-3 sm:px-4">
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex h-12 w-full items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-4">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             <button
               type="button"
               onClick={goHome}
@@ -1130,7 +1130,7 @@ export function App() {
             >
               ᮙᮥᮀ
             </button>
-            <span className="h-3.5 w-px bg-black/[0.10] dark:bg-white/[0.12]" />
+            <span className="hidden h-3.5 w-px bg-black/[0.10] sm:inline-block dark:bg-white/[0.12]" />
             <button
               type="button"
               onClick={goHome}
@@ -1171,7 +1171,7 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {recentReads.length === 1 ? (
               <button
                 type="button"

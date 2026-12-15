@@ -314,15 +314,15 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
   const ringOffset = ringCirc * (1 - ringProgress);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 pb-20">
+    <div className="mx-auto w-full max-w-3xl space-y-3 overflow-x-clip pb-20 sm:space-y-5">
       {/* Top Mode & Progress Header */}
       <GlassCard
         tint={dark ? 0.58 : 0.84}
         blur={3.5}
-        className="overflow-hidden rounded-[26px] p-4 sm:p-5"
+        className="overflow-hidden rounded-[22px] p-2.5 sm:rounded-[26px] sm:p-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-between sm:gap-3">
+          <div className="hidden sm:block">
             <h1 className="text-lg font-semibold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
               Dzikir & Tasbih
             </h1>
@@ -340,6 +340,7 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
             size="sm"
             value={tab}
             onValueChange={(v) => setTab(v as DzikirTab)}
+            className="w-full justify-between sm:w-auto"
             options={[
               {
                 value: "tasbih",
@@ -531,74 +532,61 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
 
       {/* TASBIH DIGITAL SIMULATOR */}
       {tab === "tasbih" && (
-        <div className="space-y-4">
-          {/* Preset Picker */}
-          <GlassCard
-            tint={dark ? 0.56 : 0.82}
-            blur={3.5}
-            className="rounded-[24px] p-4 sm:p-5"
-          >
-            <div className="mb-2.5 flex items-center justify-between">
-              <span className="text-[11px] font-semibold tracking-wider text-[#86868b] uppercase">
-                Pilih Bacaan
-              </span>
-              <span className="text-[11px] font-medium tabular-nums text-[#86868b]">
-                Total hari ini:{" "}
-                <strong className="text-[#1d1d1f] dark:text-[#f5f5f7]">
-                  {tasbih.todayTotal.toLocaleString("id-ID")}
-                </strong>
-              </span>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {TASBIH_PRESETS.map((p) => {
-                const active = tasbih.presetId === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() =>
-                      setTasbih((prev) => ({
-                        ...prev,
-                        presetId: p.id,
-                        target: String(p.defaultTarget) as TasbihTarget,
-                        count: 0,
-                      }))
-                    }
-                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                      active
-                        ? "border-[#0071E3] bg-[#0071E3]/12 text-[#0071E3] dark:border-[#2997FF] dark:bg-[#2997FF]/18 dark:text-[#64D2FF]"
-                        : "border-black/[0.08] bg-black/[0.02] text-[#1d1d1f] hover:bg-black/[0.05] dark:border-white/[0.10] dark:bg-white/[0.04] dark:text-[#f5f5f7] dark:hover:bg-white/[0.08]"
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
-          </GlassCard>
-
-          {/* Main Interactive Tactile Tasbih Orb */}
+        <div className="space-y-3 sm:space-y-4">
+          {/* Main Interactive Tactile Tasbih Card (above-the-fold on mobile) */}
           <GlassCard
             tint={dark ? 0.58 : 0.84}
             blur={4}
-            className="flex flex-col items-center rounded-[28px] px-5 py-7 text-center sm:py-9"
+            className="flex flex-col items-center overflow-hidden rounded-[26px] px-4 pt-3.5 pb-6 text-center sm:rounded-[28px] sm:px-6 sm:py-7"
           >
+            {/* Compact Single-Row Preset Strip + Daily Total */}
+            <div className="mb-3 flex w-full items-center justify-between gap-2 sm:mb-4">
+              <div className="apple-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
+                {TASBIH_PRESETS.map((p) => {
+                  const active = tasbih.presetId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() =>
+                        setTasbih((prev) => ({
+                          ...prev,
+                          presetId: p.id,
+                          target: String(p.defaultTarget) as TasbihTarget,
+                          count: 0,
+                        }))
+                      }
+                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition sm:px-3 sm:py-1.5 sm:text-xs ${
+                        active
+                          ? "border-[#0071E3] bg-[#0071E3]/12 text-[#0071E3] dark:border-[#2997FF] dark:bg-[#2997FF]/18 dark:text-[#64D2FF]"
+                          : "border-black/[0.08] bg-black/[0.02] text-[#1d1d1f] hover:bg-black/[0.05] dark:border-white/[0.10] dark:bg-white/[0.04] dark:text-[#f5f5f7] dark:hover:bg-white/[0.08]"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="shrink-0 rounded-full bg-black/[0.04] px-2 py-1 text-[10px] font-medium tabular-nums text-[#6e6e73] dark:bg-white/[0.06] dark:text-[#a1a1a6]">
+                Hari ini: <strong className="text-[#1d1d1f] dark:text-[#f5f5f7]">{tasbih.todayTotal.toLocaleString("id-ID")}</strong>
+              </span>
+            </div>
+
             {/* Active Dhikr Text & Meaning */}
-            <div className="mb-6 w-full max-w-lg">
-              <div className="font-mushaf text-3xl text-[#1d1d1f] sm:text-4xl dark:text-[#f5f5f7]">
+            <div className="mb-3 w-full max-w-lg sm:mb-5">
+              <div className="font-mushaf text-[28px] leading-snug text-[#1d1d1f] sm:text-4xl dark:text-[#f5f5f7]">
                 {activePreset.arabic}
               </div>
-              <div className="mt-2 text-xs font-semibold text-[#0071E3] dark:text-[#64D2FF]">
+              <div className="mt-1 text-xs font-semibold text-[#0071E3] sm:mt-1.5 dark:text-[#64D2FF]">
                 {activePreset.latin}
               </div>
-              <p className="mt-1 text-sm text-[#1d1d1f]/85 dark:text-[#f5f5f7]/85">
+              <p className="mt-0.5 text-xs text-[#6e6e73] sm:text-sm dark:text-[#a1a1a6]">
                 “{activePreset.meaning}”
               </p>
             </div>
 
             {/* Tactile Circular Tasbih Ring + Liquid Glass Button */}
-            <div className="relative flex h-68 w-68 items-center justify-center sm:h-72 sm:w-72">
+            <div className="relative flex h-58 w-58 items-center justify-center sm:h-72 sm:w-72">
               {/* Bead Ring + Smooth Progress Arc */}
               <svg
                 className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
@@ -653,7 +641,7 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
               <span
                 key={pulseTick}
                 aria-hidden="true"
-                className={`pointer-events-none absolute h-44 w-44 rounded-full bg-[#0071E3]/15 dark:bg-[#2997FF]/20 ${
+                className={`pointer-events-none absolute h-38 w-38 rounded-full bg-[#0071E3]/15 sm:h-44 sm:w-44 dark:bg-[#2997FF]/20 ${
                   pulseTick > 0 ? "animate-ping" : "opacity-0"
                 }`}
                 style={{ animationIterationCount: 1, animationDuration: "420ms" }}
@@ -664,22 +652,22 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
                 type="button"
                 onClick={handleTasbihTap}
                 aria-label="Hitung tasbih"
-                className="relative flex h-44 w-44 cursor-pointer select-none flex-col items-center justify-center rounded-full border border-black/[0.08] bg-gradient-to-b from-white to-[#f2f2f7] shadow-[0_14px_34px_rgba(0,113,227,0.16),inset_0_2px_2px_rgba(255,255,255,0.9)] transition-transform duration-100 active:scale-[0.94] dark:border-white/[0.16] dark:from-[#262629] dark:to-[#161618] dark:shadow-[0_18px_40px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.18)]"
+                className="relative flex h-38 w-38 cursor-pointer select-none flex-col items-center justify-center rounded-full border border-black/[0.08] bg-gradient-to-b from-white to-[#f2f2f7] shadow-[0_14px_34px_rgba(0,113,227,0.16),inset_0_2px_2px_rgba(255,255,255,0.9)] transition-transform duration-100 active:scale-[0.94] sm:h-44 sm:w-44 dark:border-white/[0.16] dark:from-[#262629] dark:to-[#161618] dark:shadow-[0_18px_40px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.18)]"
               >
-                <span className="text-5xl font-bold tracking-tight tabular-nums text-[#1d1d1f] dark:text-[#f5f5f7]">
+                <span className="text-4xl font-bold tracking-tight tabular-nums text-[#1d1d1f] sm:text-5xl dark:text-[#f5f5f7]">
                   {tasbih.count}
                 </span>
-                <span className="mt-1 text-xs font-medium tabular-nums text-[#86868b]">
+                <span className="mt-0.5 text-[11px] font-medium tabular-nums text-[#86868b] sm:mt-1 sm:text-xs">
                   {targetNum > 0 ? `dari ${targetNum}` : "Mode Bebas"}
                 </span>
-                <span className="mt-2 rounded-full bg-[#0071E3]/10 px-2.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#0071E3] dark:bg-[#2997FF]/18 dark:text-[#64D2FF]">
+                <span className="mt-1.5 rounded-full bg-[#0071E3]/10 px-2.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#0071E3] sm:mt-2 dark:bg-[#2997FF]/18 dark:text-[#64D2FF]">
                   Putaran {tasbih.rounds}
                 </span>
               </button>
             </div>
 
             {/* Target Selector + Sound / Vibrate / Reset Controls */}
-            <div className="mt-7 flex w-full flex-col items-center gap-4">
+            <div className="mt-4 flex w-full flex-col items-center gap-3 sm:mt-6 sm:gap-4">
               <GlassTabs
                 aria-label="Target hitungan tasbih"
                 size="sm"
