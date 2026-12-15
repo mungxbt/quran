@@ -34,6 +34,9 @@ const ShareAyatModal = lazy(() =>
 const DzikirView = lazy(() =>
   import("./components/DzikirView").then((m) => ({ default: m.DzikirView }))
 );
+const MushafBookView = lazy(() =>
+  import("./components/MushafBookView").then((m) => ({ default: m.MushafBookView }))
+);
 import {
   GlassActionButton,
   GlassButton,
@@ -123,6 +126,7 @@ export function App() {
   });
 
   const [currentSurahNum, setCurrentSurahNum] = useState<number | null>(null);
+  const [readerLayout, setReaderLayout] = useState<"cards" | "mushaf">("cards");
   const [activeJuzNum, setActiveJuzNum] = useState<number | null>(null);
   const [targetScrollAyat, setTargetScrollAyat] = useState<number | null>(null);
   const [highlightedAyatNum, setHighlightedAyatNum] = useState<number | null>(null);
@@ -371,6 +375,7 @@ export function App() {
 
   const goHome = () => {
     setMainView("reader");
+    setReaderLayout("cards");
     setCurrentSurahNum(null);
     setActiveJuzNum(null);
     setMobileSidebarOpen(false);
@@ -379,6 +384,7 @@ export function App() {
 
   const openSurah = (surahNum: number, ayatNum?: number, juzNum?: number | null) => {
     setMainView("reader");
+    setReaderLayout("cards");
     setCurrentSurahNum(surahNum);
     setActiveJuzNum(juzNum ?? null);
     shouldHighlightTargetRef.current = typeof ayatNum === "number";
@@ -1392,7 +1398,7 @@ export function App() {
       </nav>
 
       {/* DESKTOP RIGHT SIDEBAR */}
-      {mainView !== "dzikir" && (
+      {mainView !== "dzikir" && !(mainView === "reader" && readerLayout === "mushaf") && (
         <aside className="fixed top-16 right-4 bottom-4 z-30 hidden w-80 lg:block">
           <GlassCard tint={dark ? 0.65 : 0.82} blur={3.5} className="h-full rounded-[26px] p-4">
             {sidebarInner}
@@ -1460,8 +1466,10 @@ export function App() {
       {/* MAIN CONTENT AREA */}
       <main
         className={`mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 ${
-          mainView === "dzikir" ? "" : "lg:pr-[22rem]"
-        } ${playerVisible && mainView === "reader" ? "pb-48" : "pb-28"}`}
+          mainView === "dzikir" || (mainView === "reader" && readerLayout === "mushaf")
+            ? ""
+            : "lg:pr-[22rem]"
+        } ${playerVisible && mainView === "reader" && readerLayout === "cards" ? "pb-48" : "pb-28"}`}
       >
         {mainView === "dzikir" ? (
           <Suspense
@@ -1472,6 +1480,26 @@ export function App() {
             }
           >
             <DzikirView dark={dark} />
+          </Suspense>
+        ) : mainView === "reader" && readerLayout === "mushaf" ? (
+          <Suspense
+            fallback={
+              <div className="py-16 text-center text-xs text-[#86868b]">
+                Memuat Mode Mushaf 2 Halaman…
+              </div>
+            }
+          >
+            <MushafBookView
+              dark={dark}
+              initialSurahNum={currentSurahNum}
+              onExitMushaf={(surahNum, ayatNum) => {
+                setReaderLayout("cards");
+                if (surahNum) {
+                  openSurah(surahNum, ayatNum);
+                }
+              }}
+              onArabicClick={handleArabicClick}
+            />
           </Suspense>
         ) : mainView === "profile" ? (
           <div>
@@ -1599,6 +1627,21 @@ export function App() {
                         Tajwid
                       </GlassButtonGroupItem>
                     </GlassButtonGroup>
+
+                    <GlassButton
+                      size="sm"
+                      className="hidden lg:inline-flex"
+                      onClick={() => {
+                        stopAudio();
+                        setReaderLayout("mushaf");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <BookOpen strokeWidth={1.6} className="h-3.5 w-3.5" />
+                        Mushaf
+                      </span>
+                    </GlassButton>
 
                     <GlassButton
                       size="sm"
