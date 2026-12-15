@@ -41,7 +41,7 @@ export const QARIS = [
     source: "everyayah" as const,
     bitrate: 128,
     initials: "YD",
-    avatar: "",
+    avatar: "/Yasser_al-dosari.jpeg",
     quranComRecitationId: null as number | null,
   },
   {
@@ -50,7 +50,7 @@ export const QARIS = [
     source: "everyayah" as const,
     bitrate: 128,
     initials: "NQ",
-    avatar: "",
+    avatar: "/Nasser_al-qatami.jpeg",
     quranComRecitationId: null as number | null,
   },
   {
@@ -59,7 +59,7 @@ export const QARIS = [
     source: "islamic" as const,
     bitrate: 128,
     initials: "AS",
-    avatar: "",
+    avatar: "/abu_bakr_al_shatri.jpeg",
     quranComRecitationId: 4 as number | null,
   },
   {
@@ -68,7 +68,7 @@ export const QARIS = [
     source: "archive-surah" as const,
     bitrate: 128,
     initials: "II",
-    avatar: "",
+    avatar: "/ibi_idris.jpeg",
     quranComRecitationId: null as number | null,
   },
 ] as const;
@@ -189,17 +189,11 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           {/* Qari & Surah Info */}
           <div className="flex min-w-0 items-center gap-3">
             <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-black/10 bg-black/[0.06] shadow-sm dark:border-white/15 dark:bg-white/[0.08]">
-              {currentQari.avatar ? (
-                <img
-                  src={currentQari.avatar}
-                  alt={currentQari.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0071E3]/20 to-[#0071E3]/5 text-xs font-semibold tracking-tight text-[#0071E3] dark:from-[#2997FF]/25 dark:to-[#2997FF]/5 dark:text-[#2997FF]">
-                  {currentQari.initials}
-                </div>
-              )}
+              <img
+                src={currentQari.avatar}
+                alt={currentQari.name}
+                className="h-full w-full object-cover"
+              />
               {isPlaying && (
                 <span className="absolute right-1 bottom-1 flex h-2.5 w-2.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2997FF] opacity-75" />
@@ -250,7 +244,12 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
                               disabled={!available}
                               className={!available ? "opacity-45" : ""}
                             >
-                              <span className="flex items-center gap-1.5">
+                              <span className="flex items-center gap-2">
+                                <img
+                                  src={q.avatar}
+                                  alt={q.name}
+                                  className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-black/10 dark:ring-white/15"
+                                />
                                 <span>{q.name}</span>
                                 {q.quranComRecitationId && (
                                   <span className="rounded-full bg-[#0071E3]/12 px-1.5 py-0.5 text-[9px] font-semibold text-[#0071E3] dark:bg-[#2997FF]/20 dark:text-[#64D2FF]">
