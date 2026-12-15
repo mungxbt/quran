@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   BookOpen,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   RotateCcw,
@@ -21,11 +22,22 @@ import {
 } from "../data/dzikirData";
 import { localDateStr } from "../lib/supabase";
 import {
-  GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
   GlassCard,
   GlassSlideToConfirm,
   GlassTabs,
 } from "./liquid-glass";
+import {
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuGroup,
+  GlassMenuLabel,
+  GlassMenuRadioGroup,
+  GlassMenuRadioItem,
+  GlassMenuTrigger,
+} from "./liquid-glass/glass-menu";
 
 interface DzikirViewProps {
   dark: boolean;
@@ -539,37 +551,57 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
             blur={4}
             className="flex flex-col items-center overflow-hidden rounded-[26px] px-4 pt-3.5 pb-6 text-center sm:rounded-[28px] sm:px-6 sm:py-7"
           >
-            {/* Compact Single-Row Preset Strip + Daily Total */}
-            <div className="mb-3 flex w-full items-center justify-between gap-2 sm:mb-4">
-              <div className="apple-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
-                {TASBIH_PRESETS.map((p) => {
-                  const active = tasbih.presetId === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() =>
+            {/* Minimal Top Bar: Liquid Glass Bacaan Dropdown + Subtle Daily Counter */}
+            <div className="mb-4 flex w-full items-center justify-between gap-2">
+              <GlassMenu tempo="quick">
+                <GlassMenuTrigger
+                  aria-label="Pilih bacaan tasbih"
+                  className="!h-8 !gap-1.5 !border-black/[0.08] !bg-black/[0.03] !px-3 !text-xs !font-semibold !text-[#1d1d1f] dark:!border-white/[0.10] dark:!bg-white/[0.06] dark:!text-[#f5f5f7]"
+                >
+                  <span>{activePreset.label}</span>
+                  <ChevronDown strokeWidth={1.75} className="!h-3.5 !w-3.5 opacity-60" />
+                </GlassMenuTrigger>
+
+                <GlassMenuContent
+                  side="bottom"
+                  align="start"
+                  sideOffset={8}
+                  className="z-[60] min-w-[232px] !text-[13px]"
+                >
+                  <GlassMenuGroup>
+                    <GlassMenuLabel>Pilih Bacaan</GlassMenuLabel>
+                    <GlassMenuRadioGroup
+                      value={tasbih.presetId}
+                      onValueChange={(val) => {
+                        const found = TASBIH_PRESETS.find((p) => p.id === val);
+                        if (!found) return;
                         setTasbih((prev) => ({
                           ...prev,
-                          presetId: p.id,
-                          target: String(p.defaultTarget) as TasbihTarget,
+                          presetId: found.id,
+                          target: String(found.defaultTarget) as TasbihTarget,
                           count: 0,
-                        }))
-                      }
-                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition sm:px-3 sm:py-1.5 sm:text-xs ${
-                        active
-                          ? "border-[#0071E3] bg-[#0071E3]/12 text-[#0071E3] dark:border-[#2997FF] dark:bg-[#2997FF]/18 dark:text-[#64D2FF]"
-                          : "border-black/[0.08] bg-black/[0.02] text-[#1d1d1f] hover:bg-black/[0.05] dark:border-white/[0.10] dark:bg-white/[0.04] dark:text-[#f5f5f7] dark:hover:bg-white/[0.08]"
-                      }`}
+                        }));
+                      }}
                     >
-                      {p.label}
-                    </button>
-                  );
-                })}
+                      {TASBIH_PRESETS.map((p) => (
+                        <GlassMenuRadioItem key={p.id} value={p.id}>
+                          <span className="flex w-full items-center justify-between gap-3">
+                            <span>{p.label}</span>
+                            <span className="font-mushaf text-sm opacity-65">{p.arabic}</span>
+                          </span>
+                        </GlassMenuRadioItem>
+                      ))}
+                    </GlassMenuRadioGroup>
+                  </GlassMenuGroup>
+                </GlassMenuContent>
+              </GlassMenu>
+
+              <div className="text-right text-[11px] font-medium tabular-nums text-[#86868b]">
+                Hari ini{" "}
+                <span className="font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+                  {tasbih.todayTotal.toLocaleString("id-ID")}
+                </span>
               </div>
-              <span className="shrink-0 rounded-full bg-black/[0.04] px-2 py-1 text-[10px] font-medium tabular-nums text-[#6e6e73] dark:bg-white/[0.06] dark:text-[#a1a1a6]">
-                Hari ini: <strong className="text-[#1d1d1f] dark:text-[#f5f5f7]">{tasbih.todayTotal.toLocaleString("id-ID")}</strong>
-              </span>
             </div>
 
             {/* Active Dhikr Text & Meaning */}
@@ -687,52 +719,60 @@ export const DzikirView: React.FC<DzikirViewProps> = ({ dark }) => {
                 ]}
               />
 
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <GlassButton
-                  size="sm"
+              <GlassButtonGroup size="sm" aria-label="Kontrol tasbih">
+                <GlassButtonGroupItem
                   onClick={() =>
                     setTasbih((prev) => ({ ...prev, soundOn: !prev.soundOn }))
+                  }
+                  aria-label="Suara klik"
+                  className={
+                    tasbih.soundOn
+                      ? "!text-[#0071E3] dark:!text-[#2997FF]"
+                      : "opacity-60"
                   }
                 >
                   <span className="inline-flex items-center gap-1.5">
                     {tasbih.soundOn ? (
-                      <Volume2 strokeWidth={1.6} className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#2997FF]" />
+                      <Volume2 strokeWidth={1.6} className="h-3.5 w-3.5" />
                     ) : (
-                      <VolumeX strokeWidth={1.6} className="h-3.5 w-3.5 opacity-60" />
+                      <VolumeX strokeWidth={1.6} className="h-3.5 w-3.5" />
                     )}
                     Suara
                   </span>
-                </GlassButton>
+                </GlassButtonGroupItem>
 
-                <GlassButton
-                  size="sm"
+                <GlassButtonGroupItem
                   onClick={() =>
                     setTasbih((prev) => ({ ...prev, vibrateOn: !prev.vibrateOn }))
                   }
+                  aria-label="Getar"
+                  className={
+                    tasbih.vibrateOn
+                      ? "!text-[#0071E3] dark:!text-[#2997FF]"
+                      : "opacity-60"
+                  }
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <Vibrate
-                      strokeWidth={1.6}
-                      className={`h-3.5 w-3.5 ${
-                        tasbih.vibrateOn ? "text-[#0071E3] dark:text-[#2997FF]" : "opacity-60"
-                      }`}
-                    />
+                    <Vibrate strokeWidth={1.6} className="h-3.5 w-3.5" />
                     Getar
                   </span>
-                </GlassButton>
+                </GlassButtonGroupItem>
 
-                <GlassButton
-                  size="sm"
+                <GlassButtonGroupSeparator />
+
+                <GlassButtonGroupItem
                   onClick={() =>
                     setTasbih((prev) => ({ ...prev, count: 0, rounds: 0 }))
                   }
+                  aria-label="Reset hitungan"
+                  className="hover:!text-rose-600 dark:hover:!text-rose-400"
                 >
-                  <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
+                  <span className="inline-flex items-center gap-1.5">
                     <RotateCcw strokeWidth={1.6} className="h-3.5 w-3.5" />
                     Reset
                   </span>
-                </GlassButton>
-              </div>
+                </GlassButtonGroupItem>
+              </GlassButtonGroup>
 
               {/* Swipeable Keutamaan & Dalil Shahih Card */}
               <div
