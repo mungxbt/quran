@@ -128,6 +128,18 @@ export function App() {
   const [currentSurahNum, setCurrentSurahNum] = useState<number | null>(null);
   const [readerLayout, setReaderLayout] = useState<"cards" | "mushaf">("cards");
   const [activeJuzNum, setActiveJuzNum] = useState<number | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const sync = () => {
+      if (!mq.matches) {
+        setReaderLayout("cards");
+      }
+    };
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const [targetScrollAyat, setTargetScrollAyat] = useState<number | null>(null);
   const [highlightedAyatNum, setHighlightedAyatNum] = useState<number | null>(null);
   const shouldHighlightTargetRef = useRef(false);
@@ -153,7 +165,7 @@ export function App() {
 
   const [showTerjemah, setShowTerjemah] = useState(true);
   const [showLatin, setShowLatin] = useState(false);
-  const [showTajwid, setShowTajwid] = useState(true);
+  const [showTajwid, setShowTajwid] = useState(false);
   const [showTajwidLegend, setShowTajwidLegend] = useState(false);
   const [activeTajwidRule, setActiveTajwidRule] = useState<{
     key: string;
@@ -1628,20 +1640,21 @@ export function App() {
                       </GlassButtonGroupItem>
                     </GlassButtonGroup>
 
-                    <GlassButton
-                      size="sm"
-                      className="hidden lg:inline-flex"
-                      onClick={() => {
-                        stopAudio();
-                        setReaderLayout("mushaf");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        <BookOpen strokeWidth={1.6} className="h-3.5 w-3.5" />
-                        Mushaf
-                      </span>
-                    </GlassButton>
+                    <span className="hidden md:inline-flex">
+                      <GlassButton
+                        size="sm"
+                        onClick={() => {
+                          stopAudio();
+                          setReaderLayout("mushaf");
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <BookOpen strokeWidth={1.6} className="h-3.5 w-3.5" />
+                          Mushaf
+                        </span>
+                      </GlassButton>
+                    </span>
 
                     <GlassButton
                       size="sm"
